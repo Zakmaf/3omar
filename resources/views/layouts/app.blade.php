@@ -642,6 +642,7 @@
     function updateIcon() {
         var isDark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
         icon.className = isDark ? 'bi bi-moon-fill' : 'bi bi-sun-fill';
+        toggle.setAttribute('aria-pressed', isDark ? 'true' : 'false');
     }
 
     if (toggle) {
