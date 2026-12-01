@@ -39,12 +39,20 @@ docker compose exec app vendor/bin/phpunit
 Les contrats de mise en page et d'accessibilité s'exécutent dans un navigateur réel.
 Il n'y a pas d'étape de build front : `node_modules` sert uniquement à l'outillage de test.
 
+Depuis la racine du dépôt, dans l'ordre (c'est celui du job CI) :
+
 ```bash
-# 1. Installer les dépendances PHP de ce dépôt dans un volume dédié
+# 1. Préparer les dossiers runtime Laravel (ils doivent exister avant le montage du dépôt)
+mkdir -p bootstrap/cache storage/framework/{cache/data,sessions,views} storage/logs
+
+# 2. Construire l'image de développement et la taguer explicitement
+docker build -f docker/php/Dockerfile -t 3omar-app:latest .
+
+# 3. Installer les dépendances PHP de ce dépôt dans un volume dédié
 docker run --rm -v "$PWD":/app -v 3omar_browser_vendor:/app/vendor -w /app \
   composer:2 composer install --no-interaction --ignore-platform-req=php
 
-# 2. Servir le dépôt sur une instance locale dédiée (boucle locale uniquement).
+# 4. Servir le dépôt sur une instance locale dédiée (boucle locale uniquement).
 #    Serveur PHP intégré plutôt que `php artisan serve` : ce dernier ne transmet
 #    pas APP_KEY à ses processus. La clé est jetable et n'est écrite nulle part.
 docker run -d --name 3omar-browser-app --entrypoint php \
@@ -56,11 +64,11 @@ docker run -d --name 3omar-browser-app --entrypoint php \
   3omar-app:latest -S 0.0.0.0:8000 -t /var/www/html/public \
   /var/www/html/vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
 
-# 3. Installer les dépendances npm épinglées dans un volume dédié
+# 5. Installer les dépendances npm épinglées dans un volume dédié
 docker run --rm -v "$PWD":/work -v 3omar_browser_node_modules:/work/node_modules -w /work \
   mcr.microsoft.com/playwright:v1.64.1-noble npm ci
 
-# 4. Lancer la suite
+# 6. Lancer la suite
 ./tests/browser/run.sh tests/browser/contracts
 
 # Cibler un seul fichier ou un seul contrat
@@ -73,6 +81,19 @@ docker run --rm -v "$PWD":/work -v 3omar_browser_node_modules:/work/node_modules
 # Accepter une évolution voulue du squelette de la page
 ./tests/browser/run.sh tests/browser/contracts/result-structure.spec.js --update-snapshots
 ```
+
+Le tag `3omar-app:latest` est celui que l'étape 4 lance : il est construit explicitement à
+l'étape 2 et ne dépend ni du nom du dossier de clonage ni du nom d'image généré par
+Compose (qui peut varier selon le projet, par exemple `autre-checkout-app`). Pour vérifier
+le tag, quel que soit le nom du dossier :
+
+```bash
+docker image inspect 3omar-app:latest --format '{{.Id}} {{.RepoTags}}'
+```
+
+Une erreur `No such image` signifie que le tag est absent à cet instant : relancer l'étape 2.
+Relancer aussi l'étape 2 après toute modification de `docker/php/` : le tag n'est jamais
+reconstruit automatiquement.
 
 `APP_CONTAINER` et `NODE_MODULES_VOLUME` permettent de cibler un autre conteneur ou un
 autre volume, par exemple pour faire tourner plusieurs worktrees en parallèle.
