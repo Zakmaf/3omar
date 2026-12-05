@@ -23,7 +23,7 @@ RUN composer dump-autoload --optimize --no-scripts
 # =========================================================================
 # Patch PHP épinglé : 8.5.13, version de sécurité (https://www.php.net/releases/8_5_13.php).
 # Ne pas revenir à un tag flottant : le cache Buildx pourrait réutiliser une base vulnérable.
-FROM php:8.5.13-fpm-alpine
+FROM php:8.6.0-fpm-alpine
 
 # ---- Extension zip (la seule non incluse dans l'image de base) ----
 RUN apk add --no-cache --virtual .build-deps libzip-dev \
