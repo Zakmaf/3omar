@@ -136,14 +136,25 @@ for (const cell of CELLS) {
             await expect(matrice).toHaveAttribute('tabindex', '0');
             await expect(matrice).toHaveAccessibleName(normaliser(await page.locator('#trust-matrix-title').textContent()));
 
-            // Audit axe de la page entiere.
-            const results = await new AxeBuilder({ page })
-                .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-                .analyze();
-            const blocking = results.violations
-                .filter((v) => BLOCKING_IMPACTS.includes(v.impact))
-                .map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.slice(0, 5).map((n) => n.target.join(' ')) }));
-            expect(blocking, `violations bloquantes\n${JSON.stringify(blocking, null, 2)}`).toEqual([]);
+            // Comme pour la page de gain, auditer la vraie URL dans le même
+            // contexte, sans mêler le préchargement CSSOM d'axe aux erreurs
+            // de la page fonctionnelle. Aucune règle axe ni CSP modifiée.
+            const audit = await page.context().newPage();
+            try {
+                await audit.goto(page.url(), { waitUntil: 'domcontentloaded' });
+                expect(audit.url()).toBe(page.url());
+                await expect(audit.locator('#trajectoire-ir')).toBeVisible();
+                await stabilize(audit);
+                const results = await new AxeBuilder({ page: audit })
+                    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+                    .analyze();
+                const blocking = results.violations
+                    .filter((v) => BLOCKING_IMPACTS.includes(v.impact))
+                    .map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.slice(0, 5).map((n) => n.target.join(' ')) }));
+                expect(blocking, `violations bloquantes\n${JSON.stringify(blocking, null, 2)}`).toEqual([]);
+            } finally {
+                await audit.close();
+            }
 
             await page.evaluate(() => /** @type {HTMLElement} */ (document.activeElement)?.blur?.());
             await section.scrollIntoViewIfNeeded();

@@ -340,9 +340,8 @@
         </p>
     </div>
 
-    {{-- Gain fiscal 2027 face à 2026 pour cette même saisie (#283), présenté comme projet --}}
-    {{-- Refus certain (net cible 2027, net cible non atteint) : aucun lien vers la
-         page de gain, une notice et un retour au formulaire prérempli. --}}
+    {{-- Gain fiscal 2027 face à 2026 : un net cible refusé reste modifiable.
+         Si le brut 2027 a été résolu, il permet une comparaison distincte sans réinterpréter la cible. --}}
     @if (! empty($share_payload))
     @if (! empty($gain2027_refus))
     <div class="d-flex flex-column flex-sm-row align-items-sm-center gap-2 rounded-3 px-3 py-2 mb-4 no-print" role="note" data-gain2027-refus style="background:var(--paper);border:1px solid var(--hairline)">
@@ -352,16 +351,16 @@
             {{ __('ui.gain2027.fixed_gross_hint') }}
             @endif
         </p>
-        @if (! empty($gain2027_brut_fige))
-        {{-- Net cible 2027 convergent : comparaison explicite à partir du brut résolu en 2027. --}}
-        <a href="{{ route('calculator.gain2027', ['s' => $gain2027_brut_fige]) }}" class="btn btn-sm fw-semibold flex-shrink-0" data-gain2027-brut-fige style="border:1px solid var(--g-500);color:var(--g-600)">
-            {{ __('ui.gain2027.fixed_gross_cta') }}
-        </a>
-        @else
-        <a href="{{ route('calculator.index', ['s' => $share_payload]) }}" class="btn btn-sm fw-semibold flex-shrink-0" style="border:1px solid var(--g-500);color:var(--g-600)">
-            {{ __('ui.result.action_simulate_again') }}
-        </a>
-        @endif
+        <div class="d-flex flex-column gap-2 align-items-start">
+            @if (! empty($gain2027_brut_fige))
+            <a href="{{ route('calculator.gain2027', ['s' => $gain2027_brut_fige]) }}" class="btn btn-sm fw-semibold" data-gain2027-brut-fige style="border:1px solid var(--g-500);color:var(--g-600)">
+                {{ __('ui.gain2027.fixed_gross_cta') }}
+            </a>
+            @endif
+            <a href="{{ route('calculator.index', ['s' => $share_payload]) }}" class="btn btn-sm fw-semibold" style="border:1px solid var(--g-500);color:var(--g-600)">
+                {{ __('ui.result.action_simulate_again') }}
+            </a>
+        </div>
     </div>
     @else
     <div class="d-flex flex-column flex-sm-row align-items-sm-center gap-2 rounded-3 px-3 py-2 mb-4 no-print" style="background:var(--paper);border:1px solid var(--hairline)">

@@ -27,20 +27,10 @@ use Tests\TestCase;
  * - net cible 2027 : notice ui.gain2027.net_source_2027_refused (inchangée) ;
  * - catégorie non calculable : erreur ui.validation.category_not_supported
  *   sous la clé calculator (inchangée) ;
- * - la page résultat d'un net cible 2027 ne propose aucun lien vers la page de
- *   gain (refus certain). Elle affiche à la place une notice
- *   [data-gain2027-refus] portant le texte ui.gain2027.net_source_2027_refused
- *   et un lien vers /calculateur?s=<payload du résultat> pour repartir de la
- *   même saisie. Même règle pour un net cible 2026 non atteint par le
- *   solveur (notice portant ui.gain2027.net_target_not_reached).
- *
- * Ce fichier ne modifie pas les attentes de GainFiscal2027WebTest : son test
- * test_un_net_cible_2027_est_refuse_explicitement (redirection sans s) sera
- * aligné au GREEN.
- *
- * Statut attendu sur l'arbre indexé actuel : ROUGE (redirections sans s, net
- * cible non atteint affiché en 200, lien d'appel présent pour un net cible
- * 2027). Sur un HEAD sans la route gain-2027, le rouge est masqué (404).
+ * - la page résultat d'un net cible 2027 ne renvoie jamais cette cible vers
+ *   la page de gain. La notice permet de rouvrir la même simulation et, si
+ *   le solveur a convergé, de comparer les exercices à partir du brut résolu.
+ *   Un net cible non atteint ne propose que le retour à la simulation.
  */
 class GainFiscal2027RefusSaisieTest extends TestCase
 {
