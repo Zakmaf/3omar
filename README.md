@@ -38,15 +38,7 @@ docker compose exec app php artisan key:generate
 # → http://localhost:49173
 ```
 
-**Production :**
-```bash
-docker run -d -p 80:80 \
-  -e APP_KEY="$(docker run --rm ghcr.io/zakmaf/3omar:latest php artisan key:generate --show)" \
-  -e APP_URL=https://votre-domaine.com \
-  ghcr.io/zakmaf/3omar:latest
-```
-
-→ Voir [docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md) pour les variables, tags et reverse proxy.
+**Production.** Suivre le [démarrage de l’image Docker](docs/DEPLOIEMENT.md#démarrage-rapide) pour choisir une version stable, préparer la clé une seule fois et configurer le reverse proxy.
 
 ## Documentation
 
