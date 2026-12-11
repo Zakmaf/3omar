@@ -148,6 +148,8 @@ Exception : pour les champs patronaux `cimr_taux_employeur`, `rc_part_employeur`
 
 Restent refuses a `null` (422 sur le champ) : `salaire_base`, `net_cible` et `type_frais_pro`, ainsi que le membre `type` d'une ligne de `heures_sup` ou d'`indemnites` dont la valeur est renseignee.
 
+Dans les deux modes, chaque ligne de `heures_sup` ou d'`indemnites` exige `type` des que sa quantite (`nb_heures` ou `montant`) est un nombre, y compris `0` : sans `type`, la reponse est un 422 sur `heures_sup.N.type` ou `indemnites.N.type`. Une ligne sans `type` reste acceptee si la quantite est omise ou `null`. `openapi.json` exprime cette condition dans le schema de chaque ligne, sans modifier les types, les valeurs permises ni les bornes.
+
 Tout autre champ est ignore par l'API, sans erreur ni avertissement. Les exemples de requete et de reponse de ce document et de `openapi.json` sont verifies contre le moteur par `tests/Feature/Api/V1/OpenApiContractTest.php`.
 
 Chaque montant est borne a 10 000 000 MAD et chaque taux a 100 (bornes techniques, pas reglementaires) : une valeur au-dela renvoie un 422 qui nomme le champ. Des valeurs toutes valides peuvent encore donner un `salaire_net` negatif (retenues superieures a la remuneration) : la reponse reste un 200 et `avertissements` le signale.
