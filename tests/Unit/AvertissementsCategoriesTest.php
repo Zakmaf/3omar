@@ -71,7 +71,36 @@ class AvertissementsCategoriesTest extends TestCase
         $this->assertSame(__('ui.result.warning_partial_employer_cost'), $resultat['avertissements'][7]);
     }
 
-    public function test_classification_does_not_depend_on_the_locale(): void
+    public function test_fiscal_year_cap_and_retirement_limit_keep_their_categories(): void
+    {
+        app()->setLocale('fr');
+        $saisie = [
+            'salaire_base' => 20000,
+            'type_frais_pro' => 'commun',
+            'nb_enfants' => 7,
+            'cimr_taux' => 6,
+            'mutuelle_patronale_inconnu' => 1,
+            'retenues_imposees_ir' => 50000,
+        ];
+
+        $historique = $this->moteur()->calculer($saisie + ['exercice' => 2026]);
+        $nouveau = $this->moteur()->calculer($saisie + ['exercice' => 2027]);
+
+        $this->assertSame([self::R, self::H, self::V], $historique[self::CLE]);
+        $this->assertSame([self::R, self::H, self::V, self::V], $nouveau[self::CLE]);
+        $this->assertCount(count($historique[self::CLE]), $historique['avertissements']);
+        $this->assertCount(count($nouveau[self::CLE]), $nouveau['avertissements']);
+
+        $this->assertStringContainsString('300,00', $historique['avertissements'][0]);
+        $this->assertStringContainsString('350,00', $nouveau['avertissements'][0]);
+        $this->assertSame(__('ui.result.warning_partial_employer_cost'), $nouveau['avertissements'][1]);
+        $this->assertSame(__('ui.result.warning_retirement_rules_not_modelled', [
+            'exercice' => '2027',
+            'reference' => config('payroll.exercices.2027.limites_non_modelisees.retraite'),
+        ]), $nouveau['avertissements'][2]);
+        $this->assertStringContainsString('Net à payer négatif', $nouveau['avertissements'][3]);
+    }
+
     {
         $categories = [];
         foreach (array_keys(config('app.supported_locales')) as $locale) {

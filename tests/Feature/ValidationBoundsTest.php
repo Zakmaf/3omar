@@ -151,6 +151,7 @@ class ValidationBoundsTest extends TestCase
     public function test_a_negative_net_with_valid_values_is_flagged_in_every_language(): void
     {
         $input = [
+            'exercice' => 2026,
             'mode' => 'gross_to_net',
             'salaire_base' => 10000,
             'type_frais_pro' => 'commun',

@@ -178,7 +178,10 @@ class PagesTest extends TestCase
             ->assertSee('CNSS salarié')
             ->assertSee('IR - Barème progressif')
             ->assertSee('Dahir 1-72-184')
-            ->assertSee('Art. 73 CGI, LF 50-25');
+            // Matrice IR des nouvelles simulations lue dans le profil 2027 (#349).
+            ->assertSee(config('payroll.exercices.2027.reference_ir'))
+            ->assertSee(config('payroll.exercices.2027.charges_famille.reference'))
+            ->assertSee('id="trajectoire-ir"', false);
     }
 
     public function test_trust_page_renders_supported_locales(): void

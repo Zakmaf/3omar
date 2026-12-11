@@ -70,8 +70,8 @@ seulement à nommer les charges et à choisir les liens.
 - **Impression.** Statut, minimum, montants et liste restent imprimés ; les liens sont masqués.
 - **Messages classés à la source.** Le moteur fixe la catégorie de chaque message, réservée au
   rendu web et absente de l'API : règles légales (SMIG, plafonds, indemnités) sous
-  « Avertissements réglementaires », cohérence du résultat (net négatif, résolution du net
-  cible) sous « Points à vérifier », choix de saisie (AMO personnalisée, charges inconnues)
+  « Avertissements réglementaires », cohérence du résultat et limites de modélisation
+  (dont la retraite en 2027) sous « Points à vérifier », choix de saisie (AMO personnalisée, charges inconnues)
   dans le bloc informatif « Hypothèses de votre simulation ». La comparaison A/B et la page de
   gain 2027 gardent leur liste agrégée sous le titre neutre « Remarques sur la simulation ».
 

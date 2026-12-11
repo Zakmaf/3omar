@@ -287,29 +287,40 @@ class PayrollCalculatorService
     }
 
     /**
-     * Décomposition d'un changement d'exercice pour une même saisie (#283).
+     * Règles changées une à une par decomposerChangementExercice(), dans cet
+     * ordre fixe : barème IR (art. 73 / 247-XXXXVII), frais professionnels
+     * (art. 59-I), réduction pour charges de famille (art. 74-I). Aucune autre
+     * règle fiscale n'est modélisée comme changeant entre deux exercices.
+     */
+    public const ETAPES_DECOMPOSITION = ['ir_baremes', 'frais_pro', 'charges_famille'];
+
+    /**
+     * Décomposition d'un changement d'exercice pour une même saisie (#283,
+     * #349).
      *
-     * Trois calculs complets par le même chemin moteur, sans mutation de la
+     * Calculs complets par le même chemin moteur, sans mutation de la
      * configuration :
      * - reference : la saisie sous l'exercice de référence ;
-     * - intermediaire : le barème IR de l'exercice projeté avec les frais
-     *   professionnels de l'exercice de référence, tout le reste inchangé ;
+     * - intermediaires : un calcul contre-factuel par étape intermédiaire. Le
+     *   premier applique le barème projeté avec les frais professionnels et
+     *   les charges de famille de référence ; le second ajoute les frais
+     *   professionnels projetés, charges de famille de référence conservées ;
      * - projete : la saisie sous l'exercice projeté.
-     * L'ordre est fixe (barème, puis frais professionnels) : l'écart
-     * reference -> intermediaire relève du seul barème, l'écart
-     * intermediaire -> projete des seuls frais professionnels, et leur somme
-     * vaut l'écart total sans double comptage (au centime, après arrondi).
+     * L'ordre est fixe (ETAPES_DECOMPOSITION) : chaque écart entre deux calculs
+     * successifs relève d'une seule règle, et leur somme vaut l'écart total
+     * sans double comptage (au centime, après arrondi). Saisie, jours
+     * travaillés, cotisations et autres éléments hors impôt sont identiques à
+     * chaque étape.
      *
-     * Le résultat intermédiaire est un calcul pédagogique sans exercice : il ne
-     * doit jamais être rendu par les vues réglementaires ordinaires (résultat,
-     * comparaison, provenance), qui attendent un exercice et une référence.
+     * Les résultats intermédiaires sont des calculs pédagogiques sans
+     * exercice : ils ne doivent jamais être rendus par les vues
+     * réglementaires ordinaires (résultat, comparaison, provenance). Ils ne
+     * portent ni exercice ni référence fiscale, seulement la composition de
+     * leurs paramètres (exercice d'origine de chaque règle).
      *
-     * Le champ exercice éventuel de la saisie est remplacé par chacun des deux
-     * exercices demandés ; les deux doivent être calculables. Le calcul
-     * intermédiaire n'appartient à aucun exercice : il ne porte ni exercice ni
-     * référence fiscale, seulement la composition de ses paramètres.
+     * `intermediaire` reste le premier intermédiaire (barème seul changé).
      *
-     * @return array{reference: array, intermediaire: array, projete: array}
+     * @return array{reference: array, intermediaire: array, intermediaires: list<array>, projete: array}
      */
     public function decomposerChangementExercice(array $input, int $exerciceReference, int $exerciceProjete): array
     {
@@ -319,23 +330,40 @@ class PayrollCalculatorService
         $reference = $this->calculerSelonProfil(array_merge($input, ['exercice' => $exerciceReference]), $profilReference);
         $projete = $this->calculerSelonProfil(array_merge($input, ['exercice' => $exerciceProjete]), $profilProjete);
 
-        $intermediaire = $this->calculerSelonProfil(array_diff_key($input, ['exercice' => true]), [
-            'ir_baremes' => $profilProjete['ir_baremes'],
+        $saisieSansExercice = array_diff_key($input, ['exercice' => true]);
+        $composition = array_fill_keys(self::ETAPES_DECOMPOSITION, $exerciceReference);
+        $parametres = [
+            'ir_baremes' => $profilReference['ir_baremes'],
             'frais_pro' => $profilReference['frais_pro'],
-            'exercice_frais_pro' => $profilReference['exercice_frais_pro'],
-            'provenance' => [
-                'exercice' => null,
-                'reference_fiscale' => null,
-                'composition' => [
-                    'ir_baremes' => $exerciceProjete,
-                    'frais_pro' => $exerciceReference,
+            'charges_famille' => $profilReference['charges_famille'],
+        ];
+        $exerciceFraisPro = $profilReference['exercice_frais_pro'];
+        $intermediaires = [];
+
+        // La dernière étape mène au résultat projeté : seules les étapes
+        // précédentes produisent un calcul contre-factuel.
+        foreach (array_slice(self::ETAPES_DECOMPOSITION, 0, -1) as $etape) {
+            $parametres[$etape] = $profilProjete[$etape];
+            $composition[$etape] = $exerciceProjete;
+
+            if ($etape === 'frais_pro') {
+                $exerciceFraisPro = $profilProjete['exercice_frais_pro'];
+            }
+
+            $intermediaires[] = $this->calculerSelonProfil($saisieSansExercice, $parametres + [
+                'exercice_frais_pro' => $exerciceFraisPro,
+                'provenance' => [
+                    'exercice' => null,
+                    'reference_fiscale' => null,
+                    'composition' => $composition,
                 ],
-            ],
-        ]);
+            ]);
+        }
 
         return [
             'reference' => $reference,
-            'intermediaire' => $intermediaire,
+            'intermediaire' => $intermediaires[0],
+            'intermediaires' => $intermediaires,
             'projete' => $projete,
         ];
     }
@@ -345,7 +373,7 @@ class PayrollCalculatorService
      * ExercicesFiscaux (exception explicite sinon). Tableau local en valeur :
      * aucune écriture dans la configuration.
      *
-     * @return array{ir_baremes: array, frais_pro: array, exercice_frais_pro: int, provenance: array{exercice: int, reference_fiscale: array}}
+     * @return array{ir_baremes: array, frais_pro: array, charges_famille: array, exercice_frais_pro: int, provenance: array{exercice: int, reference_fiscale: array}}
      */
     private function profilMoteur(mixed $exercice): array
     {
@@ -354,6 +382,8 @@ class PayrollCalculatorService
         return [
             'ir_baremes' => $profil['ir_baremes'],
             'frais_pro' => $profil['frais_pro'],
+            'charges_famille' => $profil['charges_famille'],
+            'limites_non_modelisees' => $profil['limites_non_modelisees'],
             'exercice_frais_pro' => $profil['exercice'],
             'provenance' => [
                 'exercice' => $profil['exercice'],
@@ -366,7 +396,7 @@ class PayrollCalculatorService
      * Calcul complet du bulletin avec des paramètres déjà résolus par
      * profilMoteur() ou composés par decomposerChangementExercice().
      *
-     * @param  array{ir_baremes: array, frais_pro: array, exercice_frais_pro: int, provenance: array{exercice: int|null, reference_fiscale: array|null, composition?: array{ir_baremes: int, frais_pro: int}}}  $profil
+     * @param  array{ir_baremes: array, frais_pro: array, charges_famille: array{par_personne_annuel: float, plafond_annuel: float}, exercice_frais_pro: int, provenance: array{exercice: int|null, reference_fiscale: array|null, composition?: array<string, int>}}  $profil
      */
     private function calculerSelonProfil(array $input, array $profil): array
     {
@@ -650,10 +680,16 @@ class PayrollCalculatorService
         $trancheIR = $irResult['tranche'];
         $irMensuelBrut = $this->r2($irAnnuelBrut / $nbMois);
 
-        // Déduction charges de famille (Art. 74 CGI)
+        // Réduction pour charges de famille (Art. 74-I CGI), paramètres du
+        // profil appliqué (#349) : montant annuel déterminé sur l'année,
+        // min(personnes x montant annuel, plafond annuel), puis mensualisé une
+        // seule fois. Jamais un montant individuel déjà arrondi multiplié
+        // (3 x 58,33 donnerait 174,99 au lieu de 175,00). Imputée sur l'IR,
+        // borné à zéro.
         $nbPersonnes = $nbEnfants + ($conjointCharge ? 1 : 0);
-        $chargesCalc = $this->r2($nbPersonnes * config('payroll.charges_famille.par_personne'));
-        $chargesFamille = $this->r2(min($chargesCalc, config('payroll.charges_famille.plafond')));
+        $chargesProfil = $profil['charges_famille'];
+        $chargesAnnuelles = min($nbPersonnes * $chargesProfil['par_personne_annuel'], $chargesProfil['plafond_annuel']);
+        $chargesFamille = $this->r2($chargesAnnuelles / $nbMois);
         $irNet = $this->r2(max(0.0, $irMensuelBrut - $chargesFamille));
 
         // =====================================================================
@@ -721,12 +757,12 @@ class PayrollCalculatorService
             ]), self::AVERTISSEMENT_REGLEMENTAIRE);
         }
 
-        $maxPersonnes = (int) (config('payroll.charges_famille.plafond') / config('payroll.charges_famille.par_personne'));
+        $maxPersonnes = (int) floor($chargesProfil['plafond_annuel'] / $chargesProfil['par_personne_annuel']);
         if ($nbPersonnes > $maxPersonnes) {
             $avertir(__('ui.result.warning_dependents_cap', [
                 'nombre' => (string) $nbPersonnes,
                 'max' => (string) $maxPersonnes,
-                'plafond' => $this->formaterMontant(config('payroll.charges_famille.plafond')),
+                'plafond' => $this->formaterMontant($this->r2($chargesProfil['plafond_annuel'] / $nbMois)),
             ]), self::AVERTISSEMENT_REGLEMENTAIRE);
         }
 
@@ -740,6 +776,19 @@ class PayrollCalculatorService
 
         if ($coutEmployeurPartiel) {
             $avertir(__('ui.result.warning_partial_employer_cost'), self::AVERTISSEMENT_HYPOTHESE);
+        }
+
+        // Frontière #350 : règles de retraite du profil connues mais non
+        // modélisées (2027 : CGI 28-III-A et 57-11°). Le calcul historique est
+        // conservé tel quel ; la limite est signalée dès qu'une saisie de
+        // retraite est présente, sans aucun calcul supposé.
+        $limiteRetraite = $profil['limites_non_modelisees']['retraite'] ?? null;
+        if ($limiteRetraite !== null
+            && ($cimrTaux > 0 || $cimrTauxEmployeur > 0 || $retraiteComplementaireMensuel > 0 || $rcPartEmployeur > 0)) {
+            $avertir(__('ui.result.warning_retirement_rules_not_modelled', [
+                'exercice' => (string) ($profil['provenance']['exercice'] ?? ''),
+                'reference' => $limiteRetraite,
+            ]), self::AVERTISSEMENT_VERIFICATION);
         }
 
         // Chaque saisie est bornée (#167), mais leur somme peut encore dépasser la

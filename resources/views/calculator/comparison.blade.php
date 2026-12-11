@@ -3,6 +3,8 @@
 @section('title', '3omar · '.__('ui.comparison.title'))
 
 @push('head')
+{{-- Scénarios A et B portés par l'URL (payloads non chiffrés) : ni indexée ni suivie. --}}
+<meta name="robots" content="noindex, nofollow">
 <style>
     .cmp-delta-card {
         border-top: 4px solid transparent;

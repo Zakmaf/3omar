@@ -58,65 +58,103 @@ $baremeParContinuite = static function (array $paliers): array {
     return $tranches;
 };
 
-// Frais professionnels proposés pour 2027 (issue #282) : art. 59-I du CGI tel
-// que modifié par l'art. 7-I du projet de loi de finances n° 60-26 (texte
-// déposé, page « - 8 - » du PDF), applicable aux revenus acquis à compter du
-// 1er janvier 2027 selon l'art. 7-IV-5. Paramètres d'un projet, susceptibles
-// d'amendements : ni votés ni promulgués, validation_legale reste null.
-//   « A. – 45% pour les personnes ne relevant pas de la catégorie
-//   professionnelle visée au C ci-après, sans que cette déduction puisse
-//   excéder trente-cinq mille (35 000) dirhams ; B. – (abrogé) ; C. – ...
-//   maritime. »
-// - Taux unique, sans le seuil de 78 000 MAD annuels (6 500 MAD mensuels) de
-//   2026.
-// - Plafond canonique annuel ; le moteur le mensualise (÷ nb_mois, arrondi au
-//   centime : 2 916,67 MAD, même méthode qu'en 2026).
-// - Catégories : le B (journalistes, artistes, etc.) est abrogé par le projet.
-//   Les catégories modélisées journaliste et artiste relèvent donc du A et y
-//   sont rattachées explicitement. Le C (personnel navigant de la marine
-//   marchande et de la pêche maritime) n'est pas modélisé : aucune catégorie
-//   de saisie n'y correspond. Une catégorie absente de `categories` est
-//   refusée, jamais calculée par repli.
-// - Les indemnités (art. 57-1°) ne changent pas : leur modification n'est
-//   prévue qu'à compter du 1er janvier 2031 (art. 7-IV-4 du projet).
+// Texte de travail des exercices 2027 à 2031 (décision du propriétaire du
+// 7 décembre 2026, issues #349 et #351) : projet de loi de finances n° 60-26.
+// Deux faits distincts, chacun avec sa propre source :
+// - le PDF haché (`url`, `sha256`) est la version arabe, copie conforme du
+//   texte approuvé par la Chambre des conseillers le 3 décembre 2026
+//   (couverture et cachet de chaque folio), puis transmis à la Chambre des
+//   représentants : `date_texte_transmis` ;
+// - le vote final en deuxième lecture par la Chambre des représentants le
+//   7 décembre 2026 (191 pour, 128 contre, 8 abstentions) : `date_adoption`,
+//   établi par le communiqué officiel du ministère (`url_adoption`). Le
+//   rapport de commission (`url_rapport_adoption`, folios 7 et 9-11) établit
+//   l'adoption en commission du texte transmis. Sources
+//   vérifiées par le coordinateur de la revue de la PR 352.
+// La publication au Bulletin officiel n'est pas vérifiée : aucun numéro ni
+// date de BO n'est retenu, `bulletin_officiel` reste null (ce n'est pas une
+// absence constatée) et le contrôle après publication est suivi par #297,
+// sans bloquer ce profil ni valoir activation légale.
+// Folios cités : numérotation imprimée du texte ; la page du PDF vaut le folio
+// plus un (page de couverture). Début de l'art. 7 : folio 11.
+$sourceLf2027 = [
+    'texte' => 'Projet de loi de finances n° 60-26 pour l\'année budgétaire 2027',
+    'version' => 'version arabe, copie conforme du texte approuvé par la Chambre des conseillers et transmis à la Chambre des représentants, qui l\'a adopté en deuxième lecture (vote final)',
+    'date_texte_transmis' => '2026-12-03',
+    'date_adoption' => '2026-12-07',
+    'url' => 'https://www.chambredesrepresentants.ma/sites/default/files/loi/Projet_loi_Lec_2_60.26_2.pdf',
+    'sha256' => '94a03c84e617210ce7950e253c897c2de8001a855ebe6a8ddfe76ac03b4bd88f',
+    'url_adoption' => 'https://www.finances.gov.ma/fr/pages/detail-actualite.aspx?fiche=7909',
+    'url_rapport_adoption' => 'https://www.chambredesrepresentants.ma/sites/default/files/RapportL2-PLF2027.pdf',
+    'bulletin_officiel' => null,
+];
+
+// Frais professionnels 2027 (issue #282) : art. 59-I du CGI modifié par
+// l'art. 7-I (folio 14), applicable aux revenus acquis à compter du
+// 1er janvier 2027 (art. 7-IV-11, folio 37). Taux et plafond inchangés par
+// rapport au texte déposé (rapprochement du 7 décembre 2026, #297).
+// - Taux unique de 45 %, sans le seuil de 78 000 MAD annuels (6 500 MAD
+//   mensuels) de 2026.
+// - Plafond canonique annuel de 35 000 MAD ; le moteur le mensualise
+//   (÷ nb_mois, arrondi au centime : 2 916,67 MAD, même méthode qu'en 2026).
+// - Catégories : le B (journalistes, artistes, etc.) est abrogé. Les
+//   catégories modélisées journaliste et artiste relèvent donc du A et y sont
+//   rattachées explicitement. Le C (personnel navigant de la marine marchande
+//   et de la pêche maritime) n'est pas modélisé. Une catégorie absente de
+//   `categories` est refusée, jamais calculée par repli.
+// - Limite connue (#158, #15) : l'exclusion des avantages en argent ou en
+//   nature de l'assiette n'est pas isolée par le simulateur.
 $fraisPro2027 = [
     'taux' => 0.45,
     'plafond_annuel' => 35000,
     'categories' => ['commun', 'journaliste', 'artiste'],
-    'reference' => 'Art. 59-I-A CGI (projet, art. 7-I et 7-IV-5 du PLF n° 60-26)',
+    'reference' => 'Art. 59-I-A CGI (art. 7-I du PLF n° 60-26 (texte adopté), folio 14 ; effet art. 7-IV-11, folio 37)',
 ];
 
-// Source commune des exercices prospectifs : texte déposé, ni voté ni promulgué.
-// Vérifié sur le PDF du projet (89 pages, sha256 ci-dessous) : art. 7-I (CGI
-// art. 59-I, 73-I, 247-XXXXVII) et art. 7-IV (dates d'effet 5 et 6).
-$sourcePlf2027 = [
-    'texte' => 'Projet de loi de finances n° 60-26 pour l\'année budgétaire 2027',
-    'version' => 'texte déposé',
-    'date_publication' => '2026-10-23',
-    'url' => 'https://www.finances.gov.ma/Publication/db/2027/corps-PLF2027-fr.pdf',
-    'sha256' => '5794a1cca7423fd0107f8d7ff4fbfd3137aa67b8dc99a4adf57e0c045171dc4a',
+// Réduction pour charges de famille 2027 (issue #349) : art. 74-I du CGI
+// modifié par l'art. 7-I (folio 15), revenus acquis à compter du 1er janvier
+// 2027 (art. 7-IV-14, folio 37). Montants annuels canoniques : la réduction
+// est calculée sur l'année puis mensualisée une seule fois par le moteur.
+// L'admissibilité des personnes (art. 74-II) n'est pas contrôlée.
+$chargesFamille2027 = [
+    'par_personne_annuel' => 700,
+    'plafond_annuel' => 4200,
+    'reference' => 'Art. 74-I CGI (art. 7-I du PLF n° 60-26 (texte adopté), folio 15 ; effet art. 7-IV-14, folio 37)',
 ];
 
 return [
 
+    // Clés historiques (ir.baremes, frais_pro, charges_famille, year,
+    // regulation) : archives 2026, conservées telles quelles pour l'API
+    // /parametres, la documentation et les liens historiques. Elles ne
+    // désignent pas l'exercice des nouvelles simulations.
     'year' => 2026,
     'regulation' => 'Loi de Finances 50-25',
 
     // =========================================================================
-    // Exercices fiscaux (issue #281)
-    // `exercice_defaut` : repli déterministe sans exercice explicite (liens et
-    // requêtes historiques). Il reste 2026 définitivement et ne dépend jamais
-    // de la date du jour : un exercice ultérieur se demande explicitement.
-    // `statut` : `en_vigueur` ou `projet`. Un projet n'est jamais présenté comme
-    // en vigueur : `validation_legale` reste null tant que la loi publiée et ses
-    // dates d'effet n'ont pas été vérifiées (#280, #15).
-    // `date_effet_projetee` : date annoncée par le texte source, distincte de
-    // toute validation légale.
-    // `frais_pro` null : frais professionnels de l'exercice non paramétrés
-    // (2028 à 2031). Aucun calcul complet ne doit alors reprendre ceux de
-    // 2026. 2027 porte les frais professionnels proposés ($fraisPro2027, #282).
+    // Exercices fiscaux (issues #281, #349)
+    // `exercice_defaut` : repli d'archive sans exercice explicite (moteur,
+    // API v1 et liens partagés existants). Il reste 2026 définitivement.
+    // `exercice_nouvelles_simulations` : exercice d'une nouvelle simulation
+    // web. Le formulaire le transmet explicitement ; un POST web sans
+    // exercice le renseigne avant la validation. Aucune bascule calendaire.
+    // `statut` : `en_vigueur` (2026, référence historique du simulateur),
+    // `adopte` (texte adopté par le Parlement, publication au BO non vérifiée) ou `projet`.
+    // `validation_legale` reste null : la publication au BO et ses références
+    // ne sont pas vérifiées (#297).
+    // `date_effet_projetee` : clé publique conservée pour la compatibilité de
+    // l'API ; elle porte la date d'effet de l'exercice annoncée par le texte,
+    // distincte du statut de la source et de toute validation légale.
+    // `portee` : `complet` (bulletin calculable) ou `bareme_seul` (trajectoire
+    // du barème IR, sans bulletin complet ni autres paramètres connus).
+    // `frais_pro` / `charges_famille` null : paramètres non modélisés pour
+    // l'exercice. Aucun calcul complet ne les reprend d'un autre exercice.
+    // `reformes_non_modelisees` : dispositions datées du texte, affichées pour
+    // information et jamais appliquées par le moteur.
     // =========================================================================
     'exercice_defaut' => 2026,
+
+    'exercice_nouvelles_simulations' => 2027,
 
     'exercices' => [
         2026 => [
@@ -126,73 +164,110 @@ return [
             'periode' => ['debut' => '2026-01-01', 'fin' => '2026-12-31'],
             'date_effet_projetee' => null,
             'validation_legale' => null,
+            'portee' => 'complet',
             // Références vers les clés historiques archivées (ir.baremes,
-            // frais_pro) : une seule source pour 2026, lue par le moteur comme
-            // par la documentation et l'API.
+            // frais_pro, charges_famille) : une seule source pour 2026, lue par
+            // le moteur comme par la documentation et l'API.
             'ir_baremes' => 'ir.baremes',
             'frais_pro' => 'frais_pro',
+            'charges_famille' => 'charges_famille',
         ],
         2027 => [
-            'statut' => 'projet',
-            'source' => $sourcePlf2027,
-            'reference_ir' => 'Art. 247-XXXXVII-1 CGI (projet, art. 7-I du PLF n° 60-26)',
+            'statut' => 'adopte',
+            'source' => $sourceLf2027,
+            'reference_ir' => 'Art. 247-XXXXVII-1 CGI (art. 7-I du PLF n° 60-26 (texte adopté), folios 24-25)',
             'periode' => ['debut' => '2027-01-01', 'fin' => '2027-12-31'],
             'date_effet_projetee' => '2027-01-01',
             'validation_legale' => null,
+            'portee' => 'complet',
             'ir_baremes' => $baremeParContinuite([
                 [60000, 0.00], [80000, 0.10], [100000, 0.20], [180000, 0.34], [null, 0.37],
             ]),
             'frais_pro' => $fraisPro2027,
+            'charges_famille' => $chargesFamille2027,
+            // Frontière #350 : l'art. 28-III-A (déduction des cotisations aux
+            // contrats d'assurance retraite, parts individuelle et collective)
+            // et l'art. 57-11° (exonération conditionnelle de la part employeur
+            // des contrats collectifs), modifiés par l'art. 7-I (folios 12-13 ;
+            // effet art. 7-IV-4 et 7-IV-7, folio 36), ne sont PAS modélisés.
+            // Le moteur garde le traitement historique (CIMR, art. 28-IV) et
+            // avertit dès qu'une saisie de retraite est présente. Aucune
+            // déduction via le SBI ni calcul sur un revenu global inconnu.
+            'limites_non_modelisees' => [
+                'retraite' => 'Art. 28-III-A et 57-11° CGI (art. 7-I du PLF n° 60-26 (texte adopté), folios 12-13 ; effet art. 7-IV-4 et 7-IV-7, folio 36)',
+            ],
         ],
+        // 2028 à 2030 : barèmes transitoires de l'art. 247-XXXXVII (folios
+        // 24-25). Trajectoire du barème seulement : ni frais professionnels ni
+        // autres paramètres de bulletin ne sont modélisés pour ces années.
         2028 => [
-            'statut' => 'projet',
-            'source' => $sourcePlf2027,
-            'reference_ir' => 'Art. 247-XXXXVII-2 CGI (projet, art. 7-I du PLF n° 60-26)',
+            'statut' => 'adopte',
+            'source' => $sourceLf2027,
+            'reference_ir' => 'Art. 247-XXXXVII-2 CGI (art. 7-I du PLF n° 60-26 (texte adopté), folios 24-25)',
             'periode' => ['debut' => '2028-01-01', 'fin' => '2028-12-31'],
             'date_effet_projetee' => '2028-01-01',
             'validation_legale' => null,
+            'portee' => 'bareme_seul',
             'ir_baremes' => $baremeParContinuite([
                 [60000, 0.00], [100000, 0.10], [200000, 0.25], [null, 0.37],
             ]),
             'frais_pro' => null,
+            'charges_famille' => null,
         ],
         2029 => [
-            'statut' => 'projet',
-            'source' => $sourcePlf2027,
-            'reference_ir' => 'Art. 247-XXXXVII-3 CGI (projet, art. 7-I du PLF n° 60-26)',
+            'statut' => 'adopte',
+            'source' => $sourceLf2027,
+            'reference_ir' => 'Art. 247-XXXXVII-3 CGI (art. 7-I du PLF n° 60-26 (texte adopté), folios 24-25)',
             'periode' => ['debut' => '2029-01-01', 'fin' => '2029-12-31'],
             'date_effet_projetee' => '2029-01-01',
             'validation_legale' => null,
+            'portee' => 'bareme_seul',
             'ir_baremes' => $baremeParContinuite([
                 [60000, 0.00], [130000, 0.10], [200000, 0.20], [null, 0.35],
             ]),
             'frais_pro' => null,
+            'charges_famille' => null,
         ],
         2030 => [
-            'statut' => 'projet',
-            'source' => $sourcePlf2027,
-            'reference_ir' => 'Art. 247-XXXXVII-4 CGI (projet, art. 7-I du PLF n° 60-26)',
+            'statut' => 'adopte',
+            'source' => $sourceLf2027,
+            'reference_ir' => 'Art. 247-XXXXVII-4 CGI (art. 7-I du PLF n° 60-26 (texte adopté), folios 24-25)',
             'periode' => ['debut' => '2030-01-01', 'fin' => '2030-12-31'],
             'date_effet_projetee' => '2030-01-01',
             'validation_legale' => null,
+            'portee' => 'bareme_seul',
             'ir_baremes' => $baremeParContinuite([
                 [60000, 0.00], [150000, 0.10], [200000, 0.20], [null, 0.30],
             ]),
             'frais_pro' => null,
+            'charges_famille' => null,
+            // Réforme des indemnités (art. 57-1° modifié, folio 13), avancée au
+            // 1er janvier 2030 par l'art. 7-IV-6 (folio 36) : le régime au
+            // 31/12/2026 reste applicable aux revenus acquis jusqu'au
+            // 31/12/2029. Non appliquée par le moteur (suivi #158).
+            'reformes_non_modelisees' => [
+                [
+                    'cle' => 'indemnites',
+                    'date_effet' => '2030-01-01',
+                    'reference' => 'Art. 57-1° CGI (art. 7-I du PLF n° 60-26 (texte adopté), folio 13 ; effet art. 7-IV-6, folio 36)',
+                ],
+            ],
         ],
-        // Barème cible : art. 73-I modifié, applicable à compter du 1er janvier
-        // 2031 selon l'art. 7-IV-6 du projet.
+        // Barème cible : art. 73-I modifié (folio 14), applicable à compter du
+        // 1er janvier 2031 (art. 7-IV-13, folio 37).
         2031 => [
-            'statut' => 'projet',
-            'source' => $sourcePlf2027,
-            'reference_ir' => 'Art. 73-I CGI modifié (projet, art. 7-I et 7-IV-6 du PLF n° 60-26)',
+            'statut' => 'adopte',
+            'source' => $sourceLf2027,
+            'reference_ir' => 'Art. 73-I CGI modifié (art. 7-I du PLF n° 60-26 (texte adopté), folio 14 ; effet art. 7-IV-13, folio 37)',
             'periode' => ['debut' => '2031-01-01', 'fin' => '2031-12-31'],
             'date_effet_projetee' => '2031-01-01',
             'validation_legale' => null,
+            'portee' => 'bareme_seul',
             'ir_baremes' => $baremeParContinuite([
                 [60000, 0.00], [150000, 0.10], [500000, 0.20], [null, 0.30],
             ]),
             'frais_pro' => null,
+            'charges_famille' => null,
         ],
     ],
 
@@ -270,7 +345,9 @@ return [
     ],
 
     // =========================================================================
-    // Charges de famille — Art. 74 CGI
+    // Charges de famille : Art. 74 CGI (archive 2026 : 600 MAD/an par personne,
+    // plafond 3 600 MAD/an, exprimés ici par mois). Référencée par
+    // exercices.2026.charges_famille ; 2027 porte ses montants annuels propres.
     // =========================================================================
     'charges_famille' => [
         'par_personne' => 50.00,

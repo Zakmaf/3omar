@@ -7,10 +7,8 @@ use Tests\TestCase;
 /**
  * API publique et frais professionnels du profil 2027 (issue #282).
  *
- * Le profil 2027 reste un projet (PLF n° 60-26, texte déposé, susceptible
- * d'amendements) : il devient calculable, sa provenance reste celle d'un
- * projet, et les deux sens de calcul appliquent les frais professionnels de
- * l'exercice demandé.
+ * Le profil 2027 est fondé sur le texte adopté, sans publication au Bulletin
+ * officiel vérifiée. Les deux sens appliquent le profil explicitement demandé.
  */
 class FraisPro2027ApiTest extends TestCase
 {
@@ -19,7 +17,7 @@ class FraisPro2027ApiTest extends TestCase
         $this->postJson('/api/v1/simuler/brut-vers-net', ['salaire_base' => 10000, 'type_frais_pro' => 'commun', 'exercice' => 2027])
             ->assertOk()
             ->assertJsonPath('exercice', 2027)
-            ->assertJsonPath('reference_fiscale.statut', 'projet')
+            ->assertJsonPath('reference_fiscale.statut', 'adopte')
             ->assertJsonPath('reference_fiscale.validation_legale', null)
             ->assertJsonPath('regime_fp', 'commun_unique')
             ->assertJsonPath('taux_fp', 0.45)
@@ -28,9 +26,9 @@ class FraisPro2027ApiTest extends TestCase
             ->assertJsonPath('fp_plafonne', true);
     }
 
-    public function test_brut_vers_net_sans_exercice_reste_en_2026(): void
+    public function test_brut_vers_net_2026_explicite_garde_le_regime_historique(): void
     {
-        $this->postJson('/api/v1/simuler/brut-vers-net', ['salaire_base' => 10000, 'type_frais_pro' => 'commun'])
+        $this->postJson('/api/v1/simuler/brut-vers-net', ['salaire_base' => 10000, 'type_frais_pro' => 'commun', 'exercice' => 2026])
             ->assertOk()
             ->assertJsonPath('exercice', 2026)
             ->assertJsonPath('regime_fp', 'commun_haut')
@@ -54,7 +52,7 @@ class FraisPro2027ApiTest extends TestCase
         ])->assertOk()->assertJsonPath('salaire_net', $reponse->json('salaire_net'));
     }
 
-    public function test_journaliste_2027_est_calcule_au_regime_general_du_projet(): void
+    public function test_journaliste_2027_est_calcule_au_regime_general(): void
     {
         $this->postJson('/api/v1/simuler/brut-vers-net', ['salaire_base' => 5000, 'type_frais_pro' => 'journaliste', 'exercice' => 2027])
             ->assertOk()

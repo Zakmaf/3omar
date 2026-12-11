@@ -81,11 +81,11 @@ class GainFiscal2027CasTest extends TestCase
     {
         $d = $resultat['decomposition'];
 
-        $this->assertSame(['bareme', 'frais_pro'], $d['ordre'], "{$contexte} : ordre explicite");
+        $this->assertSame(['bareme', 'frais_pro', 'charges_famille'], $d['ordre'], "{$contexte} : ordre explicite");
         $this->assertSame(
             $resultat['gain']['net_mensuel'],
-            round($d['bareme'] + $d['frais_pro'], 2),
-            "{$contexte} : barème + frais professionnels = gain, au centime après arrondi",
+            round($d['bareme'] + $d['frais_pro'] + $d['charges_famille'], 2),
+            "{$contexte} : barème + frais professionnels + charges de famille = gain, au centime après arrondi",
         );
         $this->assertSame(
             round($resultat['projete']['salaire_net'] - $resultat['reference']['salaire_net'], 2),
@@ -260,13 +260,20 @@ class GainFiscal2027CasTest extends TestCase
 
         $this->assertNull($intermediaire['exercice']);
         $this->assertNull($intermediaire['reference_fiscale']);
-        $this->assertSame(['ir_baremes' => 2027, 'frais_pro' => 2026], $intermediaire['composition']);
+        $this->assertSame(['ir_baremes' => 2027, 'frais_pro' => 2026, 'charges_famille' => 2026], $intermediaire['composition']);
+
+        // Second contre-factuel (#349) : barème et frais professionnels 2027, charges de famille 2026.
+        $this->assertCount(2, $calculs['intermediaires']);
+        $this->assertSame($intermediaire, $calculs['intermediaires'][0]);
+        $this->assertSame(['ir_baremes' => 2027, 'frais_pro' => 2027, 'charges_famille' => 2026], $calculs['intermediaires'][1]['composition']);
+        $this->assertNull($calculs['intermediaires'][1]['exercice']);
+        $this->assertNull($calculs['intermediaires'][1]['reference_fiscale']);
         $this->assertArrayNotHasKey('exercice', $intermediaire['input']);
 
         $this->assertArrayNotHasKey('composition', $calculs['reference'], 'Résultats d\'exercice inchangés.');
         $this->assertArrayNotHasKey('composition', $calculs['projete']);
         $this->assertSame('en_vigueur', $calculs['reference']['reference_fiscale']['statut']);
-        $this->assertSame('projet', $calculs['projete']['reference_fiscale']['statut']);
+        $this->assertSame('adopte', $calculs['projete']['reference_fiscale']['statut']);
     }
 
     public function test_aucune_mutation_de_configuration_ni_du_calcul_2026(): void
@@ -295,12 +302,27 @@ class GainFiscal2027CasTest extends TestCase
             'sbi', 'salaire_brut_total', 'prime_anciennete', 'total_indemnites', 'excedent_indemnites',
             'cotisation_cnss', 'cotisation_amo', 'amo_taux_salarie', 'amo_taux_salarie_personnalise',
             'cotisation_cimr', 'cimr_taux', 'mutuelle_salarie', 'retenues_exonerees_ir', 'retenues_imposees_ir',
-            'total_retenues', 'rc_deduite', 'nb_personnes', 'charges_famille', 'total_patronal',
+            'total_retenues', 'rc_deduite', 'nb_personnes', 'total_patronal',
             'cout_total_employeur', 'cout_employeur_partiel', 'mutuelle_patronale_inconnue', 'cimr_taux_employeur_inconnu',
         ];
         foreach ($identiques as $cle) {
-            $this->assertSame($r['reference'][$cle], $r['projete'][$cle], "{$cle} : identique en 2026 et 2027 (brut et paramètres constants)");
+            $this->assertSame($r['reference'][$cle], $r['projete'][$cle], "{$cle} : identique en 2026 et 2027 (brut et paramètres hors IR constants)");
         }
+
+        // Réduction pour charges de famille : règle propre à chaque exercice
+        // (#349), 3 personnes = 150,00 en 2026, 175,00 en 2027.
+        $this->assertSame(150.0, $r['reference']['charges_famille']);
+        $this->assertSame(175.0, $r['projete']['charges_famille']);
+
+        // Frontière #350 : saisie de retraite en 2027 signalée, jamais en 2026.
+        $limite = __('ui.result.warning_retirement_rules_not_modelled', [
+            'exercice' => '2027',
+            'reference' => config('payroll.exercices.2027.limites_non_modelisees.retraite'),
+        ]);
+        $this->assertContains($limite, $r['projete']['avertissements']);
+        $this->assertNotContains($limite, $r['reference']['avertissements']);
+        $this->assertSame($r['reference']['cotisation_cimr'], $r['projete']['cotisation_cimr'], 'Calcul de retraite inchangé.');
+        $this->assertSame($r['reference']['rc_deduite'], $r['projete']['rc_deduite'], 'Calcul de retraite inchangé.');
 
         // Prémisses : chaque entrée a bien un effet, elle n'a pas été perdue.
         $this->assertGreaterThan(0, $r['reference']['charges_famille']);
@@ -363,7 +385,10 @@ class GainFiscal2027CasTest extends TestCase
         $this->assertSame($r['reference']['sbi'], $r['projete']['sbi']);
         $this->assertEqualsWithDelta(12000, $r['reference']['salaire_net'], 0.01, 'Net 2026 = net cible au centime.');
         $this->assertSame(1, $r['reference']['input']['nb_enfants'], 'Autres entrées conservées.');
-        $this->assertSame($r['reference']['charges_famille'], $r['projete']['charges_famille']);
+        $this->assertSame($r['reference']['nb_personnes'], $r['projete']['nb_personnes']);
+        // Réduction propre à chaque exercice (#349) : 50,00 en 2026, 58,33 en 2027.
+        $this->assertSame(50.0, $r['reference']['charges_famille']);
+        $this->assertSame(58.33, $r['projete']['charges_famille']);
 
         $this->assertGreaterThan(0, $r['gain']['net_mensuel'], 'Le net 2027 dépasse la cible à brut constant.');
         $this->assertDecompositionExacte($r, 'net cible');

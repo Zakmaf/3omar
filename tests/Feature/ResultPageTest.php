@@ -123,6 +123,7 @@ class ResultPageTest extends TestCase
     public function test_payslip_detail_withholds_retenues_exonerees_ir_from_the_displayed_net(): void
     {
         $this->post('/calculateur/calculer', [
+            'exercice' => 2026,
             'salaire_base' => 10000,
             'type_frais_pro' => 'commun',
             'retenues_exonerees_ir' => 1000,

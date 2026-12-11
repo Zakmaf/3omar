@@ -9,14 +9,39 @@
     Les textes source et références juridiques sont lus dans config/payroll.php
     et restent en français, langue des textes officiels cités (lang="fr").
     Aucun taux ni barème n'est affiché ici.
+
+    Trois informations distinctes (#349, #351) : le statut de la source (en
+    vigueur, adopté par le Parlement, projet), la version et la date du texte
+    source (adoption ou dépôt), et la date d'effet de l'exercice (clé publique
+    date_effet_projetee). Aucun numéro ni date de Bulletin officiel n'est
+    affiché tant que le profil n'en déclare pas.
+
+    Texte adopté (revue de la PR 352) : la date du texte transmis, dont le PDF
+    lié est la copie conforme (date_texte_transmis), et la date du vote final
+    (date_adoption) sont deux lignes distinctes ; le vote final porte ses
+    propres liens officiels (url_adoption, url_rapport_adoption), distincts du
+    PDF. Tous les liens externes s'ouvrent sans référent : la page hôte peut
+    porter un payload de simulation.
 --}}
 @props(['exercice', 'reference'])
 
 @php
     $statut = (string) data_get($reference, 'statut', '');
     $source = (array) data_get($reference, 'source', []);
-    $projet = $statut === 'projet';
+    $reserve = match ($statut) {
+        'projet' => 'ui.fiscal_year.project_reserve',
+        'adopte' => 'ui.fiscal_year.adopted_reserve',
+        default => null,
+    };
     $referenceIr = data_get($reference, 'reference_ir');
+    $dateEffet = data_get($reference, 'date_effet_projetee');
+    $dateSource = $source['date_adoption'] ?? $source['date_publication'] ?? null;
+    $libelleDateSource = isset($source['date_adoption']) ? 'ui.fiscal_year.source_adopted_on' : 'ui.fiscal_year.source_published_on';
+    $dateTransmis = $source['date_texte_transmis'] ?? null;
+    $liensAdoption = isset($source['date_adoption']) ? array_filter([
+        'ui.fiscal_year.source_adoption_release' => $source['url_adoption'] ?? null,
+        'ui.fiscal_year.source_adoption_report' => $source['url_rapport_adoption'] ?? null,
+    ], fn ($url) => is_string($url) && $url !== '') : [];
 @endphp
 
 @once
@@ -32,7 +57,8 @@
         overflow-wrap: anywhere;
     }
 
-    .fiscal-provenance[data-fiscal-status="projet"] {
+    .fiscal-provenance[data-fiscal-status="projet"],
+    .fiscal-provenance[data-fiscal-status="adopte"] {
         border-inline-start-color: var(--s-warn);
     }
 
@@ -97,15 +123,34 @@
                 @endif
             </dd>
         </div>
-        @if (! empty($source['version']) || ! empty($source['date_publication']))
+        @if (! empty($source['version']))
         <div>
             <dt>{{ __('ui.fiscal_year.source_version') }}</dt>
+            <dd><span lang="fr">{{ $source['version'] }}</span></dd>
+        </div>
+        @endif
+        @if (is_string($dateTransmis) && $dateTransmis !== '')
+        <div data-fiscal-source-transmitted="{{ $dateTransmis }}">
+            <dt>{{ __('ui.fiscal_year.source_transmitted_on') }}</dt>
+            <dd><time datetime="{{ $dateTransmis }}" class="fiscal-provenance-year">{{ $dateTransmis }}</time></dd>
+        </div>
+        @endif
+        @if (is_string($dateSource) && $dateSource !== '')
+        <div @if (isset($source['date_adoption'])) data-fiscal-source-adopted="{{ $dateSource }}" @endif>
+            <dt>{{ __($libelleDateSource) }}</dt>
             <dd>
-                @if (! empty($source['version']))<span lang="fr">{{ $source['version'] }}</span>@endif
-                @if (! empty($source['date_publication']))
-                <time datetime="{{ $source['date_publication'] }}" class="fiscal-provenance-year">{{ $source['date_publication'] }}</time>
-                @endif
+                <time datetime="{{ $dateSource }}" class="fiscal-provenance-year">{{ $dateSource }}</time>
+                @foreach ($liensAdoption as $libelleLien => $urlLien)
+                <span aria-hidden="true">·</span>
+                <a href="{{ $urlLien }}" target="_blank" rel="noopener noreferrer" style="color:var(--s-info);text-decoration:underline">{{ __($libelleLien) }}</a>
+                @endforeach
             </dd>
+        </div>
+        @endif
+        @if (is_string($dateEffet) && $dateEffet !== '')
+        <div data-fiscal-effective-date="{{ $dateEffet }}">
+            <dt>{{ __('ui.fiscal_year.effective_date') }}</dt>
+            <dd><time datetime="{{ $dateEffet }}" class="fiscal-provenance-year">{{ $dateEffet }}</time></dd>
         </div>
         @endif
         @if (is_string($referenceIr) && $referenceIr !== '')
@@ -115,9 +160,9 @@
         </div>
         @endif
     </dl>
-    @if ($projet)
+    @if ($reserve !== null)
     <p class="small mb-0 mt-2" style="color:var(--ink-2)">
-        <i class="bi bi-exclamation-triangle-fill me-1" style="color:var(--s-warn)" aria-hidden="true"></i>{{ __('ui.fiscal_year.project_reserve') }}
+        <i class="bi bi-exclamation-triangle-fill me-1" style="color:var(--s-warn)" aria-hidden="true"></i>{{ __($reserve) }}
     </p>
     @endif
 </div>

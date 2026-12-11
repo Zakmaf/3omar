@@ -12,6 +12,10 @@ use Tests\TestCase;
  * le régime retenu (regime_fp), la vue construit le texte dans la langue active
  * à partir des clés ui.result.pro_fees_regime_*, avec le taux et le seuil lus
  * dans config/payroll.php.
+ *
+ * Prémisse : les régimes par seuil de l'exercice 2026 (#349). Les saisies
+ * portent donc exercice 2026 explicite ; une nouvelle simulation sans
+ * exercice est calculée en 2027 (taux unique, FraisPro2027AffichageTest).
  */
 class ResultProFeesDetailLocalizationTest extends TestCase
 {
@@ -22,22 +26,22 @@ class ResultProFeesDetailLocalizationTest extends TestCase
      */
     private const REGIMES = [
         'commun_bas' => [
-            'saisie' => ['salaire_base' => 5000, 'type_frais_pro' => 'commun'],
+            'saisie' => ['salaire_base' => 5000, 'type_frais_pro' => 'commun', 'exercice' => 2026],
             'cle' => 'ui.result.pro_fees_regime_common_low',
             'taux' => 'payroll.frais_pro.commun.bas.taux',
         ],
         'commun_haut' => [
-            'saisie' => ['salaire_base' => 10000, 'type_frais_pro' => 'commun'],
+            'saisie' => ['salaire_base' => 10000, 'type_frais_pro' => 'commun', 'exercice' => 2026],
             'cle' => 'ui.result.pro_fees_regime_common_high',
             'taux' => 'payroll.frais_pro.commun.haut.taux',
         ],
         'journaliste' => [
-            'saisie' => ['salaire_base' => 5000, 'type_frais_pro' => 'journaliste'],
+            'saisie' => ['salaire_base' => 5000, 'type_frais_pro' => 'journaliste', 'exercice' => 2026],
             'cle' => 'ui.result.pro_fees_regime_journalist',
             'taux' => 'payroll.frais_pro.journaliste.taux',
         ],
         'artiste' => [
-            'saisie' => ['salaire_base' => 5000, 'type_frais_pro' => 'artiste'],
+            'saisie' => ['salaire_base' => 5000, 'type_frais_pro' => 'artiste', 'exercice' => 2026],
             'cle' => 'ui.result.pro_fees_regime_artist',
             'taux' => 'payroll.frais_pro.artiste.taux',
         ],
@@ -165,7 +169,7 @@ class ResultProFeesDetailLocalizationTest extends TestCase
 
     public function test_la_mention_plafonne_suit_la_langue_active(): void
     {
-        $saisie = ['salaire_base' => 20000, 'type_frais_pro' => 'commun'];
+        $saisie = ['salaire_base' => 20000, 'type_frais_pro' => 'commun', 'exercice' => 2026];
 
         foreach (self::LOCALES as $locale) {
             $detail = $this->texte($this->celluleBrute($this->page($locale, $saisie), $locale));
