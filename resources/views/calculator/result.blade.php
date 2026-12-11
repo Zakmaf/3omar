@@ -107,6 +107,18 @@
         font-size: clamp(1.75rem, 1.2rem + 1.6vw, 2.6rem);
     }
 
+    /* Coût employeur incomplet (#208) : minimum signalé sans changer la valeur. */
+    .result-at-least {
+        font-family: var(--f-body, inherit);
+        font-size: .875rem;
+        font-weight: 600;
+    }
+
+    .result-missing-list {
+        padding-inline-start: 1.1rem;
+        margin-bottom: .5rem;
+    }
+
     /* 2. Diagnostic */
     .result-ratio {
         padding: 1rem 1.25rem;
@@ -305,6 +317,44 @@
             'retenues' => __('ui.result.chart_deductions'),
         ];
         $marginalRate = round($r['tranche_ir']['taux'] * 100);
+
+        // Coût employeur incomplet (#208). La liste des champs inconnus vient du
+        // moteur ; ce tableau ne fait que l'afficher : libellé de la ligne du
+        // détail employeur et rubrique du formulaire où compléter la valeur.
+        $posteEmployeur = [
+            'cimr_taux_employeur' => ['label' => 'ui.result.cimr_employer', 'rubrique' => 'step-cimr'],
+            'rc_part_employeur' => ['label' => 'ui.result.rc_employer', 'rubrique' => 'step-cimr'],
+            'mutuelle_patronale' => ['label' => 'ui.result.mutual_employer', 'rubrique' => 'step-mutuelle'],
+            'assurance_at_taux' => ['label' => 'ui.result.assurance_at_line', 'rubrique' => 'step-mutuelle'],
+            'assurance_rc_pro' => ['label' => 'ui.result.assurance_rc_pro_line', 'rubrique' => 'step-mutuelle'],
+        ];
+        $titreRubrique = ['step-cimr' => 'ui.calculator.step4_title', 'step-mutuelle' => 'ui.calculator.step6_title'];
+        // Statut : booléen du moteur. La liste ne sert qu'aux noms et aux liens.
+        $coutPartiel = (bool) ($r['cout_employeur_partiel'] ?? false);
+        $chargesInconnues = array_values(array_intersect(array_keys($posteEmployeur), $r['champs_employeur_inconnus'] ?? []));
+        $rubriquesInconnues = array_values(array_unique(array_map(fn ($champ) => $posteEmployeur[$champ]['rubrique'], $chargesInconnues)));
+        // Retour au formulaire avec la simulation d'origine (lien de partage
+        // interne), puis l'ancre de la rubrique.
+        $lienRubrique = fn (string $rubrique) => route('calculator.index', ['s' => $share_payload ?? '']).'#'.$rubrique;
+
+        // Messages du moteur par catégorie, fixée à la source (#208) ; une
+        // catégorie absente n'est jamais présentée comme réglementaire.
+        $categoriesMessages = $r[\App\Services\PayrollCalculatorService::CLE_CATEGORIES_AVERTISSEMENTS] ?? [];
+        $messagesParCategorie = [
+            \App\Services\PayrollCalculatorService::AVERTISSEMENT_REGLEMENTAIRE => [],
+            \App\Services\PayrollCalculatorService::AVERTISSEMENT_VERIFICATION => [],
+            \App\Services\PayrollCalculatorService::AVERTISSEMENT_HYPOTHESE => [],
+        ];
+        foreach ($r['avertissements'] ?? [] as $i => $message) {
+            $categorie = $categoriesMessages[$i] ?? null;
+            if (! array_key_exists((string) $categorie, $messagesParCategorie)) {
+                $categorie = \App\Services\PayrollCalculatorService::AVERTISSEMENT_VERIFICATION;
+            }
+            $messagesParCategorie[$categorie][] = $message;
+        }
+        $reglementaires = $messagesParCategorie[\App\Services\PayrollCalculatorService::AVERTISSEMENT_REGLEMENTAIRE];
+        $verifications = $messagesParCategorie[\App\Services\PayrollCalculatorService::AVERTISSEMENT_VERIFICATION];
+        $hypotheses = $messagesParCategorie[\App\Services\PayrollCalculatorService::AVERTISSEMENT_HYPOTHESE];
     @endphp
 
     {{-- En-tête : contexte de la simulation --}}
@@ -402,9 +452,33 @@
                 <p class="result-kpi-value mb-2" style="color:var(--s-succ)">{{ $money($r['salaire_net']) }}</p>
                 <p class="small mb-0 result-muted">{{ __('ui.result.net_pay_help') }}</p>
             </div>
-            <div class="section-card result-kpi result-kpi-employer">
-                <div class="result-label mb-2">{{ __('ui.result.total_employer_cost') }}</div>
-                <p class="result-kpi-value mb-2" style="color:var(--r-500)">{{ $money($r['cout_total_employeur']) }}</p>
+            <div class="section-card result-kpi result-kpi-employer" id="result-employer-cost">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                    <div class="result-label">{{ __('ui.result.total_employer_cost') }}</div>
+                    @if ($coutPartiel)
+                    <span class="badge text-bg-warning">{{ __('ui.result.employer_cost_incomplete_badge') }}</span>
+                    @endif
+                </div>
+                <p class="result-kpi-value mb-2" style="color:var(--r-500)">@if ($coutPartiel)<span class="result-at-least">{{ __('ui.result.employer_cost_at_least') }}</span> @endif{{ $money($r['cout_total_employeur']) }}</p>
+                @if ($coutPartiel)
+                <div class="small mb-2" data-employer-missing>
+                    <p class="fw-semibold mb-1">{{ __('ui.result.employer_cost_missing_intro') }}</p>
+                    <ul class="result-missing-list">
+                        @foreach ($chargesInconnues as $champ)
+                        <li>{{ __($posteEmployeur[$champ]['label']) }}</li>
+                        @endforeach
+                    </ul>
+                    @if (! empty($share_payload))
+                    <div class="d-flex flex-column align-items-start gap-1 no-print">
+                        @foreach ($rubriquesInconnues as $rubrique)
+                        <a href="{{ $lienRubrique($rubrique) }}" class="d-inline-flex align-items-center gap-1 fw-semibold">
+                            <i class="bi bi-pencil-square" aria-hidden="true"></i>{{ __('ui.result.employer_complete_cta', ['section' => __($titreRubrique[$rubrique])]) }}
+                        </a>
+                        @endforeach
+                    </div>
+                    @endif
+                </div>
+                @endif
                 <p class="small mb-0 result-muted">{{ __('ui.result.total_employer_cost_help') }}</p>
             </div>
         </div>
@@ -442,24 +516,45 @@
                 'cta_label' => __('ui.result.takeaway_cta_cimr'), 'cta_href' => route('calculator.index').'#step-cimr'];
         }
 
-        $hasUnknown = ($r['cimr_taux_employeur_inconnu'] ?? false)
-            || ($r['mutuelle_patronale_inconnue'] ?? false)
-            || ($r['assurance_at_inconnue'] ?? false)
-            || ($r['rc_part_employeur_inconnu'] ?? false);
-        if ($hasUnknown && count($takeaways) < 3) {
+        // Renvoie à la carte du coût employeur, qui porte les liens de chaque
+        // rubrique avec la simulation d'origine (#208) : pas de second lien
+        // vers un formulaire vide.
+        if ($coutPartiel && count($takeaways) < 3) {
             $takeaways[] = ['icon' => 'bi-exclamation-triangle', 'color' => 'var(--res-warn-ink)',
                 'text' => __('ui.result.takeaway_cost_underestimated'),
-                'cta_label' => __('ui.result.takeaway_cta_employer_values'), 'cta_href' => route('calculator.index').'#step-mutuelle'];
+                'cta_label' => __('ui.result.takeaway_cta_employer_values'), 'cta_href' => '#result-employer-cost'];
         }
     @endphp
     <section class="result-section" data-result-section="diagnostic" aria-labelledby="result-verdict-title">
         <h2 class="h4 result-section-title mb-3" id="result-verdict-title">{{ __('ui.result.verdict_title') }}</h2>
 
-        @if(!empty($r['avertissements']))
+        @if ($reglementaires !== [])
         <div class="alert alert-warning border-0 shadow-sm mb-3" data-result-block="warnings">
             <h3 class="h6 fw-bold mb-2"><i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>{{ __('ui.result.warnings_title') }}</h3>
             <ul class="mb-0">
-                @foreach($r['avertissements'] as $w)
+                @foreach ($reglementaires as $w)
+                <li>{{ $w }}</li>
+                @endforeach
+            </ul>
+        </div>
+        @endif
+
+        @if ($verifications !== [])
+        <div class="alert alert-warning border-0 shadow-sm mb-3" data-result-block="checks">
+            <h3 class="h6 fw-bold mb-2"><i class="bi bi-exclamation-circle-fill me-2" aria-hidden="true"></i>{{ __('ui.result.checks_title') }}</h3>
+            <ul class="mb-0">
+                @foreach ($verifications as $w)
+                <li>{{ $w }}</li>
+                @endforeach
+            </ul>
+        </div>
+        @endif
+
+        @if ($hypotheses !== [])
+        <div class="section-card p-3 mb-3" style="background:var(--s-info-bg)" data-result-block="assumptions">
+            <h3 class="h6 fw-bold mb-2"><i class="bi bi-info-circle-fill me-2" style="color:var(--s-info)" aria-hidden="true"></i>{{ __('ui.result.assumptions_title') }}</h3>
+            <ul class="mb-0 small">
+                @foreach ($hypotheses as $w)
                 <li>{{ $w }}</li>
                 @endforeach
             </ul>
@@ -479,7 +574,7 @@
             </div>
             <div class="section-card result-ratio" style="--res-ratio-color:var(--s-warn)">
                 <div class="result-label mb-1">{{ __('ui.result.verdict_employer_overhead') }}</div>
-                <p class="result-ratio-value mb-1 result-warn-ink"><span class="num">+{{ $employerOverhead }}%</span></p>
+                <p class="result-ratio-value mb-1 result-warn-ink">@if ($coutPartiel)<span class="result-at-least">{{ __('ui.result.employer_cost_at_least') }}</span> @endif<span class="num">+{{ $employerOverhead }}%</span></p>
                 <p class="small mb-0 result-muted">{{ __('ui.result.verdict_employer_overhead_help') }}</p>
             </div>
         </div>
@@ -554,9 +649,9 @@
                 <p class="small mb-0 result-muted">{{ __('ui.result.employer_formula_hint') }}</p>
             </div>
             <div class="d-flex flex-wrap align-items-baseline gap-2 gap-md-3">
-                <span class="fw-bold result-warn-ink">{{ $money($r['total_patronal'], 'ui.result.unit_mad_month_label', '+ ') }}</span>
+                <span class="fw-bold result-warn-ink">@if ($coutPartiel)<span class="result-at-least">{{ __('ui.result.employer_cost_at_least') }}</span> @endif{{ $money($r['total_patronal'], 'ui.result.unit_mad_month_label', '+ ') }}</span>
                 <span aria-hidden="true" class="result-muted">→</span>
-                <span class="fw-bold" style="color:var(--r-500)">{{ $money($r['cout_total_employeur']) }}</span>
+                <span class="fw-bold" style="color:var(--r-500)">@if ($coutPartiel)<span class="result-at-least">{{ __('ui.result.employer_cost_at_least') }}</span> @endif{{ $money($r['cout_total_employeur']) }}</span>
                 <a href="{{ route('documentation') }}#charges-patronales" class="small no-print">{{ __('ui.result.formula_cta_employer') }}</a>
             </div>
         </div>
@@ -1019,7 +1114,7 @@
                                     {{ __('ui.result.total_employer_cost_line') }}
                                     <small class="result-muted fw-normal ms-2">{{ __('ui.result.total_employer_cost_sub') }}</small>
                                 </td>
-                                <td class="text-end px-3 py-3 fs-5" style="color:var(--r-500)"><span class="num">{{ $fmt($r['cout_total_employeur']) }}</span></td>
+                                <td class="text-end px-3 py-3 fs-5" style="color:var(--r-500)">@if ($coutPartiel)<span class="result-at-least">{{ __('ui.result.employer_cost_at_least') }}</span> @endif<span class="num">{{ $fmt($r['cout_total_employeur']) }}</span></td>
                             </tr>
                         </tbody>
                     </table>

@@ -1,6 +1,9 @@
 // @ts-check
+const path = require('path');
 const { test, expect } = require('@playwright/test');
+const AxeBuilder = require('@axe-core/playwright').default;
 const { openResultPage, stabilize } = require('../helpers/simulation');
+const { measureHorizontalOverflow, findFragmentedAmounts } = require('../helpers/layout');
 
 /**
  * Cout employeur incomplet sur la page resultat (issue #208).
@@ -21,12 +24,18 @@ const { openResultPage, stabilize } = require('../helpers/simulation');
  *   `[data-result-block="assumptions"]`, titre « Hypotheses de votre
  *   simulation » ; une vraie alerte reglementaire y reste.
  *
- * Etape RED : chaque symptome a son propre test pour distinguer les cas
- * reellement rouges. Avant d'asserter un manque, chaque test verifie que la
- * page resultat est fonctionnelle (titre, ancre de synthese, blocs existants)
- * et que le moteur a bien traite la charge comme inconnue (ligne « Non
- * renseigne » du detail, comportement existant). Locale fr uniquement :
- * les controles RTL mobile et les captures viennent avec GREEN.
+ * Chaque symptome a son propre test. Avant d'asserter, chaque test verifie
+ * que la page resultat est fonctionnelle (titre, ancre de synthese, blocs
+ * existants) et que le moteur a bien traite la charge comme inconnue (ligne
+ * « Non renseigne » du detail). S'y ajoutent un controle RTL mobile arabe,
+ * un controle axe cible du rendu partiel et des captures de preuve dans
+ * tests/browser/.output/preuves-cout-employeur/ (artefact CI
+ * preuves-cout-employeur). Manifeste :
+ *   desktop-fr-partiel-{page,synthese,diagnostic,detail}.png
+ *   mobile-fr-partiel-{page,synthese,diagnostic,detail}.png
+ *   mobile-ar-rtl-partiel-{page,synthese,diagnostic,detail}.png
+ *   print-fr-partiel-{page,synthese,diagnostic,detail}.png
+ *   desktop-fr-complet-{page,synthese,diagnostic,detail}.png
  *
  * Donnees : fixture entierement synthetique de tests/browser/helpers/simulation.js,
  * ou toutes les charges patronales optionnelles sont connues et non nulles.
@@ -72,7 +81,38 @@ const CAS_PARTIELS = [
         inconnus: ['cimr_taux_employeur', 'rc_part_employeur'],
         valeursConnues: { '#cimrTaux': nombre(6), '#mutuelle_patronale': nombre(300), '#assurance_rc_pro': nombre(100) },
     },
+    {
+        id: 'assurance AT seule inconnue',
+        inconnus: ['assurance_at_taux'],
+        valeursConnues: { '#mutuelle_patronale': nombre(300), '#assurance_rc_pro': nombre(100), '#cimrTauxEmployeur': nombre(6) },
+    },
+    {
+        id: 'deux rubriques : CIMR employeur et mutuelle inconnues',
+        inconnus: ['cimr_taux_employeur', 'mutuelle_patronale'],
+        valeursConnues: { '#rc_part_employeur': nombre(500), '#assurance_at_taux': nombre(1), '#assurance_rc_pro': nombre(100) },
+    },
 ];
+
+/** Cas partiel utilise pour le RTL, axe et les captures : les deux rubriques. */
+const CAS_DEUX_RUBRIQUES = CAS_PARTIELS[3];
+
+const CAPTURE_DIR = path.join(__dirname, '..', '.output', 'preuves-cout-employeur');
+
+/**
+ * Captures d'une cellule : page entiere et zones utiles (synthese, diagnostic,
+ * detail employeur), dans le dossier publie par l'artefact CI.
+ */
+async function capturer(page, cellule) {
+    await page.screenshot({ path: path.join(CAPTURE_DIR, `${cellule}-page.png`), fullPage: true });
+    const zones = {
+        synthese: '[data-result-section="synthese"]',
+        diagnostic: '[data-result-section="diagnostic"]',
+        detail: '[data-result-block="employer-table"]',
+    };
+    for (const [nom, selecteur] of Object.entries(zones)) {
+        await page.locator(selecteur).first().screenshot({ path: path.join(CAPTURE_DIR, `${cellule}-${nom}.png`) });
+    }
+}
 
 function champsInconnus(inconnus) {
     return Object.fromEntries(inconnus.map((champ) => [`${champ}_inconnu`, 1]));
@@ -89,8 +129,8 @@ const chiffres = (texte) => String(texte).replace(/\D/g, '');
  * Ouvre la page resultat par le vrai POST et verifie qu'elle est
  * fonctionnelle avant toute assertion sur un manque.
  */
-async function ouvrirResultat(page, fields = {}) {
-    await openResultPage(page, { locale: 'fr', fields });
+async function ouvrirResultat(page, fields = {}, locale = 'fr') {
+    await openResultPage(page, { locale, fields });
 
     expect(new URL(page.url()).pathname, 'page resultat').toBe('/calculateur/calculer');
     await expect(page.locator('h1').first(), 'titre de la page resultat').toBeVisible();
@@ -228,11 +268,10 @@ test.describe('Cout employeur incomplet - page resultat (desktop fr)', () => {
                 }
             });
 
-            test('vrai clic : la rubrique s\'ouvre, valeurs et etats inconnus conserves', async ({ page }) => {
+            for (const rubrique of rubriquesAttendues(cas.inconnus)) test(`vrai clic vers #${rubrique} : la rubrique s'ouvre, valeurs et etats inconnus conserves`, async ({ page }) => {
                 const { carte } = await ouvrirResultat(page, champsInconnus(cas.inconnus));
                 await libellesDuCas(page, cas.inconnus);
                 const s = await payloadPartage(page);
-                const [rubrique] = rubriquesAttendues(cas.inconnus);
 
                 const lien = carte.locator(`a[href*="#${rubrique}"]`);
                 await expect(lien, `lien vers #${rubrique} dans la carte`).toHaveCount(1);
@@ -362,5 +401,102 @@ test.describe('Cout employeur incomplet - page resultat (desktop fr)', () => {
         await expect(rappel).not.toContainText(AU_MOINS);
         await expect(page.locator('[data-result-block="warnings"]', { hasText: INFO_MANQUANTE })).toHaveCount(0);
         await expect(page.locator('[data-result-block="assumptions"]', { hasText: INFO_MANQUANTE })).toHaveCount(0);
+    });
+
+    test('axe : aucune violation critical ou serious sur le rendu partiel cible', async ({ page }) => {
+        await ouvrirResultat(page, champsInconnus(CAS_DEUX_RUBRIQUES.inconnus));
+        await libellesDuCas(page, CAS_DEUX_RUBRIQUES.inconnus);
+        await expect(page.locator('[data-result-block="assumptions"]'), 'bloc des hypotheses rendu').toHaveCount(1);
+
+        const results = await new AxeBuilder({ page })
+            .include('.result-kpi-employer')
+            .include('[data-result-section="diagnostic"]')
+            .include('[data-result-block="employer-note"]')
+            .include('[data-result-block="employer-table"]')
+            .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+            .analyze();
+
+        const bloquantes = results.violations
+            .filter((violation) => ['critical', 'serious'].includes(violation.impact))
+            .map((violation) => ({ id: violation.id, impact: violation.impact, nodes: violation.nodes.slice(0, 8).map((node) => node.target.join(' ')) }));
+        expect(bloquantes, `Violations bloquantes :\n${JSON.stringify(bloquantes, null, 2)}`).toEqual([]);
+    });
+});
+
+test.describe('Cout employeur incomplet - mobile RTL arabe 390x844', () => {
+    test.use({ viewport: { width: 390, height: 844 } });
+
+    test('minimum, badge, liste et liens lisibles, montants isoles, rien hors ecran', async ({ page }) => {
+        const { carte, ligneTotal, rappel } = await ouvrirResultat(page, champsInconnus(CAS_DEUX_RUBRIQUES.inconnus), 'ar');
+        expect(await page.getAttribute('html', 'dir'), 'sens RTL').toBe('rtl');
+
+        // Statut et minimum, sans dependre du texte arabe.
+        await expect(carte.locator('.badge'), 'badge du statut').toHaveCount(1);
+        await expect(carte.locator('.badge')).toBeVisible();
+        for (const [nom, zone] of [['carte', carte], ['ligne total', ligneTotal], ['rappel', rappel]]) {
+            await expect(zone.locator('.result-at-least').first(), `${nom} : minimum signale`).toBeVisible();
+        }
+        await expect(carte.locator('[data-employer-missing] li'), 'charges manquantes nommees').toHaveCount(CAS_DEUX_RUBRIQUES.inconnus.length);
+        await expect(liensRubrique(carte), 'un lien par rubrique').toHaveCount(rubriquesAttendues(CAS_DEUX_RUBRIQUES.inconnus).length);
+
+        // Montant de la carte isole en LTR dans le paragraphe arabe.
+        const montant = carte.locator('.result-kpi-value .num');
+        await expect(montant).toHaveCount(1);
+        const style = await montant.evaluate((el) => {
+            const cs = getComputedStyle(el);
+            return { direction: cs.direction, unicodeBidi: cs.unicodeBidi, whiteSpace: cs.whiteSpace };
+        });
+        expect(style, 'montant isole').toEqual({ direction: 'ltr', unicodeBidi: 'isolate', whiteSpace: 'nowrap' });
+
+        // Aucune largeur hors ecran, ni pour le document ni pour la carte.
+        const debordement = await measureHorizontalOverflow(page);
+        expect(debordement.overflow, `debordement horizontal de ${debordement.overflow}px`).toBeLessThanOrEqual(1);
+        const horsEcran = await carte.evaluate((racine) => Array.from(racine.querySelectorAll('*'))
+            .map((el) => ({ el, r: el.getBoundingClientRect() }))
+            .filter(({ r }) => r.width > 0 && (r.left < -1 || r.right > window.innerWidth + 1))
+            .map(({ el }) => el.tagName.toLowerCase() + (el.className ? `.${String(el.className).split(/\s+/)[0]}` : '')));
+        expect(horsEcran, `elements de la carte hors ecran :\n${JSON.stringify(horsEcran)}`).toEqual([]);
+
+        const coupes = await findFragmentedAmounts(page);
+        expect(coupes, `montants coupes :\n${JSON.stringify(coupes, null, 2)}`).toEqual([]);
+    });
+});
+
+test.describe('Cout employeur incomplet - captures de preuve', () => {
+    test('desktop fr partiel', async ({ page }) => {
+        await page.setViewportSize(DESKTOP);
+        await ouvrirResultat(page, champsInconnus(CAS_DEUX_RUBRIQUES.inconnus));
+        await libellesDuCas(page, CAS_DEUX_RUBRIQUES.inconnus);
+        await capturer(page, 'desktop-fr-partiel');
+    });
+
+    test('mobile fr partiel', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await ouvrirResultat(page, champsInconnus(CAS_DEUX_RUBRIQUES.inconnus));
+        await libellesDuCas(page, CAS_DEUX_RUBRIQUES.inconnus);
+        await capturer(page, 'mobile-fr-partiel');
+    });
+
+    test('mobile ar rtl partiel', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await ouvrirResultat(page, champsInconnus(CAS_DEUX_RUBRIQUES.inconnus), 'ar');
+        expect(await page.getAttribute('html', 'dir')).toBe('rtl');
+        await capturer(page, 'mobile-ar-rtl-partiel');
+    });
+
+    test('print fr partiel', async ({ page }) => {
+        await page.setViewportSize(DESKTOP);
+        await ouvrirResultat(page, champsInconnus(CAS_DEUX_RUBRIQUES.inconnus));
+        await libellesDuCas(page, CAS_DEUX_RUBRIQUES.inconnus);
+        await page.emulateMedia({ media: 'print' });
+        await stabilize(page);
+        await capturer(page, 'print-fr-partiel');
+    });
+
+    test('desktop fr complet', async ({ page }) => {
+        await page.setViewportSize(DESKTOP);
+        await ouvrirResultat(page);
+        await libellesDuCas(page, []);
+        await capturer(page, 'desktop-fr-complet');
     });
 });

@@ -38,7 +38,35 @@ class PayrollCalculatorService
      */
     private const NET_RESOLUTION_MAX_BASE = PayrollValidation::MONTANT_MAX;
 
+    /*
+     * Catégorie de chaque avertissement (#208), réservée au rendu web : la
+     * liste publique `avertissements` reste inchangée (contenu, ordre,
+     * traductions) ; la clé ci-dessous lui est alignée index par index et
+     * n'est jamais publiée par l'API (voir sansDonneesWeb()).
+     *  - réglementaire : règle ou plafond légal (SMIG, plafonds CIMR, charges
+     *    de famille, déduction retraite, indemnités) ;
+     *  - hypothèse : choix de saisie de l'utilisateur (AMO personnalisée,
+     *    charges patronales inconnues) ;
+     *  - vérification : cohérence du résultat (net négatif, résolution du net
+     *    cible), ni légale ni simple hypothèse.
+     */
+    public const CLE_CATEGORIES_AVERTISSEMENTS = 'avertissements_categories';
+
+    public const AVERTISSEMENT_REGLEMENTAIRE = 'reglementaire';
+
+    public const AVERTISSEMENT_HYPOTHESE = 'hypothese';
+
+    public const AVERTISSEMENT_VERIFICATION = 'verification';
+
     public function __construct(private ExercicesFiscaux $exercices = new ExercicesFiscaux) {}
+
+    /** Résultat publié par l'API : sans les données propres au rendu web. */
+    public static function sansDonneesWeb(array $resultat): array
+    {
+        unset($resultat[self::CLE_CATEGORIES_AVERTISSEMENTS]);
+
+        return $resultat;
+    }
 
     private function r2(float $v): float
     {
@@ -244,6 +272,7 @@ class PayrollCalculatorService
 
         if ($avertissement !== null) {
             $resultat['avertissements'][] = $avertissement;
+            $resultat[self::CLE_CATEGORIES_AVERTISSEMENTS][] = self::AVERTISSEMENT_VERIFICATION;
         }
 
         return $resultat;
@@ -387,11 +416,12 @@ class PayrollCalculatorService
 
         // Champs patronaux pouvant être « inconnus » (null) plutôt que 0.
         // Un drapeau _inconnu = 1 (ou une valeur null explicite) signifie « non renseigné ».
-        $coutEmployeurPartiel = false;
-        $champInconnu = function (string $champ) use ($input, &$coutEmployeurPartiel): bool {
+        // Chaque champ inconnu est retenu sous son nom canonique d'entrée (#208).
+        $champsEmployeurInconnus = [];
+        $champInconnu = function (string $champ) use ($input, &$champsEmployeurInconnus): bool {
             $inconnu = ! empty($input[$champ.'_inconnu']) || (array_key_exists($champ, $input) && $input[$champ] === null);
-            if ($inconnu) {
-                $coutEmployeurPartiel = true;
+            if ($inconnu && ! in_array($champ, $champsEmployeurInconnus, true)) {
+                $champsEmployeurInconnus[] = $champ;
             }
 
             return $inconnu;
@@ -413,9 +443,17 @@ class PayrollCalculatorService
         $assuranceRcProInconnue = $champInconnu('assurance_rc_pro');
         $assuranceRCPro = $assuranceRcProInconnue ? 0.0 : (float) ($input['assurance_rc_pro'] ?? 0);
 
+        $coutEmployeurPartiel = $champsEmployeurInconnus !== [];
+
         $avantagesCnss = (float) ($input['avantages_cnss'] ?? 0);
 
+        // Point d'émission unique : message public et catégorie web alignés.
         $avertissements = [];
+        $categoriesAvertissements = [];
+        $avertir = function (string $message, string $categorie) use (&$avertissements, &$categoriesAvertissements): void {
+            $avertissements[] = $message;
+            $categoriesAvertissements[] = $categorie;
+        };
 
         // =====================================================================
         // ÉTAPE 0 — Prime d'ancienneté (Art. 350 Code du Travail)
@@ -505,12 +543,12 @@ class PayrollCalculatorService
             $excedentIndemnites = $this->r2($excedentIndemnites + $excedent);
 
             if ($excedent > 0) {
-                $avertissements[] = __('ui.result.warning_allowance_excess', [
+                $avertir(__('ui.result.warning_allowance_excess', [
                     'label' => $cfg['label'],
                     'declare' => $this->formaterMontant($montantDeclare),
                     'plafond' => $this->formaterMontant($plafond),
                     'excedent' => $this->formaterMontant($excedent),
-                ]);
+                ]), self::AVERTISSEMENT_REGLEMENTAIRE);
             }
         }
 
@@ -649,66 +687,67 @@ class PayrollCalculatorService
         $coutTotalEmployeur = $this->r2($salaireBrutTotal + $totalPatronal);
 
         // =====================================================================
-        // Avertissements réglementaires
+        // Avertissements (réglementaires, hypothèses, vérifications)
         // =====================================================================
         // Textes dans lang/{fr,en,ar,es}/ui.php (#207) : seuls les paramètres
-        // chiffrés, issus de la configuration, sont injectés ici.
+        // chiffrés, issus de la configuration, sont injectés ici. La catégorie
+        // de chaque message est fixée ici, à la source (#208).
         if ($amoTauxSalariePersonnalise) {
-            $avertissements[] = __('ui.result.warning_amo_override', [
+            $avertir(__('ui.result.warning_amo_override', [
                 'saisi' => $this->formaterTaux($amoTauxSalarie),
                 'legal' => $this->formaterTaux($amoTauxSalarieLegal),
-            ]);
+            ]), self::AVERTISSEMENT_HYPOTHESE);
         }
 
         $smig = config('payroll.smig.mensuel');
         if ($salaireBase < $smig && $salaireBase > 0) {
-            $avertissements[] = __('ui.result.warning_below_smig', [
+            $avertir(__('ui.result.warning_below_smig', [
                 'salaire' => $this->formaterMontant($salaireBase),
                 'smig' => $this->formaterMontant($smig),
-            ]);
+            ]), self::AVERTISSEMENT_REGLEMENTAIRE);
         }
 
         $cimrMax = config('payroll.cimr.taux_max');
         if ($cimrTaux > $cimrMax) {
-            $avertissements[] = __('ui.result.warning_cimr_employee_cap', [
+            $avertir(__('ui.result.warning_cimr_employee_cap', [
                 'taux' => $this->formaterTaux($cimrTaux),
                 'plafond' => $this->formaterTaux($cimrMax),
-            ]);
+            ]), self::AVERTISSEMENT_REGLEMENTAIRE);
         }
         if ($cimrTauxEmployeur > $cimrMax) {
-            $avertissements[] = __('ui.result.warning_cimr_employer_cap', [
+            $avertir(__('ui.result.warning_cimr_employer_cap', [
                 'taux' => $this->formaterTaux($cimrTauxEmployeur),
                 'plafond' => $this->formaterTaux($cimrMax),
-            ]);
+            ]), self::AVERTISSEMENT_REGLEMENTAIRE);
         }
 
         $maxPersonnes = (int) (config('payroll.charges_famille.plafond') / config('payroll.charges_famille.par_personne'));
         if ($nbPersonnes > $maxPersonnes) {
-            $avertissements[] = __('ui.result.warning_dependents_cap', [
+            $avertir(__('ui.result.warning_dependents_cap', [
                 'nombre' => (string) $nbPersonnes,
                 'max' => (string) $maxPersonnes,
                 'plafond' => $this->formaterMontant(config('payroll.charges_famille.plafond')),
-            ]);
+            ]), self::AVERTISSEMENT_REGLEMENTAIRE);
         }
 
         if ($rcAnnuel > 0 && $rcAnnuel > $rcPlafond) {
-            $avertissements[] = __('ui.result.warning_retirement_cap', [
+            $avertir(__('ui.result.warning_retirement_cap', [
                 'declare' => $this->formaterMontant($rcAnnuel),
                 'plafond' => $this->formaterMontant($rcPlafond),
                 'taux' => $this->formaterTaux(config('payroll.retraite_complementaire.deduction_ir_max_pct')),
-            ]);
+            ]), self::AVERTISSEMENT_REGLEMENTAIRE);
         }
 
         if ($coutEmployeurPartiel) {
-            $avertissements[] = __('ui.result.warning_partial_employer_cost');
+            $avertir(__('ui.result.warning_partial_employer_cost'), self::AVERTISSEMENT_HYPOTHESE);
         }
 
         // Chaque saisie est bornée (#167), mais leur somme peut encore dépasser la
         // rémunération : le net négatif est signalé plutôt que servi en silence.
         if ($salaireNet < 0) {
-            $avertissements[] = __('ui.result.warning_negative_net', [
+            $avertir(__('ui.result.warning_negative_net', [
                 'montant' => $this->formaterMontant($salaireNet),
-            ]);
+            ]), self::AVERTISSEMENT_VERIFICATION);
         }
 
         // =====================================================================
@@ -778,6 +817,7 @@ class PayrollCalculatorService
             'assurance_rc_pro' => $assuranceRCPro,
             'assurance_rc_pro_inconnue' => $assuranceRcProInconnue,
             'cout_employeur_partiel' => $coutEmployeurPartiel,
+            'champs_employeur_inconnus' => $champsEmployeurInconnus,
             'total_patronal' => $totalPatronal,
             'cout_total_employeur' => $coutTotalEmployeur,
 
@@ -814,6 +854,9 @@ class PayrollCalculatorService
             'detail_indemnites' => $detailIndemnites,
             'repartition' => $repartition,
             'avertissements' => $avertissements,
+            // Catégorie web de chaque avertissement, même index (#208). Retirée
+            // de la réponse de l'API par sansDonneesWeb().
+            self::CLE_CATEGORIES_AVERTISSEMENTS => $categoriesAvertissements,
 
             // Provenance fiscale (#281) : exercice réellement appliqué et
             // métadonnées de son profil, distinctes de la version applicative.

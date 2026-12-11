@@ -51,6 +51,30 @@ Règles de composition :
   `--ink-3` n'est pas utilisé sur cette page.
 - **Mouvement réduit.** Le donut n'est pas animé quand `prefers-reduced-motion` est actif.
 
+## Coût employeur incomplet (#208)
+
+Quand une charge patronale est déclarée inconnue, le total n'est qu'un minimum. Le statut
+vient du moteur (`cout_employeur_partiel`) ; la liste `champs_employeur_inconnus` sert
+seulement à nommer les charges et à choisir les liens.
+
+- **Statut visible partout où le total apparaît.** La carte de synthèse porte un badge
+  « Incomplet » ; la carte, le rappel « Côté employeur » (sous-total et total), le ratio de
+  surcoût et la ligne total du bulletin sont précédés de « Au moins ». Aucune valeur n'est
+  modifiée, le montant garde son isolement LTR en arabe.
+- **Charges nommées.** La carte liste les charges non renseignées avec le libellé de leur
+  ligne dans le détail employeur, jamais une charge connue.
+- **Une action par rubrique utile.** « Compléter la rubrique » renvoie au formulaire avec la
+  simulation d'origine (`s` du lien de partage) puis l'ancre `#step-cimr` (CIMR et retraite)
+  ou `#step-mutuelle` (mutuelle, AT, RC pro), qui ouvre la rubrique par l'assistant actuel.
+  Le point clé du diagnostic renvoie à la carte au lieu d'un formulaire vide.
+- **Impression.** Statut, minimum, montants et liste restent imprimés ; les liens sont masqués.
+- **Messages classés à la source.** Le moteur fixe la catégorie de chaque message, réservée au
+  rendu web et absente de l'API : règles légales (SMIG, plafonds, indemnités) sous
+  « Avertissements réglementaires », cohérence du résultat (net négatif, résolution du net
+  cible) sous « Points à vérifier », choix de saisie (AMO personnalisée, charges inconnues)
+  dans le bloc informatif « Hypothèses de votre simulation ». La comparaison A/B et la page de
+  gain 2027 gardent leur liste agrégée sous le titre neutre « Remarques sur la simulation ».
+
 ## Retours de navigation sans référent (#295)
 
 Les pages du calculateur et le changement de langue sont servis sous

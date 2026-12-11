@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api\V1;
 
+use App\Services\PayrollCalculatorService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -239,11 +240,67 @@ class NullabiliteApiTest extends TestCase
 
         // 2. Nouvelle cle, presente dans les deux modes.
         $this->assertArrayHasKey('champs_employeur_inconnus', $response->json(), "{$mode} : champs_employeur_inconnus absent.");
-        $liste = $response->json('champs_employeur_inconnus');
-        $this->assertIsArray($liste, "{$mode} : champs_employeur_inconnus doit etre une liste.");
-        $this->assertTrue(array_is_list($liste), "{$mode} : champs_employeur_inconnus doit etre une liste JSON, pas un objet.");
+        // Corps brut decode sans conversion associative : un objet JSON, meme
+        // vide ({}), reste un objet et ne passe pas pour une liste.
+        $brut = json_decode($response->getContent(), false, 512, JSON_THROW_ON_ERROR);
+        $this->assertIsArray($brut->champs_employeur_inconnus, "{$mode} : champs_employeur_inconnus doit etre un tableau JSON, pas un objet.");
+        $liste = $brut->champs_employeur_inconnus;
+        $this->assertTrue(array_is_list($liste), "{$mode} : champs_employeur_inconnus doit etre une liste indexee.");
+        $this->assertContainsOnlyString($liste, "{$mode} : noms de champs attendus.");
         $this->assertSame(count($liste), count(array_unique($liste)), "{$mode} : doublon dans champs_employeur_inconnus.");
         $this->assertEqualsCanonicalizing($attendus, $liste, "{$mode} : noms canoniques des champs inconnus.");
+
+        // La catégorie web des avertissements n'est jamais publiée.
+        $this->assertObjectNotHasProperty(PayrollCalculatorService::CLE_CATEGORIES_AVERTISSEMENTS, $brut, "{$mode} : categorie web publiee.");
+    }
+
+    /**
+     * Régression (#208) : la catégorie interne des avertissements ne fuit pas
+     * dans l'API, même quand la liste mêle hypothèses et règle légale, et la
+     * liste publique garde ses messages et leur ordre.
+     */
+    public function test_web_warning_categories_never_leak_into_the_api(): void
+    {
+        foreach (self::ROUTES as $mode => $route) {
+            $response = $this->postJson($route['uri'], array_merge($route['principal'], [
+                'type_frais_pro' => 'commun',
+                'amo_taux_salarie_personnalise' => true,
+                'amo_taux_salarie' => 0,
+                'mutuelle_patronale' => null,
+                'cimr_taux' => 60,
+            ]));
+            $response->assertOk();
+
+            $brut = json_decode($response->getContent(), false, 512, JSON_THROW_ON_ERROR);
+            $this->assertObjectNotHasProperty(PayrollCalculatorService::CLE_CATEGORIES_AVERTISSEMENTS, $brut, "{$mode} : categorie web publiee.");
+
+            $avertissements = $response->json('avertissements');
+            $positionAmo = $this->positionMessage($avertissements, 'ui.result.warning_amo_override');
+            $positionCimr = $this->positionMessage($avertissements, 'ui.result.warning_cimr_employee_cap');
+            $positionPartiel = array_search(__('ui.result.warning_partial_employer_cost'), $avertissements, true);
+
+            $this->assertIsInt($positionAmo, "{$mode} : message AMO absent.");
+            $this->assertIsInt($positionCimr, "{$mode} : message de plafond CIMR absent.");
+            $this->assertIsInt($positionPartiel, "{$mode} : message de cout partiel absent.");
+            $this->assertTrue($positionAmo < $positionCimr && $positionCimr < $positionPartiel, "{$mode} : ordre historique des avertissements.");
+        }
+    }
+
+    /**
+     * Position du premier message issu de la clé donnée. Le début du texte
+     * traduit, avant son premier paramètre, suffit à le reconnaître.
+     */
+    private function positionMessage(array $avertissements, string $cle): int|false
+    {
+        $prefixe = strtok(__($cle), ':');
+
+        foreach ($avertissements as $i => $avertissement) {
+            if (str_starts_with($avertissement, $prefixe)) {
+                return $i;
+            }
+        }
+
+        return false;
     }
 
     /**
