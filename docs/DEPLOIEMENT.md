@@ -1,24 +1,52 @@
 # Déploiement
 
-L'image de production est un conteneur autonome (PHP-FPM + Nginx + Supervisor) publiée sur GitHub Container Registry à chaque release GitHub depuis `docker/release/Dockerfile`.
-
-> Une release GitHub publiée, une image poussée sur GHCR et une instance de production réellement à jour sont trois états distincts. Voir la section "États de publication" et la checklist pré-release dans [CONTRIBUTING.md](../CONTRIBUTING.md#releases).
+L’image de production regroupe PHP-FPM, Nginx et Supervisor. La [procédure de publication](../CONTRIBUTING.md#releases) distingue la release GitHub, l’image sur GHCR et le déploiement de l’instance.
 
 ## Démarrage rapide
 
+### Préparer la clé une seule fois
+
+**Instance existante.** Conserver son `APP_KEY` dans sa configuration privée. Ne pas régénérer la clé lors d’une mise à jour. Un changement de clé invalide les cookies chiffrés avec l’ancienne clé.
+
+**Installation neuve.** Sur l’hôte, utiliser Bash et OpenSSL. Cet exemple crée un fichier privé hors du dépôt et refuse d’écraser un fichier existant. Garder une sauvegarde de la clé dans le gestionnaire de secrets de l’instance. Ne pas activer les traces du shell.
+
 ```bash
-docker run -d \
-  -e APP_KEY="$(docker run --rm ghcr.io/zakmaf/3omar:latest php artisan key:generate --show)" \
-  -e APP_URL=https://votre-domaine.com \
-  -p 80:80 \
-  ghcr.io/zakmaf/3omar:latest
+(
+  set -euC
+  umask 077
+  mkdir -p "$HOME/.config/3omar"
+  cle=$(openssl rand -base64 32)
+  printf 'APP_KEY=base64:%s\n' "$cle" > "$HOME/.config/3omar/production.env"
+)
 ```
+
+En cas d’erreur, s’arrêter et vérifier la configuration. Le fichier contient une seule ligne. Ne pas capturer la sortie du démarrage de l’image pour générer la clé, car le script y écrit aussi des messages.
+
+### Lancer l’image
+
+Choisir un tag exact dans les [releases stables](https://github.com/Zakmaf/3omar/releases/latest) et vérifier la [publication de l’image](#tags-publiés-par-mode-de-release). Remplacer le tag d’exemple et le domaine. Ce premier lancement suppose un reverse proxy sur l’hôte qui termine HTTPS et joint le port local 8080. Avec un proxy en conteneur, utiliser le réseau Docker partagé et le port interne 80 comme décrit [plus bas](#reverse-proxy-traefik-nginx).
+
+```bash
+(
+  set -eu
+  version=v3.7.3  # Exemple à remplacer par le tag stable vérifié
+  image="ghcr.io/zakmaf/3omar:$version"
+  fichier="$HOME/.config/3omar/production.env"
+  test -s "$fichier"
+  docker pull "$image"
+  docker run -d --name 3omar --env-file "$fichier" \
+    -e APP_URL=https://votre-domaine.com \
+    -p 127.0.0.1:8080:80 "$image"
+)
+```
+
+Attendre l’état `healthy`, puis vérifier `/up` et `/api/v1/health`. Pour une mise à jour, recréer le conteneur avec l’image choisie et les paramètres existants via l’outil de déploiement habituel. Un redémarrage seul conserve la même image.
 
 ## Variables d'environnement
 
 | Variable | Obligatoire | Description |
 |----------|-------------|-------------|
-| `APP_KEY` | Oui | Clé de chiffrement des sessions et cookies. Générer avec `php artisan key:generate --show`. Une clé raw base64 sans préfixe (`openssl rand -base64 32`) est aussi acceptée — le préfixe `base64:` est ajouté automatiquement au démarrage. |
+| `APP_KEY` | Oui en production | Clé privée de 32 octets encodée en base64 avec le préfixe `base64:`. Sans clé fournie, le script génère une clé éphémère. |
 | `APP_URL` | Recommandé | URL publique complète, ex : `https://3omar.ma`. Utilisée pour la génération des URL absolues et la cohérence des cookies. |
 | `APP_DEBUG` | Non | `false` par défaut. Mettre à `true` uniquement pour déboguer — affiche les erreurs en clair. |
 
@@ -30,20 +58,12 @@ L'application ne contient plus Google AdSense : ni script, ni emplacement, ni ba
 
 | Tag | Usage recommandé |
 |-----|-----------------|
-| `latest` | Dernière version stable - mise à jour automatique |
-| `v3` | Majeure 3.x.x - suit les mises à jour mineures et correctifs |
-| `v3.7` | Mineure 3.7.x - fonctionnalités et correctifs de la série 3.7 |
-| `v3.7.3` | Version exacte - reproductible, recommandé pour la production |
-| `dev` | Dernière pré-release de développement (`vX.Y.Z-dev.N`) - pour les tests, jamais pour la production |
+| `vX.Y.Z` | Stable précise à privilégier pour une instance. Le digest identifie l’image. |
+| `vX.Y` ou `vX` | Dernière stable publiée sur la série correspondante |
+| `latest` | Dernière stable publiée. Le tag mobile ne modifie pas un conteneur existant. |
+| `vX.Y.Z-dev.N` ou `dev` | Pré-release précise ou dernière pré-release, réservée aux tests |
 
-> **Tag, source et publication sont distincts.** Cette table décrit les tags attendus après la publication de la stable v3.7.3. La version inscrite dans les sources (`config/app.php`) ou une entrée de `docs/RELEASES.md` ne prouvent pas qu'un tag existe sur GHCR. Avant d'utiliser un tag, vérifier qu'une release GitHub de ce nom est publiée et que le run `docker-release.yml` a vérifié ses tags (section suivante). Un run absent, en cours ou en échec ne prouve ni l'absence d'un tag ni la préservation des tags mobiles : un échec après le push peut laisser des tags déplacés. Relire donc les digests de `v3.7.3`, `v3.7`, `v3`, `latest` et `v3.7.2` avant tout emploi (commandes ci-dessous). Le registre ne renseigne pas sur un déploiement : `/api/v1/health` indique la version déclarée, que `APP_VERSION` peut surcharger, et seule la comparaison du digest du conteneur au digest du tag sur GHCR atteste de son image (voir « Tag OCI et APP_VERSION »). `dev` désigne la dernière pré-release `vX.Y.Z-dev.N`, jamais une stable. Repère historique : v3.6.1 a été préparée mais jamais publiée (aucune release GitHub de ce nom, donc aucune image publiée par le workflow sous ce tag) ; ses changements font partie de v3.7.0.
-
-```bash
-# Seulement si la release v3.7.3 est publiée et ses tags vérifiés :
-docker pull ghcr.io/zakmaf/3omar:v3.7.3
-# Sinon, stable précédente :
-docker pull ghcr.io/zakmaf/3omar:v3.7.2
-```
+Le numéro inscrit dans les sources ou dans les notes préparatoires ne prouve pas qu’une image existe. Vérifier le tag et le résultat de [la publication](https://github.com/Zakmaf/3omar/actions/workflows/docker-release.yml) pour la version choisie.
 
 ### Tags publiés par mode de release
 
@@ -71,12 +91,18 @@ for t in v3.7.0-dev.2 dev latest v3 v3.7; do
 done
 ```
 
-Après la publication d'une stable (exemple : `v3.7.3`, une fois publiée), `v3.7.3`, `v3.7`, `v3` et `latest` doivent porter le même digest, et `dev` comme `v3.7.2` garder le leur :
+Pour une stable, contrôler le tag exact et ses trois alias. Ils doivent avoir le même digest au moment de la publication. Comparer aussi `dev` et le tag de la stable précédente aux digests relevés avant publication. L’exemple suppose Docker Buildx et jq.
 
 ```bash
-for t in v3.7.3 v3.7 v3 latest dev v3.7.2; do
-  printf '%s ' "$t"; docker buildx imagetools inspect "ghcr.io/zakmaf/3omar:$t" --format '{{json .Manifest}}' | jq -r .digest
-done
+(
+  set -eo pipefail
+  version=v3.7.3  # Exemple de stable publiée
+  precedente=v3.7.2
+  for t in "$version" "${version%.*}" "${version%%.*}" latest dev "$precedente"; do
+    printf '%s ' "$t"
+    docker buildx imagetools inspect "ghcr.io/zakmaf/3omar:$t" --format '{{json .Manifest}}' | jq -er .digest
+  done
+)
 ```
 
 ### Tag OCI et APP_VERSION
@@ -158,9 +184,9 @@ Le conteneur embarque un `HEALTHCHECK` Docker via l'endpoint `/up` de Laravel :
 Les erreurs Laravel sont redirigées vers **stderr** et apparaissent directement dans `docker logs` :
 
 ```bash
-docker logs <nom_du_conteneur>
+docker logs 3omar
 # ou en temps réel
-docker logs -f <nom_du_conteneur>
+docker logs -f 3omar
 ```
 
 Pour voir l'erreur exacte sans accès aux logs, passer temporairement `APP_DEBUG=true` au redémarrage.
