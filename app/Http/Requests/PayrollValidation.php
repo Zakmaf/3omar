@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Rules\CategorieFraisProSupportee;
 use App\Services\ExercicesFiscaux;
+use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 class PayrollValidation
@@ -58,7 +59,7 @@ class PayrollValidation
      * simulations (2027, #349) AVANT la validation. Une valeur présente, même
      * malformée, est laissée telle quelle et jugée par exerciceRules().
      */
-    public static function normaliserNouvelleSimulation(\Illuminate\Http\Request $request): void
+    public static function normaliserNouvelleSimulation(Request $request): void
     {
         $exercices = app(ExercicesFiscaux::class);
 

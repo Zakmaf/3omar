@@ -730,7 +730,7 @@ return [
         'reference' => 'Référence IR',
         'choose' => 'Choisir un exercice fiscal',
         'not_calculable' => 'non calculable',
-        'form_help' => "Nouvelle simulation : exercice :exercice. Les années suivantes ne sont pas des bulletins complets, seulement une trajectoire du barème.",
+        'form_help' => 'Nouvelle simulation : exercice :exercice. Les années suivantes ne sont pas des bulletins complets, seulement une trajectoire du barème.',
         'form_help_archive' => "Simulation d'archive : exercice :exercice, reproduit tel qu'il a été partagé.",
         'archive_banner' => "Ce lien reproduit une simulation de l'exercice :exercice. Les nouvelles simulations utilisent l'exercice :nouvel.",
         'archive_new_simulation' => 'Simuler la même saisie en :exercice',
@@ -773,7 +773,7 @@ return [
     'gain2027' => [
         'title' => 'Mon gain fiscal en janvier 2027',
         'eyebrow' => 'Comparaison 2026 / 2027',
-        'intro' => "Votre saisie est recalculée par le moteur avec les règles 2026, puis avec les règles 2027 du texte adopté par le Parlement.",
+        'intro' => 'Votre saisie est recalculée par le moteur avec les règles 2026, puis avec les règles 2027 du texte adopté par le Parlement.',
         'cta' => 'Mon gain fiscal en janvier 2027',
         'cta_hint' => "PLF 2027 adopté par le Parlement : estimez l'effet des nouvelles règles d'IR sur votre net, à brut constant.",
         'headline_label' => 'Gain estimé sur le net à payer mensuel',

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Services\GuideService;
 use App\Services\PayrollCalculatorService;
+use App\Services\SimulationCodec;
 use App\Services\SimulationProfileService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -40,7 +41,7 @@ class GuidePagesTest extends TestCase
         // Guides éditoriaux 2026 (#349) : le bouton rouvre l'exemple comme
         // archive 2026 explicite (?s=), jamais une simulation 2027 aux montants
         // différents de l'exemple.
-        $codec = app(\App\Services\SimulationCodec::class);
+        $codec = app(SimulationCodec::class);
         $input = app(SimulationProfileService::class)->find($guide['profil'])['input'] + ['exercice' => 2026];
         $cta = e(route('calculator.index', ['s' => $codec->encode(array_merge(['mode' => 'gross_to_net'], $input))]));
         $this->assertGreaterThanOrEqual(2, substr_count($html, 'href="'.$cta.'"'));

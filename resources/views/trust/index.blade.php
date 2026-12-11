@@ -109,7 +109,7 @@
                     <h2 class="h4 fw-bold mb-1" id="trust-matrix-title">{{ __('ui.trust.matrix_title') }}</h2>
                     <p class="mb-0" style="color:var(--ink-2)">{{ __('ui.trust.matrix_intro') }}</p>
                 </div>
-                <div class="table-responsive">
+                <div class="table-responsive" tabindex="0" role="region" aria-labelledby="trust-matrix-title" data-table-scroll>
                     <table class="table table-sm mb-0" style="min-width:600px">
                         <thead class="table-light">
                             <tr>
@@ -164,7 +164,7 @@
                         </tbody>
                     </table>
                 </div>
-                <div class="p-4 small" style="color:var(--ink-3)">
+                <div class="p-4 small" style="color:var(--ink-2)">
                     <span class="me-4"><i class="bi bi-circle-fill me-1" style="color:var(--s-succ);font-size:.55rem" aria-hidden="true"></i>{{ __('ui.trust.coverage_full') }}</span>
                     <span class="me-4"><i class="bi bi-circle-half me-1" style="color:var(--s-warn);font-size:.55rem" aria-hidden="true"></i>{{ __('ui.trust.coverage_partial') }}</span>
                     <span class="me-4"><i class="bi bi-check-circle-fill me-1" style="color:var(--s-succ)" aria-hidden="true"></i>{{ __('ui.trust.confidence_high') }}</span>
@@ -281,7 +281,7 @@
     {{-- Bottom CTA --}}
     <section class="text-center my-5 py-4" aria-labelledby="trust-cta-title">
         <h2 id="trust-cta-title" class="h4 fw-bold mb-2">{{ __('ui.trust.cta_title') }}</h2>
-        <p class="mb-4" style="color:var(--ink-3)">{{ __('ui.trust.cta_text') }}</p>
+        <p class="mb-4" style="color:var(--ink-2)">{{ __('ui.trust.cta_text') }}</p>
         <div class="d-flex flex-wrap gap-3 justify-content-center">
             <a href="{{ route('calculator.index') }}" class="btn btn-lg px-5 text-white fw-semibold" style="background:var(--g-500)">
                 <i class="bi bi-calculator me-2" aria-hidden="true"></i>{{ __('ui.home.simulate') }}

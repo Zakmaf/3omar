@@ -131,6 +131,11 @@ for (const cell of CELLS) {
                 `debordement horizontal de ${overflow.overflow}px (scrollWidth ${overflow.scrollWidth} > clientWidth ${overflow.clientWidth}).`,
             ).toBeLessThanOrEqual(1);
 
+            // La matrice au-dessus de la trajectoire defile aussi sur mobile.
+            const matrice = page.locator('[role="region"][aria-labelledby="trust-matrix-title"]');
+            await expect(matrice).toHaveAttribute('tabindex', '0');
+            await expect(matrice).toHaveAccessibleName(normaliser(await page.locator('#trust-matrix-title').textContent()));
+
             // Audit axe de la page entiere.
             const results = await new AxeBuilder({ page })
                 .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])

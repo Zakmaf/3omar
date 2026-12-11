@@ -21,7 +21,7 @@
 @props(['trajectoire', 'id' => 'trajectoire-ir', 'titre' => 'h2'])
 
 @php
-    $nombre = fn ($valeur) => number_format((float) $valeur, 0, ',', ' ');
+    $nombre = fn ($valeur) => number_format((float) $valeur, 0, ',', "\u{202F}");
     $taux = fn ($valeur) => rtrim(rtrim(number_format((float) $valeur * 100, 2, ',', ' '), '0'), ',');
     $reformes = collect($trajectoire)
         ->flatMap(fn (array $ligne) => array_map(fn (array $r) => $r + ['exercice' => $ligne['exercice']], $ligne['reformes_non_modelisees']))

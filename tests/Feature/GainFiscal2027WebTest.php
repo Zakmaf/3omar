@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Services\ExercicesFiscaux;
 use App\Services\GainFiscal2027;
 use App\Services\SimulationCodec;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
@@ -215,7 +216,7 @@ class GainFiscal2027WebTest extends TestCase
     private function sortieService(array $saisieDecodee): array
     {
         app()->setLocale('fr');
-        $exercices = app(\App\Services\ExercicesFiscaux::class);
+        $exercices = app(ExercicesFiscaux::class);
 
         return app(GainFiscal2027::class)->comparer($exercices->avecExercice($saisieDecodee, $exercices->defaut()));
     }
