@@ -471,7 +471,7 @@
                     @if (! empty($share_payload))
                     <div class="d-flex flex-column align-items-start gap-1 no-print">
                         @foreach ($rubriquesInconnues as $rubrique)
-                        <a href="{{ $lienRubrique($rubrique) }}" class="d-inline-flex align-items-center gap-1 fw-semibold">
+                        <a href="{{ $lienRubrique($rubrique) }}" class="d-inline-flex align-items-center gap-1 fw-semibold text-decoration-underline" style="color:var(--ink)">
                             <i class="bi bi-pencil-square" aria-hidden="true"></i>{{ __('ui.result.employer_complete_cta', ['section' => __($titreRubrique[$rubrique])]) }}
                         </a>
                         @endforeach
