@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "3omar - Simulateur de salaire net marocain",
-    "description": "API REST du simulateur de paie marocaine pour le secteur prive, exercice 2026.",
+    "description": "API REST du simulateur de paie marocaine pour le secteur prive. Sans exercice ou avec exercice null, l'API v1 conserve le calcul 2026. Le profil 2027 est utilise sur demande explicite (PLF n° 60-26 (texte adopte) : texte approuve par la Chambre des conseillers le 2026-12-03 et transmis, adopte en deuxieme lecture par la Chambre des representants le 2026-12-07 ; publication au Bulletin officiel non verifiee).",
     "version": "v3.7.3",
     "contact": {
       "name": "3omar",
@@ -19,7 +19,7 @@
     "/simuler/brut-vers-net": {
       "post": {
         "summary": "Simuler le salaire net a partir du brut",
-        "description": "Calcule le bulletin de paie complet (cotisations, IR, net) a partir du salaire de base brut et des parametres optionnels.",
+        "description": "Calcule le bulletin de paie complet (cotisations, IR, net) a partir du salaire de base brut et des parametres optionnels. Sans exercice ou avec exercice null, le calcul applique 2026. Envoyer exercice 2027 pour appliquer le profil 2027.",
         "operationId": "simulerBrutVersNet",
         "tags": ["Simulation"],
         "requestBody": {
@@ -33,7 +33,8 @@
                 "salaire_base": 10000,
                 "type_frais_pro": "commun",
                 "nb_enfants": 2,
-                "conjoint_charge": true
+                "conjoint_charge": true,
+                "exercice": 2026
               }
             }
           }
@@ -48,6 +49,7 @@
                 },
                 "example": {
                   "mode": "gross_to_net",
+                  "exercice": 2026,
                   "sbi": 10000,
                   "salaire_net": 9053.64,
                   "ir_net": 451.56,
@@ -102,7 +104,7 @@
     "/simuler/net-vers-brut": {
       "post": {
         "summary": "Resoudre le salaire brut a partir du net cible",
-        "description": "Recherche par dichotomie le salaire de base brut qui produit le net cible souhaite.",
+        "description": "Recherche par dichotomie le salaire de base brut qui produit le net cible souhaite. Sans exercice ou avec exercice null, le calcul applique 2026. Envoyer exercice 2027 pour appliquer le profil 2027.",
         "operationId": "simulerNetVersBrut",
         "tags": ["Simulation"],
         "requestBody": {
@@ -114,7 +116,8 @@
               },
               "example": {
                 "net_cible": 8000,
-                "type_frais_pro": "commun"
+                "type_frais_pro": "commun",
+                "exercice": 2026
               }
             }
           }
@@ -139,6 +142,7 @@
                 },
                 "example": {
                   "mode": "net_to_gross",
+                  "exercice": 2026,
                   "sbi": 8873.10,
                   "salaire_net": 8000.00,
                   "resolution_net": {
@@ -165,7 +169,7 @@
     "/parametres": {
       "get": {
         "summary": "Recuperer les parametres reglementaires",
-        "description": "Retourne la configuration complete du simulateur : taux CNSS, AMO, bareme IR, plafonds, indemnites, etc. Les cles historiques (year, ir, frais_pro...) decrivent 2026. La cle exercices liste aussi des exercices en projet (PLF non promulgue, statut projet, validation_legale null) : ce ne sont pas des regles applicables. Dans un profil, ir_baremes et frais_pro sont soit une chaine qui designe une cle historique de cette reponse (profil 2026 : ir.baremes, frais_pro), soit un tableau de valeurs, soit null (parametres non encore definis, exercice non calculable). Les frais_pro en valeurs du projet 2027 ont la forme a taux unique : taux, plafond_annuel (plafond canonique, mensualise par le moteur), categories (categories rattachees a ce regime) et reference.",
+        "description": "Retourne la configuration complete du simulateur : taux CNSS, AMO, bareme IR, plafonds, indemnites, etc. Les cles historiques (year, ir, frais_pro, charges_famille...) decrivent l'archive 2026. exercice_defaut (2026) est le repli de l'API v1 et des liens deja emis ; exercice_nouvelles_simulations (2027) concerne le formulaire web neuf, pas le defaut de l'API. La cle exercices liste les profils : 2026 (en_vigueur, reference historique), 2027 a 2031 (statut adopte : texte adopte par le Parlement, publication au Bulletin officiel non verifiee, validation_legale null). portee vaut complet (bulletin calculable : 2026, 2027) ou bareme_seul (2028 a 2031 : trajectoire du bareme, non calculable). Dans un profil, ir_baremes, frais_pro et charges_famille sont soit une chaine qui designe une cle historique de cette reponse (profil 2026), soit un tableau de valeurs, soit null (parametre non modelise, exercice non calculable). Les frais_pro 2027 ont la forme a taux unique : taux, plafond_annuel (mensualise par le moteur), categories et reference. charges_famille 2027 porte des montants annuels (par_personne_annuel, plafond_annuel) ; la cle historique porte des montants mensuels. reformes_non_modelisees et limites_non_modelisees signalent des dispositions jamais appliquees par le moteur.",
         "operationId": "getParametres",
         "tags": ["Reference"],
         "responses": {
@@ -242,7 +246,7 @@
         "required": ["salaire_base", "type_frais_pro"],
         "properties": {
           "salaire_base": { "type": "number", "minimum": 0, "maximum": 10000000, "description": "Salaire de base mensuel brut en MAD" },
-          "type_frais_pro": { "type": "string", "enum": ["commun", "journaliste", "artiste"], "description": "Categorie de frais professionnels. Elle doit etre calculable dans l'exercice demande : une categorie que le profil de l'exercice ne rattache pas a son regime renvoie un 422 sur ce champ (en 2027 projet, commun, journaliste et artiste relevent tous du taux unique)." },
+          "type_frais_pro": { "type": "string", "enum": ["commun", "journaliste", "artiste"], "description": "Categorie de frais professionnels. Elle doit etre calculable dans l'exercice demande : une categorie que le profil de l'exercice ne rattache pas a son regime renvoie un 422 sur ce champ (en 2027, commun, journaliste et artiste relevent tous du taux unique)." },
           "nb_annees_anciennete": { "type": "integer", "nullable": true, "minimum": 0, "maximum": 50, "description": "Nombre d'annees d'anciennete" },
           "prime_bilan": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000, "description": "Prime de bilan mensuelle en MAD" },
           "prime_rendement": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000, "description": "Prime de rendement mensuelle en MAD" },
@@ -263,7 +267,7 @@
           "retenues_imposees_ir": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000, "description": "Retenues imposees a l'IR en MAD : retirees du net a payer sans effet sur l'IR" },
           "autres_retenues": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000, "description": "Alias historique de retenues_imposees_ir en MAD, utilise si retenues_imposees_ir est absent ou null" },
           "jours_travailles": { "type": "integer", "nullable": true, "minimum": 1, "maximum": 31, "description": "Nombre de jours travailles dans le mois" },
-          "exercice": { "type": "integer", "nullable": true, "minimum": 2026, "maximum": 2031, "description": "Exercice fiscal. Absent ou null : 2026, definitivement. Un exercice declare mais non calculable (projet sans frais professionnels : 2028 a 2031) renvoie un 422 sur ce champ. 2027 est calculable en projet (PLF n° 60-26 tel que depose, susceptible d'amendements) : reference_fiscale.statut vaut projet" },
+          "exercice": { "type": "integer", "nullable": true, "minimum": 2026, "maximum": 2031, "default": 2026, "enum": [2026, 2027, null], "description": "Exercice fiscal : entier ou null. Valeurs calculables : 2026 et 2027. Absent ou null : 2026, comme avec 2026 explicite. Tolerance hors schema : une chaine vide ou blanche (espaces seulement) est traitee comme null. Envoyer 2027 explicitement pour ce profil. 2028 a 2031 sont declares (trajectoire du bareme seule) mais non calculables : 422 sur ce champ. Toute autre valeur non entiere est refusee (422). En 2027, reference_fiscale.statut vaut adopte (texte adopte, publication au Bulletin officiel non verifiee)." },
           "heures_sup": {
             "type": "array",
             "nullable": true,
@@ -327,7 +331,7 @@
           "retenues_imposees_ir": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000 },
           "autres_retenues": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000 },
           "jours_travailles": { "type": "integer", "nullable": true, "minimum": 1, "maximum": 31 },
-          "exercice": { "type": "integer", "nullable": true, "minimum": 2026, "maximum": 2031 },
+          "exercice": { "type": "integer", "nullable": true, "minimum": 2026, "maximum": 2031, "default": 2026, "enum": [2026, 2027, null], "description": "Meme contrat que BrutVersNetInput.exercice : entier ou null ; absent ou null vaut 2026, et par tolerance hors schema une chaine vide ou blanche est traitee comme null ; la resolution net vers brut se fait sous l'exercice applique." },
           "heures_sup": {
             "type": "array",
             "nullable": true,
@@ -376,9 +380,11 @@
           "ir_net": { "type": "number", "description": "IR net mensuel" },
           "frais_pro": { "type": "number" },
           "taux_fp": { "type": "number", "description": "Taux de frais professionnels retenu (fraction, ex. 0.35)" },
-          "plafond_fp": { "type": "number", "description": "Plafond mensuel des frais professionnels applique (MAD/mois), lu dans le profil de l'exercice : plafond mensuel de la categorie en 2026 ; en 2027 (projet), plafond annuel du profil divise par le nombre de mois et arrondi au centime." },
+          "plafond_fp": { "type": "number", "description": "Plafond mensuel des frais professionnels applique (MAD/mois), lu dans le profil de l'exercice : plafond mensuel de la categorie en 2026 ; en 2027, plafond annuel du profil divise par le nombre de mois et arrondi au centime." },
+          "nb_personnes": { "type": "integer", "description": "Personnes a charge declarees (enfants + conjoint). L'admissibilite (art. 74-II CGI) n'est pas controlee." },
+          "charges_famille": { "type": "number", "description": "Reduction mensuelle pour charges de famille (art. 74-I CGI), imputee sur l'IR borne a zero : min(personnes x montant annuel, plafond annuel) / 12, arrondi au centime une seule fois. 2026 : 600 MAD/an par personne, plafond 3 600 ; 2027 : 700 et 4 200 (2 personnes : 116,67 MAD/mois)." },
           "fp_plafonne": { "type": "boolean", "description": "Vrai si le montant calcule (assiette x taux_fp, arrondi au centime) depasse plafond_fp : frais_pro est alors egal a plafond_fp." },
-          "regime_fp": { "type": "string", "enum": ["commun_bas", "commun_haut", "journaliste", "artiste", "commun_unique"], "description": "Regime de frais professionnels retenu (Art. 59 I-A CGI) : commun sous ou au-dela du seuil mensuel, journaliste ou artiste (exercice 2026), ou commun_unique (exercice 2027 en projet, PLF n° 60-26 tel que depose : taux unique sans seuil, plafond annuel mensualise, applique a toutes les categories rattachees par le profil). Le libelle affiche est construit par le client dans sa langue." },
+          "regime_fp": { "type": "string", "enum": ["commun_bas", "commun_haut", "journaliste", "artiste", "commun_unique"], "description": "Regime de frais professionnels retenu (Art. 59 I-A CGI) : commun sous ou au-dela du seuil mensuel, journaliste ou artiste (exercice 2026), ou commun_unique (exercice 2027, PLF n° 60-26 (texte adopte) : taux unique sans seuil, plafond annuel mensualise, applique a toutes les categories rattachees par le profil). Le libelle affiche est construit par le client dans sa langue." },
           "rni": { "type": "number", "description": "Revenu Net Imposable mensuel" },
           "total_indemnites": { "type": "number" },
           "total_sociales": { "type": "number" },
@@ -389,17 +395,17 @@
           "avertissements": { "type": "array", "items": { "type": "string" } },
           "detail_hs": { "type": "array", "items": { "type": "object" } },
           "detail_indemnites": { "type": "array", "items": { "type": "object" } },
-          "exercice": { "type": "integer", "description": "Exercice fiscal reellement applique au calcul (2026 si la requete n'en precise pas). Distinct de la version applicative." },
+          "exercice": { "type": "integer", "description": "Exercice fiscal reellement applique au calcul (2026 si la requete n'en precise pas ou envoie null). Distinct de la version applicative." },
           "reference_fiscale": {
             "type": "object",
-            "description": "Metadonnees du profil de l'exercice applique, lues dans la configuration. Ni bareme ni frais professionnels. Un statut projet n'est jamais une regle applicable.",
+            "description": "Metadonnees du profil de l'exercice applique, lues dans la configuration. Ni bareme ni frais professionnels. Le statut decrit la source, pas la date d'effet.",
             "properties": {
-              "statut": { "type": "string", "enum": ["en_vigueur", "projet"] },
-              "source": { "type": "object", "description": "Texte source (et, pour un projet, version, date de publication, URL et empreinte du document)" },
+              "statut": { "type": "string", "enum": ["en_vigueur", "adopte", "projet"], "description": "en_vigueur : reference historique 2026 ; adopte : texte adopte par le Parlement, publication au Bulletin officiel non verifiee (ni loi promulguee ni activation legale) ; projet : texte depose (aucun profil actuel)." },
+              "source": { "type": "object", "description": "Texte source : texte, version, url et sha256 du PDF source, date_publication (texte depose) ou, pour un texte adopte, date_texte_transmis (date du texte dont le PDF est la copie conforme : en 2027, texte approuve par la Chambre des conseillers et transmis), date_adoption (vote final en deuxieme lecture), url_adoption (communique officiel du vote final) et url_rapport_adoption (rapport de commission), distincts du PDF ; bulletin_officiel (null tant qu'aucune publication n'est verifiee : ce n'est pas une absence constatee)." },
               "reference_ir": { "type": "string", "description": "Article de reference du bareme IR" },
               "periode": { "type": "object", "properties": { "debut": { "type": "string", "format": "date" }, "fin": { "type": "string", "format": "date" } } },
-              "date_effet_projetee": { "type": "string", "format": "date", "nullable": true, "description": "Date d'effet annoncee par le texte source, sans valeur de validation legale" },
-              "validation_legale": { "nullable": true, "description": "Null tant que la loi publiee et ses dates d'effet n'ont pas ete verifiees" }
+              "date_effet_projetee": { "type": "string", "format": "date", "nullable": true, "description": "Date d'effet de l'exercice annoncee par le texte (nom de cle conserve pour la compatibilite). Distincte du statut et de la date du texte source ; null pour l'archive 2026." },
+              "validation_legale": { "nullable": true, "description": "Null tant que la loi publiee au Bulletin officiel et ses dates d'effet n'ont pas ete verifiees (#297)" }
             }
           }
         }

@@ -91,16 +91,16 @@ class FraisPro2027Test extends TestCase
         $this->assertArrayNotHasKey('seuil_mensuel', $fraisPro, 'Le projet supprime le seuil de 78 000 MAD annuels.');
         $this->assertSame(['commun', 'journaliste', 'artiste'], $fraisPro['categories'], 'Catégories explicitement rattachées au A.');
         $this->assertStringContainsString('59-I-A', $fraisPro['reference']);
-        $this->assertStringContainsString('projet', $fraisPro['reference']);
+        $this->assertStringContainsString('texte adopté', $fraisPro['reference']);
         $this->assertStringContainsString('60-26', $fraisPro['reference']);
     }
 
-    public function test_2027_devient_calculable_sans_changer_de_statut(): void
+    public function test_2027_est_calculable_sur_le_texte_adopte_sans_validation_legale(): void
     {
         $exercices = app(ExercicesFiscaux::class);
 
         $this->assertTrue($exercices->calculable(2027));
-        $this->assertSame('projet', config('payroll.exercices.2027.statut'));
+        $this->assertSame('adopte', config('payroll.exercices.2027.statut'));
         $this->assertNull(config('payroll.exercices.2027.validation_legale'));
     }
 

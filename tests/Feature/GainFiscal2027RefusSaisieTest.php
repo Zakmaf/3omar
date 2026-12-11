@@ -27,20 +27,10 @@ use Tests\TestCase;
  * - net cible 2027 : notice ui.gain2027.net_source_2027_refused (inchangée) ;
  * - catégorie non calculable : erreur ui.validation.category_not_supported
  *   sous la clé calculator (inchangée) ;
- * - la page résultat d'un net cible 2027 ne propose aucun lien vers la page de
- *   gain (refus certain). Elle affiche à la place une notice
- *   [data-gain2027-refus] portant le texte ui.gain2027.net_source_2027_refused
- *   et un lien vers /calculateur?s=<payload du résultat> pour repartir de la
- *   même saisie. Même règle pour un net cible 2026 non atteint par le
- *   solveur (notice portant ui.gain2027.net_target_not_reached).
- *
- * Ce fichier ne modifie pas les attentes de GainFiscal2027WebTest : son test
- * test_un_net_cible_2027_est_refuse_explicitement (redirection sans s) sera
- * aligné au GREEN.
- *
- * Statut attendu sur l'arbre indexé actuel : ROUGE (redirections sans s, net
- * cible non atteint affiché en 200, lien d'appel présent pour un net cible
- * 2027). Sur un HEAD sans la route gain-2027, le rouge est masqué (404).
+ * - la page résultat d'un net cible 2027 ne renvoie jamais cette cible vers
+ *   la page de gain. La notice permet de rouvrir la même simulation et, si
+ *   le solveur a convergé, de comparer les exercices à partir du brut résolu.
+ *   Un net cible non atteint ne propose que le retour à la simulation.
  */
 class GainFiscal2027RefusSaisieTest extends TestCase
 {
@@ -116,7 +106,11 @@ class GainFiscal2027RefusSaisieTest extends TestCase
         return trim(preg_replace('/\s+/u', ' ', $noeud->textContent));
     }
 
-    /** Vérifie la redirection vers /calculateur?s=<saisie inchangée>. */
+    /**
+     * Vérifie la redirection vers /calculateur?s=<saisie inchangée>. Un payload
+     * sans exercice est réémis avec l'archive 2026 épinglée (#349) : seul ce
+     * champ est ajouté, rien n'est modifié.
+     */
     private function assertRetourAvecSaisie(TestResponse $response, array $saisieDecodee): void
     {
         $response->assertRedirect();
@@ -125,7 +119,13 @@ class GainFiscal2027RefusSaisieTest extends TestCase
         $this->assertSame(parse_url(route('calculator.index'), PHP_URL_PATH), $parties['path'] ?? '', 'Retour au calculateur.');
         parse_str($parties['query'] ?? '', $query);
         $this->assertSame(['s'], array_keys($query), 'La saisie est conservée par le seul paramètre s.');
-        $this->assertSame($saisieDecodee, $this->codec->decode($query['s']), 'Saisie conservée sans modification.');
+
+        $exercices = app(ExercicesFiscaux::class);
+        $this->assertEquals(
+            $exercices->avecExercice($saisieDecodee, $exercices->defaut()),
+            $this->codec->decode($query['s']),
+            'Saisie conservée sans modification, exercice d\'archive explicite.',
+        );
     }
 
     private function valeurChamp(\DOMXPath $xpath, string $id): string
@@ -261,8 +261,9 @@ class GainFiscal2027RefusSaisieTest extends TestCase
         $this->assertStringContainsString(e(trans('ui.gain2027.net_source_2027_refused', [], 'fr')), $html, 'Notice affichée.');
 
         $xpath = $this->assertFormulaireNetPrerempli($html, $decodee);
-        $choisi = $xpath->query('//select[@id="exercice"]/option[@selected]');
-        $this->assertSame(1, $choisi->length, 'Un exercice présélectionné.');
+        // Année fixe du formulaire (#349) : champ caché, plus de liste.
+        $choisi = $xpath->query('//input[@type="hidden"][@name="exercice"]');
+        $this->assertSame(1, $choisi->length, 'Un seul exercice porté par le formulaire.');
         $this->assertSame('2027', $choisi->item(0)->getAttribute('value'), 'Exercice 2027 conservé, jamais remplacé par 2026.');
     }
 
@@ -300,9 +301,17 @@ class GainFiscal2027RefusSaisieTest extends TestCase
         $xpath = $this->dom($response->getContent());
 
         $this->assertSame(0, $xpath->query('//a[@data-gain2027-cta]')->length, "{$locale} : aucun lien d'appel vers un refus certain.");
-        foreach ($xpath->query('//a[@href]') as $lien) {
-            $this->assertStringNotContainsString('/calculateur/gain-2027', $lien->getAttribute('href'), "{$locale} : aucun lien vers la page de gain.");
-        }
+        $liensGain = $xpath->query('//a[contains(@href, "/calculateur/gain-2027")]');
+        $this->assertSame(1, $liensGain->length, "{$locale} : seule la comparaison à brut figé est autorisée.");
+        $lienGain = $liensGain->item(0);
+        $this->assertTrue($lienGain->hasAttribute('data-gain2027-brut-fige'));
+        parse_str(parse_url($lienGain->getAttribute('href'), PHP_URL_QUERY) ?? '', $parametres);
+        $brutFige = $this->codec->decode($parametres['s'] ?? '');
+        $this->assertNotNull($brutFige);
+        $this->assertSame('gross_to_net', $brutFige['mode']);
+        $this->assertEquals(2027, $brutFige['exercice']);
+        $this->assertArrayNotHasKey('net_cible', $brutFige);
+        $this->assertEqualsWithDelta($response->viewData('r')['input']['salaire_base'], $brutFige['salaire_base'], 0.000001);
 
         $notices = $xpath->query('//*[@data-gain2027-refus]');
         $this->assertSame(1, $notices->length, "{$locale} : notice explicite à la place du lien.");

@@ -109,7 +109,7 @@
                     <h2 class="h4 fw-bold mb-1" id="trust-matrix-title">{{ __('ui.trust.matrix_title') }}</h2>
                     <p class="mb-0" style="color:var(--ink-2)">{{ __('ui.trust.matrix_intro') }}</p>
                 </div>
-                <div class="table-responsive">
+                <div class="table-responsive" tabindex="0" role="region" aria-labelledby="trust-matrix-title" data-table-scroll>
                     <table class="table table-sm mb-0" style="min-width:600px">
                         <thead class="table-light">
                             <tr>
@@ -123,8 +123,15 @@
                         </thead>
                         <tbody>
                             @foreach ($matrix as $row)
-                            <tr>
-                                <td class="px-4 py-2 fw-semibold">{{ $row['rule'] }}</td>
+                            <tr @if (isset($row['exercice'])) data-matrice-ligne="{{ $row['ligne'] }}" data-matrice-exercice="{{ $row['exercice'] }}" data-matrice-statut="{{ $row['statut'] }}" @endif>
+                                <td class="px-4 py-2 fw-semibold">
+                                    {{ $row['rule'] }}
+                                    @if (isset($row['exercice']))
+                                    <span class="d-block small fw-normal" style="color:var(--ink-2)">
+                                        <i class="bi bi-exclamation-triangle-fill me-1" style="color:var(--s-warn)" aria-hidden="true"></i>{{ $row['statut_libelle'] }}
+                                    </span>
+                                    @endif
+                                </td>
                                 <td class="px-3 py-2 small" style="font-family:var(--f-mono)">{{ $row['taux'] }}<br><span class="text-muted">{{ $row['plafond'] }}</span></td>
                                 <td class="px-3 py-2 small">
                                     <span class="badge-legal">{{ $row['source'] }}</span>
@@ -157,7 +164,7 @@
                         </tbody>
                     </table>
                 </div>
-                <div class="p-4 small" style="color:var(--ink-3)">
+                <div class="p-4 small" style="color:var(--ink-2)">
                     <span class="me-4"><i class="bi bi-circle-fill me-1" style="color:var(--s-succ);font-size:.55rem" aria-hidden="true"></i>{{ __('ui.trust.coverage_full') }}</span>
                     <span class="me-4"><i class="bi bi-circle-half me-1" style="color:var(--s-warn);font-size:.55rem" aria-hidden="true"></i>{{ __('ui.trust.coverage_partial') }}</span>
                     <span class="me-4"><i class="bi bi-check-circle-fill me-1" style="color:var(--s-succ)" aria-hidden="true"></i>{{ __('ui.trust.confidence_high') }}</span>
@@ -167,7 +174,7 @@
                 {{-- Exercices fiscaux déclarés : profil en vigueur et projets datés (#281) --}}
                 <div class="px-4 px-lg-5 pb-4 pb-lg-5" id="trust-fiscal-years">
                     <h3 class="h6 fw-bold mb-1" style="font-family:var(--f-display)">{{ __('ui.fiscal_year.trust_title') }}</h3>
-                    <p class="small mb-3" style="color:var(--ink-2)">{{ __('ui.fiscal_year.trust_intro') }}</p>
+                    <p class="small mb-3" style="color:var(--ink-2)">{{ __('ui.fiscal_year.trust_intro', ['nouvel' => app(\App\Services\ExercicesFiscaux::class)->nouvellesSimulations(), 'archive' => app(\App\Services\ExercicesFiscaux::class)->defaut()]) }}</p>
                     <ul class="list-unstyled row g-2 mb-0">
                         @foreach ($exercices as $profil)
                         <li class="col-md-6">
@@ -185,8 +192,15 @@
                         </li>
                         @endforeach
                     </ul>
+                    {{-- Frontière #350 : limite explicite, aucun calcul supposé. --}}
+                    <p class="small mt-3 mb-0" style="color:var(--ink-2)" data-limite-retraite>{{ __('ui.fiscal_year.retirement_limit_2027') }}</p>
                 </div>
             </section>
+
+            {{-- Trajectoire des barèmes votés (#349) : page publique, aucune donnée de simulation. --}}
+            <div class="section-card p-4 p-lg-5 mb-4">
+                <x-trajectoire-ir :trajectoire="$trajectoire" id="trajectoire-ir" titre="h2" />
+            </div>
 
         </div>
 
@@ -215,6 +229,11 @@
                     <li class="mb-2">
                         <a href="#trust-matrix-title" style="color:var(--g-600);text-decoration:none">
                             <i class="bi bi-table me-2" aria-hidden="true"></i>{{ __('ui.trust.matrix_title') }}
+                        </a>
+                    </li>
+                    <li class="mb-2">
+                        <a href="#trajectoire-ir" style="color:var(--g-600);text-decoration:none">
+                            <i class="bi bi-graph-down me-2" aria-hidden="true"></i>{{ __('ui.trajectory.title') }}
                         </a>
                     </li>
                 </ul>
@@ -262,7 +281,7 @@
     {{-- Bottom CTA --}}
     <section class="text-center my-5 py-4" aria-labelledby="trust-cta-title">
         <h2 id="trust-cta-title" class="h4 fw-bold mb-2">{{ __('ui.trust.cta_title') }}</h2>
-        <p class="mb-4" style="color:var(--ink-3)">{{ __('ui.trust.cta_text') }}</p>
+        <p class="mb-4" style="color:var(--ink-2)">{{ __('ui.trust.cta_text') }}</p>
         <div class="d-flex flex-wrap gap-3 justify-content-center">
             <a href="{{ route('calculator.index') }}" class="btn btn-lg px-5 text-white fw-semibold" style="background:var(--g-500)">
                 <i class="bi bi-calculator me-2" aria-hidden="true"></i>{{ __('ui.home.simulate') }}

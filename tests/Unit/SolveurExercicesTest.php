@@ -50,7 +50,7 @@ class SolveurExercicesTest extends TestCase
             $resultats[2027]['input']['salaire_base'],
             'Le barème projet 2027 impose moins à ce niveau : le brut nécessaire est plus bas.',
         );
-        $this->assertSame('projet', $resultats[2027]['reference_fiscale']['statut'], 'La fixture ne change pas le statut.');
+        $this->assertSame(config('payroll.exercices.2027.statut'), $resultats[2027]['reference_fiscale']['statut'], 'La fixture ne change pas le statut.');
         $this->assertNull($resultats[2027]['reference_fiscale']['validation_legale']);
     }
 }

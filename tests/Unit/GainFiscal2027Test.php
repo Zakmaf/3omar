@@ -24,11 +24,10 @@ use Tests\TestCase;
  * - gain : net_mensuel (écart de salaire_net du comparateur), net_pct (écart
  *   relatif du comparateur), nb_mois et net_annuel_indicatif (nb_mois x
  *   net_mensuel, douze mois identiques, indicatif) ;
- * - decomposition : ordre explicite ['bareme', 'frais_pro'] ; net_intermediaire
- *   est le net du moteur avec le barème 2027 et les frais professionnels 2026 ;
- *   bareme = net_intermediaire - net 2026, frais_pro = net 2027 -
- *   net_intermediaire. Leur somme vaut exactement net_mensuel, sans double
- *   comptage.
+ * - decomposition : ordre explicite ['bareme', 'frais_pro', 'charges_famille']
+ *   (#349) ; net_intermediaire est le net du moteur avec le barème 2027, les
+ *   frais professionnels et les charges de famille 2026 ; la somme des trois
+ *   parts vaut exactement net_mensuel, sans double comptage.
  *
  * Cas d'acceptation de l'issue (données synthétiques) : 20 000 MAD/mois, profil
  * ordinaire sans personne à charge. 2026 : net 15 508,40 MAD. Les frais
@@ -103,14 +102,15 @@ class GainFiscal2027Test extends TestCase
 
         // Décomposition ordonnée, exacte au centime : barème puis frais professionnels.
         $decomposition = $resultat['decomposition'];
-        $this->assertSame(['bareme', 'frais_pro'], $decomposition['ordre']);
+        $this->assertSame(['bareme', 'frais_pro', 'charges_famille'], $decomposition['ordre']);
         $this->assertSame(16008.40, $decomposition['net_intermediaire']);
         $this->assertSame(500.0, $decomposition['bareme']);
         $this->assertSame(0.0, $decomposition['frais_pro'], 'Plafond déjà atteint en 2026 : aucun gain lié aux frais professionnels.');
-        $this->assertSame($resultat['gain']['net_mensuel'], round($decomposition['bareme'] + $decomposition['frais_pro'], 2));
+        $this->assertSame(0.0, $decomposition['charges_famille'], 'Aucune personne à charge : aucun effet de la réduction 2027.');
+        $this->assertSame($resultat['gain']['net_mensuel'], round($decomposition['bareme'] + $decomposition['frais_pro'] + $decomposition['charges_famille'], 2));
 
-        // Aucun basculement de statut légal du projet.
-        $this->assertSame('projet', $resultat['projete']['reference_fiscale']['statut']);
+        // Statut lu dans le profil (texte adopté, #349) ; aucune validation légale.
+        $this->assertSame('adopte', $resultat['projete']['reference_fiscale']['statut']);
         $this->assertNull($resultat['projete']['reference_fiscale']['validation_legale']);
     }
 }

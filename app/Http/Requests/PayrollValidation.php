@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Rules\CategorieFraisProSupportee;
 use App\Services\ExercicesFiscaux;
+use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 class PayrollValidation
@@ -53,10 +54,27 @@ class PayrollValidation
     }
 
     /**
-     * Exercice fiscal facultatif (#281). Absent ou null : repli 2026, définitif
-     * pour les liens et requêtes historiques. Bornes : exercices déclarés dans
+     * Nouvelle simulation du formulaire web : un
+     * exercice absent, null ou blanc devient l'exercice des nouvelles
+     * simulations (2027, #349) AVANT la validation. Une valeur présente, même
+     * malformée, est laissée telle quelle et jugée par exerciceRules().
+     */
+    public static function normaliserNouvelleSimulation(Request $request): void
+    {
+        $exercices = app(ExercicesFiscaux::class);
+
+        if ($exercices->estAbsent($request->input('exercice'))) {
+            $request->merge(['exercice' => $exercices->nouvellesSimulations()]);
+        }
+    }
+
+    /**
+     * Exercice fiscal facultatif (#281). Absent ou null dans l'API v1 ou une
+     * saisie déjà émise : repli historique 2026. Le formulaire web neuf
+     * envoie 2027, ou le renseigne avant la validation s'il est absent.
+     * Bornes : exercices déclarés dans
      * config('payroll.exercices'). Un exercice déclaré mais non calculable
-     * (projet sans frais professionnels, #282) est refusé avec un message
+     * (trajectoire du barème seule, 2028 à 2031) est refusé avec un message
      * traduit, selon la même règle que le moteur.
      */
     public static function exerciceRules(): array

@@ -112,6 +112,9 @@ Le contrat `exercice-parcours.spec.js` écrit ses captures de preuve dans
 `tests/browser/.output/preuves-exercice/`, publiées à chaque exécution en artefact
 `preuves-exercice` (7 jours), dont la carte confidentialité de la page Fiabilité
 (`*-06-confidentialite.png` en FR bureau, FR mobile et AR mobile RTL, #300).
+Le contrat `trajectoire-ir.spec.js` y ajoute la trajectoire des barèmes de la page
+Fiabilité en mobile (`trajectoire-fr-mobile-390x844.png`,
+`trajectoire-ar-rtl-mobile-390x844.png`, #349).
 Ce dossier est vidé par Playwright au début de chaque run.
 Une montée de version de Playwright change ensemble `package.json`, `package-lock.json`,
 l'image de `tests/browser/run.sh`, celle de ce document et celle du job.

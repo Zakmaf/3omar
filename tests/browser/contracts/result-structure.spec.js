@@ -54,7 +54,8 @@ for (const cell of SKELETON_CELLS) {
         test.use({ viewport: cell.viewport });
 
         test('la structure de la page resultat est stable', async ({ page }) => {
-            await openResultPage(page, { locale: 'fr' });
+            // Le squelette de référence a été capturé pour une simulation 2026.
+            await openResultPage(page, { locale: 'fr', fields: { exercice: 2026 } });
 
             const skeleton = await readSkeleton(page);
 

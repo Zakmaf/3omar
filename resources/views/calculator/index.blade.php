@@ -3,6 +3,10 @@
 @section('title', '3omar · '.__('ui.calculator.title'))
 
 @push('head')
+@if ($url_a_etat ?? false)
+{{-- L'URL porte une saisie ou un scénario (s, a ou b, payload non chiffré) : ni indexée ni suivie. --}}
+<meta name="robots" content="noindex, nofollow">
+@endif
 <style>
     .simulator-flow {
         counter-reset: step;
@@ -497,36 +501,46 @@
                             <div class="form-text" id="salaireBaseHelp">{{ __('ui.calculator.base_salary_help', ['smig' => number_format(config('payroll.smig.mensuel'), 2, ',', ' ')]) }}</div>
                         </div>
 
-                        {{-- Exercice fiscal (#281). Repli 2026 sans saisie. Une valeur renvoyée
-                             que le moteur ne peut pas calculer n'est jamais remplacée en silence par
-                             un autre exercice : aucun choix n'est présélectionné et le champ exige
-                             un choix explicite. --}}
-                        @php
-                            $exerciceAncien = old('exercice');
-                            $exerciceDemande = app(\App\Services\ExercicesFiscaux::class)->resoudre($exerciceAncien);
-                            $exerciceChoisissable = collect($exercices)
-                                ->contains(fn (array $e) => $e['exercice'] === $exerciceDemande && $e['calculable']);
-                        @endphp
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold" for="exercice">{{ __('ui.fiscal_year.label') }}</label>
-                            <select name="exercice" id="exercice" required
-                                    class="form-select @error('exercice') is-invalid @enderror @if (! $exerciceChoisissable) is-invalid @endif"
-                                    aria-describedby="exerciceHelp{{ $exerciceChoisissable ? '' : ' exerciceUnsupported' }}">
-                                @unless ($exerciceChoisissable)
-                                <option value="" disabled selected>{{ __('ui.fiscal_year.choose') }}</option>
-                                @endunless
-                                @foreach ($exercices as $e)
-                                <option value="{{ $e['exercice'] }}"
-                                        @if ($exerciceChoisissable && $e['exercice'] === $exerciceDemande) selected @endif
-                                        @unless ($e['calculable']) disabled @endunless>{{ $e['exercice'] }} - {{ __('ui.fiscal_year.status_'.$e['statut']) }}@unless ($e['calculable']) - {{ __('ui.fiscal_year.not_calculable') }}@endunless</option>
-                                @endforeach
-                            </select>
-                            <div class="form-text" id="exerciceHelp">{{ __('ui.fiscal_year.form_help', ['exercice' => $exercice_defaut]) }}</div>
-                            @unless ($exerciceChoisissable)
-                            <div class="invalid-feedback d-block" id="exerciceUnsupported">
-                                @error('exercice'){{ $message }}@else{{ __('ui.fiscal_year.unsupported', ['exercice' => is_scalar($exerciceAncien) ? (string) $exerciceAncien : '']) }}@enderror
+                        {{-- Exercice fiscal (#281, #349) : une seule année, fixe et visible,
+                             jamais une liste. Nouvelle simulation : 2027. Lien ou saisie
+                             renvoyée d'un exercice calculable antérieur : archive, reproduite
+                             telle quelle avec un bandeau et un retour vers 2027. Exercice
+                             renvoyé non calculable : refus affiché, et l'exercice de la
+                             prochaine soumission annoncé explicitement. Les barèmes 2028 à
+                             2031 sont une trajectoire, pas des choix de simulation. --}}
+                        @php $ef = $exercice_formulaire; @endphp
+                        <div class="mb-3" id="exerciceGroup" data-exercice-formulaire="{{ $ef['exercice'] }}" data-exercice-statut="{{ $ef['statut'] }}" data-exercice-archive="{{ $ef['archive'] ? '1' : '0' }}">
+                            <input type="hidden" name="exercice" id="exercice" value="{{ $ef['exercice'] }}">
+                            <p class="form-label fw-semibold mb-1" id="exerciceLabel">{{ __('ui.fiscal_year.label') }}</p>
+                            <p class="mb-1" id="exerciceResume" aria-labelledby="exerciceLabel exerciceResume" aria-describedby="exerciceHelp{{ $ef['refuse'] !== null ? ' exerciceUnsupported' : '' }}">
+                                <span class="fw-bold" style="direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums">{{ $ef['exercice'] }}</span>
+                                <span class="badge rounded-pill ms-1" style="border:1px solid var(--hairline-strong);color:var(--ink);background:transparent">{{ __('ui.fiscal_year.status_'.$ef['statut']) }}</span>
+                            </p>
+                            <div class="form-text" id="exerciceHelp">
+                                {{ __($ef['archive'] ? 'ui.fiscal_year.form_help_archive' : 'ui.fiscal_year.form_help', ['exercice' => $ef['exercice'], 'nouvel' => $ef['nouvelles']]) }}
+                                <a href="{{ route('trust') }}#trajectoire-ir" data-trajectoire-lien style="color:var(--s-info)">{{ __('ui.trajectory.jump_link') }}</a>
                             </div>
-                            @endunless
+                            @if ($ef['archive'])
+                            <div class="d-flex flex-column flex-sm-row align-items-sm-center gap-2 rounded-3 px-3 py-2 mt-2" role="note" data-exercice-archive-banner style="background:var(--s-warn-bg);border:1px solid var(--hairline)">
+                                <p class="small mb-0 flex-grow-1">
+                                    <i class="bi bi-archive me-1" aria-hidden="true"></i>{{ __('ui.fiscal_year.archive_banner', ['exercice' => $ef['exercice'], 'nouvel' => $ef['nouvelles']]) }}
+                                    @unless ($nouvelle_simulation_reprend)
+                                    {{ __('ui.fiscal_year.archive_no_resume', ['nouvel' => $ef['nouvelles']]) }}
+                                    @endunless
+                                </p>
+                                <a href="{{ $nouvelle_simulation_url }}" class="btn btn-sm fw-semibold flex-shrink-0" data-nouvelle-simulation data-reprise-saisie="{{ $nouvelle_simulation_reprend ? '1' : '0' }}" style="border:1px solid var(--g-500);color:var(--g-600)">
+                                    {{ $nouvelle_simulation_reprend
+                                        ? __('ui.fiscal_year.archive_new_simulation', ['exercice' => $ef['nouvelles']])
+                                        : __('ui.fiscal_year.archive_new_empty', ['exercice' => $ef['nouvelles']]) }}
+                                </a>
+                            </div>
+                            @endif
+                            @if ($ef['refuse'] !== null)
+                            <div class="invalid-feedback d-block" id="exerciceUnsupported">
+                                @error('exercice'){{ $message }}@else{{ __('ui.fiscal_year.unsupported', ['exercice' => $ef['refuse']]) }}@enderror
+                                {{ __('ui.fiscal_year.unsupported_next', ['exercice' => $ef['nouvelles']]) }}
+                            </div>
+                            @endif
                         </div>
 
                         <div class="mb-2">
@@ -536,8 +550,8 @@
                                 <option value="journaliste" {{ old('type_frais_pro','commun') === 'journaliste' ? 'selected' : '' }}>{{ __('ui.calculator.category_journalist') }}</option>
                                 <option value="artiste"     {{ old('type_frais_pro','commun') === 'artiste'     ? 'selected' : '' }}>{{ __('ui.calculator.category_artist') }}</option>
                             </select>
-                            {{-- Plafond lu dans le profil de repli et présenté comme tel ; les frais professionnels d'un projet (2027, #282) sont décrits sur le résultat et la page Fiabilité. --}}
-                            <div class="form-text">{{ __('ui.calculator.category_help', ['cap' => number_format(app(\App\Services\ExercicesFiscaux::class)->parametre($exercice_defaut, 'frais_pro')['commun']['haut']['plafond'], 2, ',', ' ')]) }} ({{ __('ui.fiscal_year.parameters_of', ['exercice' => $exercice_defaut]) }})</div>
+                            {{-- Plafond mensuel lu dans le profil de l'exercice porté par le formulaire (#349). --}}
+                            <div class="form-text">{{ __('ui.calculator.category_help', ['cap' => number_format($ef['plafond_fp'], 2, ',', ' ')]) }} ({{ __('ui.fiscal_year.parameters_of', ['exercice' => $ef['exercice']]) }})</div>
                         </div>
 
                     </div>
@@ -756,6 +770,11 @@
                     </summary>
                     <div class="card-body px-4 py-3">
 
+                        @if ($ef['exercice'] !== app(\App\Services\ExercicesFiscaux::class)->defaut())
+                        {{-- Frontière #350 : règles 2027 des contrats d'assurance retraite non modélisées. --}}
+                        <p class="form-text mt-0 mb-3" role="note" data-limite-retraite>{{ __('ui.fiscal_year.retirement_limit_2027') }}</p>
+                        @endif
+
                         <div class="fw-semibold small mb-2">
                             <i class="bi bi-bank me-1" style="color:var(--s-cot)" aria-hidden="true"></i>{{ __('ui.calculator.cimr_section_heading') }}
                         </div>
@@ -948,7 +967,8 @@
                     </summary>
                     <div class="card-body px-4 py-3">
                         @php
-                            $maxPersonnesCharge = (int) floor(config('payroll.charges_famille.plafond') / config('payroll.charges_famille.par_personne'));
+                            // Paramètres de l'exercice porté par le formulaire (#349), montants annuels du profil.
+                            $maxPersonnesCharge = (int) floor($ef['charges']['plafond_annuel'] / $ef['charges']['par_personne_annuel']);
                             $maxEnfantsCharge = max(0, $maxPersonnesCharge);
                             $conjointChecked = (bool) old('conjoint_charge');
                             $selectedNbEnfants = min((int) old('nb_enfants', 0), $conjointChecked ? max(0, $maxEnfantsCharge - 1) : $maxEnfantsCharge);
@@ -971,7 +991,7 @@
                                     <div class="form-text">{{ __('ui.calculator.spouse_help') }}</div>
                             </div>
                         </div>
-                        <div class="form-text mt-2">{{ __('ui.calculator.family_help', ['amount' => number_format(config('payroll.charges_famille.par_personne'), 2, ',', ' '), 'ceiling' => number_format(config('payroll.charges_famille.plafond'), 2, ',', ' ')]) }}</div>
+                        <div class="form-text mt-2">{{ __('ui.calculator.family_help', ['amount' => number_format($ef['charges']['par_personne_annuel'], 0, ',', ' '), 'ceiling' => number_format($ef['charges']['plafond_annuel'], 0, ',', ' ')]) }} ({{ __('ui.fiscal_year.parameters_of', ['exercice' => $ef['exercice']]) }})</div>
                     </div>
                 </details>
 

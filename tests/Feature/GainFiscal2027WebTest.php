@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Services\ExercicesFiscaux;
 use App\Services\GainFiscal2027;
 use App\Services\SimulationCodec;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
@@ -120,6 +121,11 @@ class GainFiscal2027WebTest extends TestCase
         'net-intermediaire' => 'decomposition.net_intermediaire',
         'part-bareme' => 'decomposition.bareme',
         'part-frais-pro' => 'decomposition.frais_pro',
+        // #349 : réduction pour charges de famille par exercice, troisième étape.
+        'cf-2026' => 'reference.charges_famille',
+        'cf-2027' => 'projete.charges_famille',
+        'net-intermediaire-2' => 'decomposition.nets_intermediaires.frais_pro',
+        'part-charges-famille' => 'decomposition.charges_famille',
     ];
 
     private SimulationCodec $codec;
@@ -203,11 +209,16 @@ class GainFiscal2027WebTest extends TestCase
         return [$parties['path'] ?? '', $query['s'] ?? null];
     }
 
+    /**
+     * Sortie du service pour une saisie décodée, épinglée comme le fait le
+     * contrôleur : un payload sans exercice est une archive 2026 (#349).
+     */
     private function sortieService(array $saisieDecodee): array
     {
         app()->setLocale('fr');
+        $exercices = app(ExercicesFiscaux::class);
 
-        return app(GainFiscal2027::class)->comparer($saisieDecodee);
+        return app(GainFiscal2027::class)->comparer($exercices->avecExercice($saisieDecodee, $exercices->defaut()));
     }
 
     private function assertMontantsDuService(\DOMXPath $xpath, array $gain, bool $texteFr): void
@@ -244,28 +255,38 @@ class GainFiscal2027WebTest extends TestCase
 
         $this->assertSame('en_vigueur', $blocs->item(0)->getAttribute('data-fiscal-status'));
         $bloc2027 = $blocs->item(1);
-        $this->assertSame('projet', $bloc2027->getAttribute('data-fiscal-status'), "{$locale} : 2027 reste un projet");
+        $this->assertSame('adopte', $bloc2027->getAttribute('data-fiscal-status'), "{$locale} : 2027 texte adopté, non publié au BO");
 
         $source = config('payroll.exercices.2027.source');
         $this->assertStringContainsString($source['texte'], $this->texteNoeud($bloc2027), "{$locale} : source officielle");
-        $this->assertSame(1, $xpath->query('.//time[@datetime="'.$source['date_publication'].'"]', $bloc2027)->length, "{$locale} : date du texte");
+        $this->assertSame(1, $xpath->query('.//time[@datetime="'.$source['date_adoption'].'"]', $bloc2027)->length, "{$locale} : date d'adoption du texte");
+        $this->assertSame(1, $xpath->query('.//*[@data-fiscal-effective-date="2027-01-01"]', $bloc2027)->length, "{$locale} : date d'effet distincte");
 
         $lien = $xpath->query('.//a[@href="'.$source['url'].'"]', $bloc2027);
         $this->assertSame(1, $lien->length, "{$locale} : lien vers le texte officiel");
         $rel = preg_split('/\s+/', trim($lien->item(0)->getAttribute('rel')));
         $this->assertContains('noopener', $rel);
         $this->assertContains('noreferrer', $rel, 'La page porte un payload : aucun référent transmis.');
-        $this->assertStringContainsString(trans('ui.fiscal_year.project_reserve', [], $locale), $this->texteNoeud($bloc2027));
+        $this->assertStringContainsString(trans('ui.fiscal_year.adopted_reserve', [], $locale), $this->texteNoeud($bloc2027));
+        $this->assertStringNotContainsString(trans('ui.fiscal_year.project_reserve', [], $locale), $this->texteNoeud($bloc2027));
+    }
+
+    /** Paramètres des clés qui en portent (date d'adoption lue dans le profil). */
+    private function parametresCle(string $cle): array
+    {
+        return $cle === 'ui.gain2027.prospective_notice'
+            ? ['date' => config('payroll.exercices.2027.source.date_adoption')]
+            : [];
     }
 
     private function assertContientTraduction(string $html, string $cle, string $locale): void
     {
-        $this->assertStringContainsString(e(trans($cle, [], $locale)), $html, "{$locale} : {$cle} affiché");
+        $this->assertStringContainsString(e(trans($cle, $this->parametresCle($cle), $locale)), $html, "{$locale} : {$cle} affiché");
     }
 
     private function assertSansTraduction(string $html, string $cle, string $locale): void
     {
-        $this->assertStringNotContainsString(e(trans($cle, [], $locale)), $html, "{$locale} : {$cle} absent");
+        $this->assertStringNotContainsString(e(trans($cle, $this->parametresCle($cle), $locale)), $html, "{$locale} : {$cle} absent");
     }
 
     // ------------------------------------------------------------------
@@ -304,9 +325,11 @@ class GainFiscal2027WebTest extends TestCase
     public static function resultatsSources(): array
     {
         return [
-            'brut 2026 sans exercice' => [self::SAISIE_20000],
+            // #349 : un POST sans exercice est une nouvelle simulation 2027.
+            'brut sans exercice (2027)' => [self::SAISIE_20000],
+            'brut 2026 explicite' => [self::SAISIE_20000 + ['exercice' => '2026']],
             'brut 2027' => [self::SAISIE_20000 + ['exercice' => '2027']],
-            'net cible 2026' => [['mode' => 'net_to_gross', 'net_cible' => 12000, 'type_frais_pro' => 'commun']],
+            'net cible 2026 explicite' => [['mode' => 'net_to_gross', 'net_cible' => 12000, 'type_frais_pro' => 'commun', 'exercice' => '2026']],
         ];
     }
 
@@ -359,10 +382,12 @@ class GainFiscal2027WebTest extends TestCase
         $this->assertSame(1, $h1->length);
         $this->assertSame(trans('ui.gain2027.title'), $this->texteNoeud($h1->item(0)));
 
-        foreach (['same_input_notice', 'prospective_notice', 'badge_projet', 'net_guaranteed_notice', 'annual_indicative', 'headline_label', 'details_title', 'decomposition_title'] as $cle) {
+        foreach (['same_input_notice', 'prospective_notice', 'badge_adopte', 'net_guaranteed_notice', 'annual_indicative', 'headline_label', 'details_title', 'decomposition_title'] as $cle) {
             $this->assertContientTraduction($html, "ui.gain2027.{$cle}", 'fr');
         }
-        foreach (['source_2027_notice', 'net_mode_notice', 'no_ir_gain', 'badge_applicable'] as $cle) {
+        $this->assertContientTraduction($html, 'ui.fiscal_year.retirement_limit_2027', 'fr');
+        $this->assertSame(1, $xpath->query('//*[@data-trajectoire-ir]')->length, 'Trajectoire du barème affichée sur la page de gain.');
+        foreach (['source_2027_notice', 'net_mode_notice', 'no_ir_gain', 'badge_applicable', 'badge_projet'] as $cle) {
             $this->assertSansTraduction($html, "ui.gain2027.{$cle}", 'fr');
         }
 
@@ -387,12 +412,17 @@ class GainFiscal2027WebTest extends TestCase
             $this->assertGreaterThan(0, $xpath->query('.//th[@scope]', $zone->item(0))->length, "{$id} : en-têtes de tableau portés par scope.");
         }
 
-        // Ordre explicite : la part barème précède la part frais professionnels.
+        // Ordre explicite : barème, frais professionnels, charges de famille (#349).
         $parts = [];
-        foreach ($xpath->query('//*[@data-gain2027="part-bareme" or @data-gain2027="part-frais-pro"]') as $noeud) {
+        foreach ($xpath->query('//*[@data-gain2027="part-bareme" or @data-gain2027="part-frais-pro" or @data-gain2027="part-charges-famille"]') as $noeud) {
             $parts[] = $noeud->getAttribute('data-gain2027');
         }
-        $this->assertSame(['part-bareme', 'part-frais-pro'], $parts);
+        $this->assertSame(['part-bareme', 'part-frais-pro', 'part-charges-famille'], $parts);
+
+        // Trajectoire : tableau titré, zone défilante atteignable au clavier.
+        $trajectoire = $xpath->query('//*[@data-trajectoire-ir]//*[@role="region"][@data-table-scroll][@tabindex="0"]');
+        $this->assertSame(1, $trajectoire->length, 'Trajectoire : zone défilante atteignable au clavier.');
+        $this->assertSame(1, $xpath->query('.//table/caption', $trajectoire->item(0))->length);
     }
 
     // ------------------------------------------------------------------
@@ -410,9 +440,10 @@ class GainFiscal2027WebTest extends TestCase
         $this->assertSame($locale === 'ar' ? 'rtl' : 'ltr', $racine->getAttribute('dir'));
         $this->assertSame(trans('ui.gain2027.title', [], $locale), $this->texteNoeud($xpath->query('//h1')->item(0)));
 
-        foreach (['same_input_notice', 'prospective_notice', 'badge_projet', 'net_guaranteed_notice', 'annual_indicative'] as $cle) {
+        foreach (['same_input_notice', 'prospective_notice', 'badge_adopte', 'net_guaranteed_notice', 'annual_indicative', 'step_family'] as $cle) {
             $this->assertContientTraduction($html, "ui.gain2027.{$cle}", $locale);
         }
+        $this->assertStringNotContainsString('ui.trajectory.', $html, "{$locale} : aucune clé brute de trajectoire");
         $this->assertStringNotContainsString('ui.gain2027.', $html, "{$locale} : aucune clé brute affichée");
 
         $this->assertMontantsDuService($xpath, $this->sortieService($this->codec->decode($this->codec->encode(self::SAISIE_20000))), false);
@@ -495,10 +526,12 @@ class GainFiscal2027WebTest extends TestCase
         $this->assertSame($sansExercice($decode), $sansExercice($gain['reference']['input']));
         $this->assertSame($sansExercice($decode), $sansExercice($gain['projete']['input']));
 
-        foreach (['charges_famille', 'nb_personnes', 'cotisation_cimr', 'amo_taux_salarie', 'mutuelle_salarie', 'total_retenues', 'rc_deduite', 'total_indemnites', 'cout_employeur_partiel', 'mutuelle_patronale_inconnue', 'rc_part_employeur_inconnu', 'cimr_taux_employeur_inconnu'] as $cle) {
+        foreach (['nb_personnes', 'cotisation_cimr', 'amo_taux_salarie', 'mutuelle_salarie', 'total_retenues', 'rc_deduite', 'total_indemnites', 'cout_employeur_partiel', 'mutuelle_patronale_inconnue', 'rc_part_employeur_inconnu', 'cimr_taux_employeur_inconnu'] as $cle) {
             $this->assertSame($gain['reference'][$cle], $gain['projete'][$cle], "{$cle} identique dans les deux exercices");
         }
-        $this->assertGreaterThan(0, $gain['reference']['charges_famille']);
+        // Réduction propre à chaque exercice (#349) : 3 personnes.
+        $this->assertSame(150.0, $gain['reference']['charges_famille']);
+        $this->assertSame(175.0, $gain['projete']['charges_famille']);
         $this->assertTrue($gain['reference']['cout_employeur_partiel']);
     }
 
@@ -571,38 +604,34 @@ class GainFiscal2027WebTest extends TestCase
     // ------------------------------------------------------------------
 
     /**
-     * Garde-fou : #283 n'autorise aucune bascule légale. Le profil 2027 livré
-     * reste au statut projet, et la page affiche toujours le badge
-     * « Projet / estimation », jamais « Loi de finances 2027 applicable ».
+     * Garde-fou : aucune bascule légale automatique. Le profil 2027 porte le
+     * statut `adopte` (texte adopté, non publié au Bulletin officiel, #349) :
+     * la page affiche « Texte adopté / estimation », jamais « Loi de finances
+     * 2027 applicable ».
      *
      * Une valeur validation_legale non nulle ne suffit pas à annoncer une loi
      * applicable. CONFIGURATION SYNTHETIQUE DE TEST : la valeur injectée est
      * volontairement incomplète et non officielle ; elle ne définit aucun
-     * schéma d'approbation et n'en suggère aucun pour la production.
-     *
-     * Hors périmètre : la future bascule vers le badge applicable, ses
-     * conditions (preuve au Bulletin officiel, validation réglementaire, statut
-     * du profil) et ses tests relèvent de #280. Elles ne sont ni implémentées
-     * ni validées ici.
+     * schéma d'approbation et n'en suggère aucun pour la production. Le
+     * contrôle après publication relève de #297.
      */
-    public function test_un_profil_projet_reste_badge_projet_meme_avec_une_validation_legale_synthetique(): void
+    public function test_un_texte_adopte_ne_devient_jamais_applicable_par_une_validation_synthetique(): void
     {
-        $this->assertSame('projet', config('payroll.exercices.2027.statut'), 'Prémisse : profil 2027 livré au statut projet.');
+        $this->assertSame('adopte', config('payroll.exercices.2027.statut'), 'Prémisse : profil 2027 au statut adopte.');
         $this->assertNull(config('payroll.exercices.2027.validation_legale'), 'Prémisse : aucune validation en production.');
 
         $html = $this->ouvrirGain2027(self::SAISIE_20000)->assertOk()->getContent();
-        $this->assertContientTraduction($html, 'ui.gain2027.badge_projet', 'fr');
+        $this->assertContientTraduction($html, 'ui.gain2027.badge_adopte', 'fr');
         $this->assertSansTraduction($html, 'ui.gain2027.badge_applicable', 'fr');
 
         config(['payroll.exercices.2027.validation_legale' => ['note' => 'valeur synthétique incomplète, non officielle']]);
-        $this->assertSame('projet', config('payroll.exercices.2027.statut'), 'Le statut projet reste inchangé.');
 
         $html = $this->ouvrirGain2027(self::SAISIE_20000)->assertOk()->getContent();
-        $this->assertContientTraduction($html, 'ui.gain2027.badge_projet', 'fr');
+        $this->assertContientTraduction($html, 'ui.gain2027.badge_adopte', 'fr');
         $this->assertSansTraduction($html, 'ui.gain2027.badge_applicable', 'fr');
 
         $xpath = $this->domGain2027($html);
-        $this->assertSame('projet', $xpath->query('//*[@data-fiscal-year="2027"]')->item(0)->getAttribute('data-fiscal-status'), 'Provenance 2027 toujours projet.');
+        $this->assertSame('adopte', $xpath->query('//*[@data-fiscal-year="2027"]')->item(0)->getAttribute('data-fiscal-status'), 'Provenance 2027 toujours au statut adopte.');
     }
 
     // ------------------------------------------------------------------
@@ -646,8 +675,18 @@ class GainFiscal2027WebTest extends TestCase
         $this->assertNotNull($this->codec->decode($this->codec->encode($saisie)), 'Prémisse : valide en 2026.');
 
         // Retour au formulaire avec la même saisie (?s=), erreur inchangée.
-        $this->ouvrirGain2027($saisie)
-            ->assertRedirect(route('calculator.index', ['s' => $this->codec->encode($this->codec->decode($this->codec->encode($saisie)))]))
+        $retour = $this->ouvrirGain2027($saisie)
+            ->assertRedirect()
             ->assertSessionHasErrors(['calculator' => __('ui.validation.category_not_supported', ['exercice' => 2027])]);
+        $destination = parse_url($retour->headers->get('Location'));
+        $this->assertIsArray($destination);
+        $this->assertSame('/calculateur', $destination['path']);
+        parse_str($destination['query'] ?? '', $parametres);
+        $restauree = $this->codec->decode($parametres['s'] ?? '');
+        $this->assertNotNull($restauree);
+        $this->assertEquals(2026, $restauree['exercice']);
+        foreach ($saisie as $champ => $valeur) {
+            $this->assertEquals($valeur, $restauree[$champ], $champ);
+        }
     }
 }
