@@ -311,9 +311,17 @@ class GainFiscal2027RefusSaisieTest extends TestCase
         $xpath = $this->dom($response->getContent());
 
         $this->assertSame(0, $xpath->query('//a[@data-gain2027-cta]')->length, "{$locale} : aucun lien d'appel vers un refus certain.");
-        foreach ($xpath->query('//a[@href]') as $lien) {
-            $this->assertStringNotContainsString('/calculateur/gain-2027', $lien->getAttribute('href'), "{$locale} : aucun lien vers la page de gain.");
-        }
+        $liensGain = $xpath->query('//a[contains(@href, "/calculateur/gain-2027")]');
+        $this->assertSame(1, $liensGain->length, "{$locale} : seule la comparaison à brut figé est autorisée.");
+        $lienGain = $liensGain->item(0);
+        $this->assertTrue($lienGain->hasAttribute('data-gain2027-brut-fige'));
+        parse_str(parse_url($lienGain->getAttribute('href'), PHP_URL_QUERY) ?? '', $parametres);
+        $brutFige = $this->codec->decode($parametres['s'] ?? '');
+        $this->assertNotNull($brutFige);
+        $this->assertSame('gross_to_net', $brutFige['mode']);
+        $this->assertEquals(2027, $brutFige['exercice']);
+        $this->assertArrayNotHasKey('net_cible', $brutFige);
+        $this->assertEqualsWithDelta($response->viewData('r')['input']['salaire_base'], $brutFige['salaire_base'], 0.000001);
 
         $notices = $xpath->query('//*[@data-gain2027-refus]');
         $this->assertSame(1, $notices->length, "{$locale} : notice explicite à la place du lien.");

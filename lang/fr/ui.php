@@ -788,7 +788,7 @@ return [
         'net_mode_notice' => "Brut déterminé pour atteindre le net cible en 2026, puis maintenu à l'identique pour 2027.",
         'net_mode_target' => 'Net cible 2026',
         'net_mode_base' => 'Salaire de base déterminé en 2026',
-        'prospective_notice' => "Règles 2027 issues du texte de loi de finances adopté par le Parlement le :date, publication au Bulletin officiel non vérifiée : ce gain est une estimation à brut constant, pas une promesse sur votre paie.",
+        'prospective_notice' => 'Règles 2027 issues du texte de loi de finances adopté par le Parlement le :date, publication au Bulletin officiel non vérifiée : ce gain est une estimation à brut constant, pas une promesse sur votre paie.',
         'badge_projet' => 'Projet / estimation',
         'badge_adopte' => 'Texte adopté / estimation',
         'badge_applicable' => 'Loi de finances 2027 applicable',

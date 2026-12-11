@@ -675,8 +675,18 @@ class GainFiscal2027WebTest extends TestCase
         $this->assertNotNull($this->codec->decode($this->codec->encode($saisie)), 'Prémisse : valide en 2026.');
 
         // Retour au formulaire avec la même saisie (?s=), erreur inchangée.
-        $this->ouvrirGain2027($saisie)
-            ->assertRedirect(route('calculator.index', ['s' => $this->codec->encode($this->codec->decode($this->codec->encode($saisie)))]))
+        $retour = $this->ouvrirGain2027($saisie)
+            ->assertRedirect()
             ->assertSessionHasErrors(['calculator' => __('ui.validation.category_not_supported', ['exercice' => 2027])]);
+        $destination = parse_url($retour->headers->get('Location'));
+        $this->assertIsArray($destination);
+        $this->assertSame('/calculateur', $destination['path']);
+        parse_str($destination['query'] ?? '', $parametres);
+        $restauree = $this->codec->decode($parametres['s'] ?? '');
+        $this->assertNotNull($restauree);
+        $this->assertEquals(2026, $restauree['exercice']);
+        foreach ($saisie as $champ => $valeur) {
+            $this->assertEquals($valeur, $restauree[$champ], $champ);
+        }
     }
 }
