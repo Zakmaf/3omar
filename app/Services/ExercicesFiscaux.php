@@ -11,11 +11,10 @@ namespace App\Services;
  *
  * - Sans exercice (absent, null ou vide), repli d'archive sur
  *   config('payroll.exercice_defaut'), fixé à 2026 pour les liens et saisies
- *   déjà émis et pour tout appel interne du moteur.
- * - Une NOUVELLE simulation (formulaire neuf, POST web ou API sans exercice)
- *   reçoit config('payroll.exercice_nouvelles_simulations') (2027, #349) : les
- *   points d'entrée HTTP l'inscrivent dans la saisie avant la validation
- *   (avecExercice), jamais le moteur.
+ *   déjà émis, l'API v1 et tout appel interne du moteur.
+ * - Une nouvelle simulation web (formulaire neuf ou POST web sans exercice)
+ *   reçoit config('payroll.exercice_nouvelles_simulations') (2027, #349).
+ *   Le web renseigne l'exercice avant validation ; le moteur ne le choisit pas.
  * - Un exercice n'est calculable que si son profil déclare un barème IR, des
  *   frais professionnels complets (fraisProComplets) et une réduction pour
  *   charges de famille (chargesFamille). Un profil de trajectoire (2028 à
@@ -33,13 +32,13 @@ class ExercicesFiscaux
     /** Catégories de frais professionnels saisissables (champ type_frais_pro). */
     public const CATEGORIES = ['commun', 'journaliste', 'artiste'];
 
-    /** Repli d'archive sans exercice : liens historiques et moteur (2026). */
+    /** Repli sans exercice : API v1, liens historiques et moteur (2026). */
     public function defaut(): int
     {
         return (int) config('payroll.exercice_defaut');
     }
 
-    /** Exercice d'une nouvelle simulation sans exercice explicite (2027). */
+    /** Exercice d'une nouvelle simulation web (2027). */
     public function nouvellesSimulations(): int
     {
         return (int) config('payroll.exercice_nouvelles_simulations');

@@ -7,10 +7,8 @@ use Tests\TestCase;
 /**
  * API publique et frais professionnels du profil 2027 (issue #282).
  *
- * Le profil 2027 reste un projet (PLF n° 60-26, texte déposé, susceptible
- * d'amendements) : il devient calculable, sa provenance reste celle d'un
- * projet, et les deux sens de calcul appliquent les frais professionnels de
- * l'exercice demandé.
+ * Le profil 2027 est fondé sur le texte adopté, sans publication au Bulletin
+ * officiel vérifiée. Les deux sens appliquent le profil explicitement demandé.
  */
 class FraisPro2027ApiTest extends TestCase
 {
@@ -26,20 +24,6 @@ class FraisPro2027ApiTest extends TestCase
             ->assertJsonPath('plafond_fp', 2916.67)
             ->assertJsonPath('frais_pro', 2916.67)
             ->assertJsonPath('fp_plafonne', true);
-    }
-
-    /**
-     * Décision du 7 décembre 2026 (#349) : une nouvelle requête sans exercice
-     * est calculée en 2027 ; le régime historique se demande en 2026 explicite.
-     */
-    public function test_brut_vers_net_sans_exercice_applique_le_taux_unique_2027(): void
-    {
-        $this->postJson('/api/v1/simuler/brut-vers-net', ['salaire_base' => 10000, 'type_frais_pro' => 'commun'])
-            ->assertOk()
-            ->assertJsonPath('exercice', 2027)
-            ->assertJsonPath('input.exercice', 2027)
-            ->assertJsonPath('regime_fp', 'commun_unique')
-            ->assertJsonPath('taux_fp', 0.45);
     }
 
     public function test_brut_vers_net_2026_explicite_garde_le_regime_historique(): void
@@ -68,7 +52,7 @@ class FraisPro2027ApiTest extends TestCase
         ])->assertOk()->assertJsonPath('salaire_net', $reponse->json('salaire_net'));
     }
 
-    public function test_journaliste_2027_est_calcule_au_regime_general_du_projet(): void
+    public function test_journaliste_2027_est_calcule_au_regime_general(): void
     {
         $this->postJson('/api/v1/simuler/brut-vers-net', ['salaire_base' => 5000, 'type_frais_pro' => 'journaliste', 'exercice' => 2027])
             ->assertOk()

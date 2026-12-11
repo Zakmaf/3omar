@@ -134,13 +134,10 @@ return [
     // =========================================================================
     // Exercices fiscaux (issues #281, #349)
     // `exercice_defaut` : repli d'archive sans exercice explicite (moteur,
-    // liens partagés et saisies déjà émis). Il reste 2026 définitivement : un
-    // ancien lien ne change jamais de résultat.
+    // API v1 et liens partagés existants). Il reste 2026 définitivement.
     // `exercice_nouvelles_simulations` : exercice d'une nouvelle simulation
-    // (formulaire neuf, POST web ou requête API sans exercice). Les points
-    // d'entrée HTTP l'inscrivent explicitement dans la saisie AVANT la
-    // validation, puis le partagent ; le moteur ne le lit jamais seul. Aucune
-    // bascule liée au calendrier.
+    // web. Le formulaire le transmet explicitement ; un POST web sans
+    // exercice le renseigne avant la validation. Aucune bascule calendaire.
     // `statut` : `en_vigueur` (2026, référence historique du simulateur),
     // `adopte` (texte adopté par le Parlement, publication au BO non vérifiée) ou `projet`.
     // `validation_legale` reste null : la publication au BO et ses références

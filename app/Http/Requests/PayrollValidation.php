@@ -54,7 +54,7 @@ class PayrollValidation
     }
 
     /**
-     * Nouvelle simulation reçue par HTTP (API v1, POST du formulaire) : un
+     * Nouvelle simulation du formulaire web : un
      * exercice absent, null ou blanc devient l'exercice des nouvelles
      * simulations (2027, #349) AVANT la validation. Une valeur présente, même
      * malformée, est laissée telle quelle et jugée par exerciceRules().
@@ -69,10 +69,10 @@ class PayrollValidation
     }
 
     /**
-     * Exercice fiscal facultatif (#281). Absent ou null dans une saisie déjà
-     * émise (lien partagé, appel interne) : repli d'archive 2026. Les points
-     * d'entrée d'une nouvelle simulation l'ont déjà rempli
-     * (normaliserNouvelleSimulation). Bornes : exercices déclarés dans
+     * Exercice fiscal facultatif (#281). Absent ou null dans l'API v1 ou une
+     * saisie déjà émise : repli historique 2026. Le formulaire web neuf
+     * envoie 2027, ou le renseigne avant la validation s'il est absent.
+     * Bornes : exercices déclarés dans
      * config('payroll.exercices'). Un exercice déclaré mais non calculable
      * (trajectoire du barème seule, 2028 à 2031) est refusé avec un message
      * traduit, selon la même règle que le moteur.

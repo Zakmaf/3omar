@@ -6,27 +6,10 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * Exercice des nouvelles requêtes API sans exercice (décision du propriétaire,
- * issues #349 et #297) et réduction pour charges de famille 2027 exposée par
- * l'API v1.
- *
- * Contrat attendu, sans nouvelle version majeure de l'API :
- * - une nouvelle requête brut vers net ou net vers brut SANS champ exercice
- *   est calculée sous l'exercice 2027 (loi de finances n° 60-26, texte
- *   adopté) : `exercice` vaut 2027 et `reference_fiscale` est celle du profil
- *   2027 ;
- * - `exercice: 2026` explicite reste accepté et reproduit strictement le
- *   calcul historique (100,00 MAD de réduction pour 2 personnes) ;
- * - pour 2 / 6 / 7 personnes à 20 000 MAD, la réduction 2027 vaut
- *   116,67 / 350,00 / 350,00 MAD par mois.
- *
- * Aucune valeur de profil n'est recopiée : la provenance attendue est lue dans
- * config('payroll.exercices.2027'). Données synthétiques uniquement.
- *
- * Statut attendu au prochain run : ROUGE pour le défaut 2027 et toute
- * réduction 2027 ; VERT pour les gardes 2026 explicites.
+ * L'API v1 applique l'exercice demandé dans les deux sens. La réduction pour
+ * charges de famille varie par exercice, pas par type de client.
  */
-class Exercice2027DefautApiTest extends TestCase
+class ExercicesApiV1Test extends TestCase
 {
     /**
      * @return array<string, array{string, array<string, mixed>}>
@@ -43,11 +26,11 @@ class Exercice2027DefautApiTest extends TestCase
      * @param  array<string, mixed>  $requete
      */
     #[DataProvider('modes')]
-    public function test_une_nouvelle_requete_sans_exercice_est_calculee_en_2027(string $route, array $requete): void
+    public function test_une_requete_explicite_en_2027_applique_le_profil_adopte(string $route, array $requete): void
     {
         $profil = config('payroll.exercices.2027');
 
-        $this->postJson($route, $requete)
+        $this->postJson($route, $requete + ['exercice' => 2027])
             ->assertOk()
             ->assertJsonPath('exercice', 2027)
             ->assertJsonPath('reference_fiscale.statut', $profil['statut'])
@@ -89,11 +72,6 @@ class Exercice2027DefautApiTest extends TestCase
             ->assertJsonPath('exercice', 2027)
             ->assertJsonPath('charges_famille', $this->montant($attendu2027));
 
-        $this->postJson('/api/v1/simuler/brut-vers-net', $requete)
-            ->assertOk()
-            ->assertJsonPath('exercice', 2027)
-            ->assertJsonPath('charges_famille', $this->montant($attendu2027));
-
         $this->postJson('/api/v1/simuler/brut-vers-net', $requete + ['exercice' => 2026])
             ->assertOk()
             ->assertJsonPath('exercice', 2026)
@@ -111,7 +89,7 @@ class Exercice2027DefautApiTest extends TestCase
 
     public function test_aller_retour_api_2027_avec_personnes_a_charge(): void
     {
-        $commun = ['type_frais_pro' => 'commun', 'nb_enfants' => 1, 'conjoint_charge' => true];
+        $commun = ['type_frais_pro' => 'commun', 'nb_enfants' => 1, 'conjoint_charge' => true, 'exercice' => 2027];
 
         $aller = $this->postJson('/api/v1/simuler/brut-vers-net', $commun + ['salaire_base' => 20000])
             ->assertOk()

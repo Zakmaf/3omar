@@ -220,7 +220,7 @@ class Lf2027RevueProvenanceTest extends TestCase
     public function test_l_api_expose_les_deux_dates_et_les_trois_liens(): void
     {
         foreach (['/api/v1/simuler/brut-vers-net' => ['salaire_base' => 10000], '/api/v1/simuler/net-vers-brut' => ['net_cible' => 8000]] as $route => $saisie) {
-            $this->postJson($route, $saisie + ['type_frais_pro' => 'commun'])
+            $this->postJson($route, $saisie + ['type_frais_pro' => 'commun', 'exercice' => 2027])
                 ->assertOk()
                 ->assertJsonPath('exercice', 2027)
                 ->assertJsonPath('reference_fiscale.statut', 'adopte')
@@ -255,6 +255,8 @@ class Lf2027RevueProvenanceTest extends TestCase
             $exercice = $spec['components']['schemas'][$schema]['properties']['exercice'];
             $this->assertSame('integer', $exercice['type'], "{$schema}.exercice : type inchangé");
             $this->assertTrue($exercice['nullable'], "{$schema}.exercice : nullable");
+            $this->assertSame(2026, $exercice['default'], "{$schema}.exercice : le défaut v1 reste 2026");
+            $this->assertStringContainsString('2026', $exercice['description']);
             $this->assertStringContainsString('blanche', $exercice['description'], "{$schema}.exercice : tolérance chaîne vide ou blanche décrite");
             $this->assertStringContainsString('null', $exercice['description']);
         }

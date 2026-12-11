@@ -11,10 +11,9 @@ use Tests\TestCase;
 /**
  * Contrat d'entrée du champ exercice (issue #281) aux quatre portes : API,
  * formulaire web, lien partagé (codec) et moteur direct. Depuis #349 :
- * - API et POST web (nouvelle simulation) : absent, null ou blanc valent 2027,
- *   inscrit avant la validation ; 2026 explicite est préservé ;
- * - lien partagé et moteur direct : absent, null ou blanc valent l'archive
- *   2026, permanente ;
+ * - API v1, lien partagé et moteur direct : absent, null ou blanc valent
+ *   le repli historique 2026 ;
+ * - POST du formulaire neuf : 2027 si aucun exercice n'est fourni ;
  * - refus explicite des exercices inconnus, invalides ou non calculables,
  *   provenance exacte.
  */
@@ -45,18 +44,6 @@ class ExerciceContratEntreesTest extends TestCase
     /**
      * @return array<string, array{mixed}>
      */
-    public static function exercicesAbsents(): array
-    {
-        return [
-            'null' => [null],
-            'vide' => [''],
-            'blancs' => ['   '],
-        ];
-    }
-
-    /**
-     * @return array<string, array{mixed}>
-     */
     public static function exercices2026Explicites(): array
     {
         return [
@@ -80,23 +67,22 @@ class ExerciceContratEntreesTest extends TestCase
         ];
     }
 
-    public function test_api_sans_exercice_calcule_en_2027(): void
+    public function test_api_sans_exercice_ou_avec_une_valeur_absente_reproduit_2026_dans_les_deux_sens(): void
     {
         foreach (['/api/v1/simuler/brut-vers-net' => self::BRUT, '/api/v1/simuler/net-vers-brut' => ['net_cible' => 15000, 'type_frais_pro' => 'commun']] as $uri => $corps) {
-            $this->postJson($uri, $corps)
-                ->assertOk()
-                ->assertJsonPath('exercice', 2027)
-                ->assertJsonPath('input.exercice', 2027)
-                ->assertJsonPath('reference_fiscale.statut', 'adopte');
-        }
-    }
+            $historique = $this->postJson($uri, $corps + ['exercice' => 2026])->assertOk();
 
-    #[DataProvider('exercicesAbsents')]
-    public function test_api_absence_null_ou_blanc_donnent_2027(mixed $exercice): void
-    {
-        $this->postJson('/api/v1/simuler/brut-vers-net', self::BRUT + ['exercice' => $exercice])
-            ->assertOk()
-            ->assertJsonPath('exercice', 2027);
+            foreach ([[], ['exercice' => null], ['exercice' => ''], ['exercice' => '   ']] as $variante) {
+                $reponse = $this->postJson($uri, $corps + $variante)
+                    ->assertOk()
+                    ->assertJsonPath('exercice', 2026)
+                    ->assertJsonPath('reference_fiscale.statut', 'en_vigueur');
+
+                foreach (['sbi', 'salaire_net', 'ir_net', 'regime_fp', 'reference_fiscale'] as $champ) {
+                    $this->assertSame($historique->json($champ), $reponse->json($champ), "{$uri} : {$champ}");
+                }
+            }
+        }
     }
 
     #[DataProvider('exercices2026Explicites')]

@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "3omar - Simulateur de salaire net marocain",
-    "description": "API REST du simulateur de paie marocaine pour le secteur prive. Une requete sans exercice est calculee sous l'exercice 2027 (PLF n° 60-26 (texte adopte) : texte approuve par la Chambre des conseillers le 2026-12-03 et transmis, adopte en deuxieme lecture par la Chambre des representants le 2026-12-07 ; publication au Bulletin officiel non verifiee) ; exercice 2026 explicite reste accepte pour reproduire les calculs historiques.",
+    "description": "API REST du simulateur de paie marocaine pour le secteur prive. Sans exercice ou avec exercice null, l'API v1 conserve le calcul 2026. Le profil 2027 est utilise sur demande explicite (PLF n° 60-26 (texte adopte) : texte approuve par la Chambre des conseillers le 2026-12-03 et transmis, adopte en deuxieme lecture par la Chambre des representants le 2026-12-07 ; publication au Bulletin officiel non verifiee).",
     "version": "v3.7.3",
     "contact": {
       "name": "3omar",
@@ -19,7 +19,7 @@
     "/simuler/brut-vers-net": {
       "post": {
         "summary": "Simuler le salaire net a partir du brut",
-        "description": "Calcule le bulletin de paie complet (cotisations, IR, net) a partir du salaire de base brut et des parametres optionnels. Sans exercice, le calcul applique 2027. L'exemple ci-dessous fixe exercice 2026 explicitement pour rester reproductible face aux archives ; sans ce champ, les memes entrees donnent un resultat 2027.",
+        "description": "Calcule le bulletin de paie complet (cotisations, IR, net) a partir du salaire de base brut et des parametres optionnels. Sans exercice ou avec exercice null, le calcul applique 2026. Envoyer exercice 2027 pour appliquer le profil 2027.",
         "operationId": "simulerBrutVersNet",
         "tags": ["Simulation"],
         "requestBody": {
@@ -104,7 +104,7 @@
     "/simuler/net-vers-brut": {
       "post": {
         "summary": "Resoudre le salaire brut a partir du net cible",
-        "description": "Recherche par dichotomie le salaire de base brut qui produit le net cible souhaite.",
+        "description": "Recherche par dichotomie le salaire de base brut qui produit le net cible souhaite. Sans exercice ou avec exercice null, le calcul applique 2026. Envoyer exercice 2027 pour appliquer le profil 2027.",
         "operationId": "simulerNetVersBrut",
         "tags": ["Simulation"],
         "requestBody": {
@@ -169,7 +169,7 @@
     "/parametres": {
       "get": {
         "summary": "Recuperer les parametres reglementaires",
-        "description": "Retourne la configuration complete du simulateur : taux CNSS, AMO, bareme IR, plafonds, indemnites, etc. Les cles historiques (year, ir, frais_pro, charges_famille...) decrivent l'archive 2026. exercice_defaut (2026) est le repli d'archive des liens deja emis ; exercice_nouvelles_simulations (2027) est l'exercice applique a une requete sans exercice. La cle exercices liste les profils : 2026 (en_vigueur, reference historique), 2027 a 2031 (statut adopte : texte adopte par le Parlement, publication au Bulletin officiel non verifiee, validation_legale null). portee vaut complet (bulletin calculable : 2026, 2027) ou bareme_seul (2028 a 2031 : trajectoire du bareme, non calculable). Dans un profil, ir_baremes, frais_pro et charges_famille sont soit une chaine qui designe une cle historique de cette reponse (profil 2026), soit un tableau de valeurs, soit null (parametre non modelise, exercice non calculable). Les frais_pro 2027 ont la forme a taux unique : taux, plafond_annuel (mensualise par le moteur), categories et reference. charges_famille 2027 porte des montants annuels (par_personne_annuel, plafond_annuel) ; la cle historique porte des montants mensuels. reformes_non_modelisees et limites_non_modelisees signalent des dispositions jamais appliquees par le moteur.",
+        "description": "Retourne la configuration complete du simulateur : taux CNSS, AMO, bareme IR, plafonds, indemnites, etc. Les cles historiques (year, ir, frais_pro, charges_famille...) decrivent l'archive 2026. exercice_defaut (2026) est le repli de l'API v1 et des liens deja emis ; exercice_nouvelles_simulations (2027) concerne le formulaire web neuf, pas le defaut de l'API. La cle exercices liste les profils : 2026 (en_vigueur, reference historique), 2027 a 2031 (statut adopte : texte adopte par le Parlement, publication au Bulletin officiel non verifiee, validation_legale null). portee vaut complet (bulletin calculable : 2026, 2027) ou bareme_seul (2028 a 2031 : trajectoire du bareme, non calculable). Dans un profil, ir_baremes, frais_pro et charges_famille sont soit une chaine qui designe une cle historique de cette reponse (profil 2026), soit un tableau de valeurs, soit null (parametre non modelise, exercice non calculable). Les frais_pro 2027 ont la forme a taux unique : taux, plafond_annuel (mensualise par le moteur), categories et reference. charges_famille 2027 porte des montants annuels (par_personne_annuel, plafond_annuel) ; la cle historique porte des montants mensuels. reformes_non_modelisees et limites_non_modelisees signalent des dispositions jamais appliquees par le moteur.",
         "operationId": "getParametres",
         "tags": ["Reference"],
         "responses": {
@@ -267,7 +267,7 @@
           "retenues_imposees_ir": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000, "description": "Retenues imposees a l'IR en MAD : retirees du net a payer sans effet sur l'IR" },
           "autres_retenues": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000, "description": "Alias historique de retenues_imposees_ir en MAD, utilise si retenues_imposees_ir est absent ou null" },
           "jours_travailles": { "type": "integer", "nullable": true, "minimum": 1, "maximum": 31, "description": "Nombre de jours travailles dans le mois" },
-          "exercice": { "type": "integer", "nullable": true, "minimum": 2026, "maximum": 2031, "default": 2027, "enum": [2026, 2027, null], "description": "Exercice fiscal : entier ou null. Valeurs calculables : 2026 et 2027. Absent ou null : 2027, exercice des nouvelles simulations, inscrit avant la validation et renvoye dans exercice et input.exercice. Tolerance hors schema : une chaine vide ou blanche (espaces seulement) est traitee comme null, donc 2027 ; ce n'est pas une valeur documentee a envoyer. 2026 explicite reproduit le calcul historique. 2028 a 2031 sont declares (trajectoire du bareme seule) mais non calculables : 422 sur ce champ. Toute autre valeur non entiere est refusee (422). En 2027, reference_fiscale.statut vaut adopte (texte adopte, publication au Bulletin officiel non verifiee)." },
+          "exercice": { "type": "integer", "nullable": true, "minimum": 2026, "maximum": 2031, "default": 2026, "enum": [2026, 2027, null], "description": "Exercice fiscal : entier ou null. Valeurs calculables : 2026 et 2027. Absent ou null : 2026, comme avec 2026 explicite. Tolerance hors schema : une chaine vide ou blanche (espaces seulement) est traitee comme null. Envoyer 2027 explicitement pour ce profil. 2028 a 2031 sont declares (trajectoire du bareme seule) mais non calculables : 422 sur ce champ. Toute autre valeur non entiere est refusee (422). En 2027, reference_fiscale.statut vaut adopte (texte adopte, publication au Bulletin officiel non verifiee)." },
           "heures_sup": {
             "type": "array",
             "nullable": true,
@@ -331,7 +331,7 @@
           "retenues_imposees_ir": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000 },
           "autres_retenues": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000 },
           "jours_travailles": { "type": "integer", "nullable": true, "minimum": 1, "maximum": 31 },
-          "exercice": { "type": "integer", "nullable": true, "minimum": 2026, "maximum": 2031, "default": 2027, "enum": [2026, 2027, null], "description": "Meme contrat que BrutVersNetInput.exercice : entier ou null ; absent ou null vaut 2027, et par tolerance hors schema une chaine vide ou blanche est traitee comme null ; la resolution net vers brut se fait sous l'exercice applique." },
+          "exercice": { "type": "integer", "nullable": true, "minimum": 2026, "maximum": 2031, "default": 2026, "enum": [2026, 2027, null], "description": "Meme contrat que BrutVersNetInput.exercice : entier ou null ; absent ou null vaut 2026, et par tolerance hors schema une chaine vide ou blanche est traitee comme null ; la resolution net vers brut se fait sous l'exercice applique." },
           "heures_sup": {
             "type": "array",
             "nullable": true,
@@ -395,7 +395,7 @@
           "avertissements": { "type": "array", "items": { "type": "string" } },
           "detail_hs": { "type": "array", "items": { "type": "object" } },
           "detail_indemnites": { "type": "array", "items": { "type": "object" } },
-          "exercice": { "type": "integer", "description": "Exercice fiscal reellement applique au calcul (2027 si la requete n'en precise pas). Distinct de la version applicative." },
+          "exercice": { "type": "integer", "description": "Exercice fiscal reellement applique au calcul (2026 si la requete n'en precise pas ou envoie null). Distinct de la version applicative." },
           "reference_fiscale": {
             "type": "object",
             "description": "Metadonnees du profil de l'exercice applique, lues dans la configuration. Ni bareme ni frais professionnels. Le statut decrit la source, pas la date d'effet.",

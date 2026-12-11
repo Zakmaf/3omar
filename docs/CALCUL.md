@@ -14,7 +14,7 @@ Ce document décrit le comportement réellement implémenté. `config/payroll.ph
 ## Hypothèses explicites
 
 - Les montants sont mensualisés sur 12 mois.
-- Une nouvelle simulation est calculée sous l'exercice 2027 (PLF n° 60-26, texte adopté ; publication au Bulletin officiel non vérifiée) ; un lien sans exercice reste une archive 2026. Seules les règles d'IR changent en 2027 ; cotisations sociales, SMIG, indemnités et règles hors IR restent les paramètres 2026, par hypothèse (voir « Exercices fiscaux »).
+- Une nouvelle simulation web est calculée sous l'exercice 2027 (PLF n° 60-26, texte adopté ; publication au Bulletin officiel non vérifiée) ; un lien sans exercice reste une archive 2026. Seules les règles d'IR changent en 2027 ; cotisations sociales, SMIG, indemnités et règles hors IR restent les paramètres 2026, par hypothèse (voir « Exercices fiscaux »).
 - La retraite complémentaire (bancassurance) réduit uniquement l'assiette IR simulée ; elle n'est pas retirée du net à payer.
 - Les indemnités configurées sont traitées comme exonérées dans leurs plafonds. Leur éligibilité CNSS et IR réelle dépend de la nature, des justificatifs et de la situation contractuelle.
 - Les déclarations d'une même indemnité sont agrégées avant application d'un plafond unique.
@@ -114,7 +114,7 @@ Le tableau retourné est celui de `calculer()`, avec `mode = 'net_to_gross'` et 
 
 Les paramètres qui changent d'une année à l'autre sont regroupés par exercice dans `config('payroll.exercices')`. Les barèmes et dates ne sont pas recopiés ici : la configuration reste la source.
 
-- **Deux replis distincts (#349).** `exercice_defaut` (2026) est le repli d'**archive** : moteur appelé sans exercice, liens partagés, scénarios mémorisés et page de gain ouverts depuis un payload qui n'en porte pas. Il ne change jamais : un ancien lien garde son résultat. `exercice_nouvelles_simulations` (2027) est l'exercice d'une **nouvelle** simulation : les points d'entrée HTTP (formulaire neuf, POST du formulaire sans exercice, API v1 dans les deux sens) l'inscrivent dans la saisie **avant la validation**, pour que la catégorie de frais professionnels soit jugée sous le même exercice, puis le renvoient (`exercice`, `input.exercice`, lien de partage). `SimulationCodec::encode()` reste neutre ; ce sont les contrôleurs qui épinglent l'exercice des liens réémis (archive 2026 pour un payload sans exercice, y compris les scénarios A et B d'une comparaison). Au décodage, absent, `null` ou chaîne blanche valent l'archive 2026 ; une valeur malformée reste refusée. Aucune bascule liée à la date du jour.
+- **Deux replis distincts (#349).** `exercice_defaut` (2026) s'applique à l'API v1, au moteur, aux liens et aux scénarios historiques sans exercice, avec `null` ou une chaîne blanche. `exercice_nouvelles_simulations` (2027) s'applique au formulaire web neuf, qui transmet 2027 explicitement ; un POST web sans exercice reçoit ce même profil avant la validation. Les valeurs explicites gardent leur sens et une valeur malformée reste refusée. `SimulationCodec::encode()` reste neutre ; les contrôleurs épinglent l'exercice des liens réémis, y compris pour chaque scénario d'une comparaison. Aucune bascule liée au calendrier.
 - **Profil 2026.** Statut `en_vigueur` (référence historique du simulateur, pas une nouvelle validation juridique). `ir_baremes`, `frais_pro` et `charges_famille` sont des chaînes qui renvoient aux clés historiques `ir.baremes`, `frais_pro` et `charges_famille`. Les clés `year` et `regulation` restent les archives 2026.
 - **Profils 2027 à 2031.** Statut `adopte` : texte de travail décidé par le propriétaire le 7 décembre 2026, PLF n° 60-26 (texte adopté). Deux faits distincts, chacun avec sa source :
   - **Texte transmis (PDF haché).** Le [PDF](https://www.chambredesrepresentants.ma/sites/default/files/loi/Projet_loi_Lec_2_60.26_2.pdf) (sha256 `94a03c84e617210ce7950e253c897c2de8001a855ebe6a8ddfe76ac03b4bd88f`, version arabe) est la copie conforme du texte approuvé par la Chambre des conseillers le 3 décembre 2026 puis transmis à la Chambre des représentants (couverture et cachet de chaque folio) : `date_texte_transmis` 2026-12-03.
@@ -145,7 +145,7 @@ CGI art. 74-I. Les montants sont annuels et lus dans le profil de l'exercice (`E
 - **Cas du ticket (20 000 MAD brut, commun).** 2027 : 116,67 / 350,00 / 350,00 MAD pour 2 / 6 / 7 personnes ; 2026 : 100,00 / 300,00 / 300,00.
 - **Avertissement.** Au-delà de `floor(plafond / par_personne)` personnes (6 dans les deux exercices), le moteur signale le plafond mensuel de l'exercice (350,00 MAD en 2027, 300,00 en 2026).
 - **Admissibilité.** L'art. 74-II (conditions des personnes à charge, renvoi au seuil exonéré) n'est pas contrôlée : le simulateur compte les personnes déclarées. Aucun contrôle du revenu des enfants n'est inventé.
-- **Tests.** `tests/Unit/ChargesFamille2027Test.php` (0 à 8 personnes, pièges d'arrondi, IR borné à zéro, aller-retour net vers brut), `tests/Unit/ChargesFamilleTest.php` (archive 2026), `tests/Feature/Api/V1/Exercice2027DefautApiTest.php`.
+- **Tests.** `tests/Unit/ChargesFamille2027Test.php` (0 à 8 personnes, pièges d'arrondi, IR borné à zéro, aller-retour net vers brut), `tests/Unit/ChargesFamilleTest.php` (archive 2026), `tests/Feature/Api/V1/ExercicesApiV1Test.php`.
 
 ## Trajectoire des barèmes 2028 à 2031 (#349)
 

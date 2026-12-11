@@ -14,15 +14,6 @@ class SimulerNetVersBrutRequest extends FormRequest
         return true;
     }
 
-    /**
-     * Nouvelle requête sans exercice (absent, null ou blanc) : exercice des
-     * nouvelles simulations (2027, #349), inscrit avant la validation.
-     */
-    protected function prepareForValidation(): void
-    {
-        PayrollValidation::normaliserNouvelleSimulation($this);
-    }
-
     public function rules(): array
     {
         return PayrollValidation::netVersBrutRules();
