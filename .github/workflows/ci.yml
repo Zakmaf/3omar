@@ -548,6 +548,11 @@ jobs:
         with:
           persist-credentials: false
 
+      # Hors ligne, avant toute étape Docker : le lanceur refuse une URL qui
+      # n'arrive pas sur le conteneur inspecté (#329).
+      - name: Tester le lanceur navigateur (doublures docker et curl)
+        run: bash tests/browser/run-test.sh
+
       - name: Préparer les dossiers runtime Laravel
         run: mkdir -p bootstrap/cache storage/framework/{cache/data,sessions,views} storage/logs
 
