@@ -101,6 +101,7 @@ class AvertissementsCategoriesTest extends TestCase
         $this->assertStringContainsString('Net à payer négatif', $nouveau['avertissements'][3]);
     }
 
+    public function test_classification_does_not_depend_on_the_locale(): void
     {
         $categories = [];
         foreach (array_keys(config('app.supported_locales')) as $locale) {
