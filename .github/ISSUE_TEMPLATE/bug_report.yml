@@ -1,10 +1,13 @@
-name: "🐞 Rapport de bug"
+name: Rapport de bug
 description: Signaler un comportement incorrect
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
+        Cette issue est publique. Utilisez des données fictives et masquez les informations personnelles dans les captures.
+        Ne joignez ni bulletin réel, ni lien de simulation personnel, ni secret. Pour une faille, suivez la [procédure privée](https://github.com/Zakmaf/3omar/security/policy).
+
         Merci de signaler un bug. Vérifiez d'abord qu'une issue similaire n'existe pas déjà.
   - type: textarea
     id: description
@@ -30,16 +33,15 @@ body:
     attributes:
       label: Scénario de calcul (si bug de calcul)
       description: >
-        Valeurs d'entrée et résultat attendu vs obtenu. Un bug de calcul doit pouvoir
-        être traduit en test reproductible (voir docs/CALCUL.md).
+        Indiquez l’exercice, les entrées fictives, le résultat attendu et le résultat obtenu.
   - type: input
     id: version
     attributes:
       label: Version / environnement
       description: Tag d'image, navigateur, langue d'affichage…
-      placeholder: "ghcr.io/zakmaf/3omar:v1.2.1 — Firefox — fr"
+      placeholder: "Tag de l’image, navigateur, langue et taille d’écran"
   - type: textarea
     id: contexte
     attributes:
       label: Contexte additionnel
-      description: Captures d'écran, logs, etc.
+      description: Capture anonymisée ou extrait de journal expurgé si nécessaire.
