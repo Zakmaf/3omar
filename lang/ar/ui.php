@@ -296,7 +296,7 @@ return [
         'pro_fees_regime_common_high' => 'الأجر الإجمالي الخاضع للضريبة أكثر من :threshold درهم: نسبة :rate%',
         'pro_fees_regime_journalist' => 'صحفي أو مراسل صحفي: نسبة مرفوعة :rate%',
         'pro_fees_regime_artist' => 'فنان أو مبدع: نسبة مرفوعة :rate%',
-        'pro_fees_regime_common_single' => 'نسبة موحدة دون عتبة للأجر (مشروع): نسبة :rate%',
+        'pro_fees_regime_common_single' => 'نسبة موحدة دون عتبة للأجر: نسبة :rate%',
         'rc_ir_deduction' => 'تقاعد تكميلي (خصم ض.د.)',
         'rc_capped' => 'مسقّف',
         'annual' => 'سنوي',

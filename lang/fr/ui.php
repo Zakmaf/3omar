@@ -305,7 +305,7 @@ return [
         'pro_fees_regime_common_high' => 'Salaire brut imposable au-delà de :threshold MAD : taux de :rate%',
         'pro_fees_regime_journalist' => 'Journaliste ou correspondant de presse : taux majoré de :rate%',
         'pro_fees_regime_artist' => 'Artiste ou créateur : taux majoré de :rate%',
-        'pro_fees_regime_common_single' => 'Taux unique sans seuil de salaire (projet) : taux de :rate%',
+        'pro_fees_regime_common_single' => 'Taux unique sans seuil de salaire : taux de :rate%',
         'rc_ir_deduction' => 'Retraite complémentaire (déd. IR)',
         'rc_capped' => 'plafonné',
         'annual' => 'annuel',

@@ -7,12 +7,11 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * Affichage des frais professionnels proposés pour 2027 (issue #282), en FR,
+ * Affichage des frais professionnels du profil 2027 (issue #282), en FR,
  * EN, AR et ES.
  *
- * - Résultat 2027 : le détail des frais professionnels décrit le taux unique du
- *   projet (clé ui.result.pro_fees_regime_common_single), sans l'ancien seuil
- *   de 6 500 MAD, et la réserve de projet reste affichée.
+ * - Résultat 2027 : le taux unique est décrit sans l'ancien seuil de 6 500 MAD
+ *   ni le qualificatif de projet déposé. La réserve du texte adopté reste affichée.
  * - Fiabilité : l'exercice 2027 mentionne les paramètres proposés (taux,
  *   plafond annuel, référence) avec la clé ui.fiscal_year.pro_fees_project ;
  *   l'exercice 2026 et les exercices non calculables ne la portent pas.
@@ -104,7 +103,7 @@ class FraisPro2027AffichageTest extends TestCase
     }
 
     #[DataProvider('locales')]
-    public function test_le_resultat_2027_decrit_le_taux_unique_du_projet(string $locale): void
+    public function test_le_resultat_2027_decrit_le_taux_unique_sans_le_qualifier_de_projet(string $locale): void
     {
         $html = $this->withSession(['locale' => $locale])
             ->post('/calculateur/calculer', ['mode' => 'gross_to_net', 'salaire_base' => 10000, 'type_frais_pro' => 'commun', 'exercice' => '2027'])
@@ -116,6 +115,13 @@ class FraisPro2027AffichageTest extends TestCase
 
         $detail = $this->detailFraisPro($html, $locale);
         $this->assertSame($attendu, $detail, "{$locale} : détail des frais professionnels 2027");
+        $ancienStatut = match ($locale) {
+            'fr' => '(projet)',
+            'en' => '(draft)',
+            'ar' => '(مشروع)',
+            'es' => '(proyecto)',
+        };
+        $this->assertStringNotContainsString($ancienStatut, $detail, "{$locale} : pas de statut périmé dans le détail");
         $this->assertStringNotContainsString('6 500', $detail, "{$locale} : aucun seuil 2026 dans le détail 2027");
         $this->assertStringContainsString('2 916,67', $this->texte($html), "{$locale} : montant plafonné affiché");
 

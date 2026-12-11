@@ -228,7 +228,7 @@ return [
         'pro_fees_regime_common_high' => 'Taxable gross salary above :threshold MAD: :rate% rate',
         'pro_fees_regime_journalist' => 'Journalist or press correspondent: increased :rate% rate',
         'pro_fees_regime_artist' => 'Artist or creator: increased :rate% rate',
-        'pro_fees_regime_common_single' => 'Single rate with no salary threshold (draft): :rate% rate',
+        'pro_fees_regime_common_single' => 'Single rate with no salary threshold: :rate% rate',
         'rc_ir_deduction' => 'Supplementary retirement (IR ded.)',
         'rc_capped' => 'capped',
         'annual' => 'annual',

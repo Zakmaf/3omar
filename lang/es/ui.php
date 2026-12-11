@@ -289,7 +289,7 @@ return [
         'pro_fees_regime_common_high' => 'Salario bruto imponible superior a :threshold MAD: tasa del :rate%',
         'pro_fees_regime_journalist' => 'Periodista o corresponsal de prensa: tasa incrementada del :rate%',
         'pro_fees_regime_artist' => 'Artista o creador: tasa incrementada del :rate%',
-        'pro_fees_regime_common_single' => 'Tasa única sin umbral salarial (proyecto): tasa del :rate%',
+        'pro_fees_regime_common_single' => 'Tasa única sin umbral salarial: tasa del :rate%',
         'rc_ir_deduction' => 'Jubilación complementaria (ded. IR)',
         'rc_capped' => 'topado',
         'annual' => 'anual',
