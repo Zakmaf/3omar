@@ -3,7 +3,7 @@
   "info": {
     "title": "3omar - Simulateur de salaire net marocain",
     "description": "API REST du simulateur de paie marocaine pour le secteur prive, exercice 2026.",
-    "version": "v3.7.2",
+    "version": "v3.7.3",
     "contact": {
       "name": "3omar",
       "url": "https://github.com/Zakmaf/3omar"
@@ -273,7 +273,11 @@
               "properties": {
                 "type": { "type": "string", "enum": ["semaine_diurne", "semaine_nocturne", "repos_diurne", "repos_nocturne"] },
                 "nb_heures": { "type": "number", "nullable": true, "minimum": 0, "maximum": 744 }
-              }
+              },
+              "anyOf": [
+                { "required": ["type"] },
+                { "not": { "required": ["nb_heures"], "properties": { "nb_heures": { "type": "number" } } } }
+              ]
             },
             "description": "Heures supplementaires"
           },
@@ -286,7 +290,11 @@
               "properties": {
                 "type": { "type": "string", "enum": ["transport", "panier", "representation", "salissure", "outillage", "vestimentaire", "logement", "voiture_fonction"] },
                 "montant": { "type": "number", "nullable": true, "minimum": 0, "maximum": 1000000 }
-              }
+              },
+              "anyOf": [
+                { "required": ["type"] },
+                { "not": { "required": ["montant"], "properties": { "montant": { "type": "number" } } } }
+              ]
             },
             "description": "Indemnites exonerees"
           },
@@ -329,7 +337,11 @@
               "properties": {
                 "type": { "type": "string", "enum": ["semaine_diurne", "semaine_nocturne", "repos_diurne", "repos_nocturne"] },
                 "nb_heures": { "type": "number", "nullable": true, "minimum": 0, "maximum": 744 }
-              }
+              },
+              "anyOf": [
+                { "required": ["type"] },
+                { "not": { "required": ["nb_heures"], "properties": { "nb_heures": { "type": "number" } } } }
+              ]
             }
           },
           "indemnites": {
@@ -341,7 +353,11 @@
               "properties": {
                 "type": { "type": "string", "enum": ["transport", "panier", "representation", "salissure", "outillage", "vestimentaire", "logement", "voiture_fonction"] },
                 "montant": { "type": "number", "nullable": true, "minimum": 0, "maximum": 1000000 }
-              }
+              },
+              "anyOf": [
+                { "required": ["type"] },
+                { "not": { "required": ["montant"], "properties": { "montant": { "type": "number" } } } }
+              ]
             }
           },
           "avantages_cnss": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000 }
