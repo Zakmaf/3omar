@@ -14,7 +14,7 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
-    'version' => env('APP_VERSION', 'v3.7.2'),
+    'version' => env('APP_VERSION', 'v3.7.3'),
 
     'timezone' => 'Africa/Casablanca',
 
