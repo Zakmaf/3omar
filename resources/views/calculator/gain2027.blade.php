@@ -79,6 +79,7 @@
     $lignes = [
         ['label' => 'row_gross', 'cle' => 'brut', 'champ' => 'salaire_brut_total'],
         ['label' => 'row_pro_fees', 'cle' => 'fp', 'champ' => 'frais_pro'],
+        ['label' => 'row_family', 'cle' => 'cf', 'champ' => 'charges_famille'],
         ['label' => 'row_ir', 'cle' => 'ir', 'champ' => 'ir_net'],
         ['label' => 'row_net', 'cle' => 'net', 'champ' => 'salaire_net'],
     ];
@@ -105,10 +106,10 @@
     <section class="section-card gain-headline-card p-3 p-md-4 mb-4" aria-labelledby="gain2027-headline-title">
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
             <h2 id="gain2027-headline-title" class="h6 fw-bold mb-0">{{ __('ui.gain2027.headline_label') }}</h2>
-            {{-- #283 n'opère aucune bascule légale : le profil 2027 reste un projet.
-                 Le passage à « loi applicable » relève de #280 (preuve au Bulletin
-                 officiel et validation réglementaire), pas de cette page. --}}
-            <span class="badge rounded-pill gain-badge">{{ __('ui.gain2027.badge_projet') }}</span>
+            {{-- Statut lu dans le profil 2027 (#349, #351) : texte adopté par le
+                 Parlement, publication au Bulletin officiel non vérifiée. Aucune bascule vers
+                 « loi applicable » sans le contrôle de #297. --}}
+            <span class="badge rounded-pill gain-badge" data-gain2027-statut="{{ $projete['reference_fiscale']['statut'] }}">{{ __('ui.gain2027.badge_'.$projete['reference_fiscale']['statut']) }}</span>
         </div>
 
         <p class="gain-headline-amount mb-1">
@@ -143,7 +144,7 @@
     {{-- 2. Cadre de lecture : statut non acquis, brut constant, source de la saisie --}}
     <div class="d-flex flex-column gap-2 mb-4">
         <p class="gain-notice gain-notice-warn mb-0">
-            <i class="bi bi-exclamation-triangle-fill me-1" style="color:var(--s-warn)" aria-hidden="true"></i>{{ __('ui.gain2027.prospective_notice') }}
+            <i class="bi bi-exclamation-triangle-fill me-1" style="color:var(--s-warn)" aria-hidden="true"></i>{{ __('ui.gain2027.prospective_notice', ['date' => $projete['reference_fiscale']['source']['date_adoption'] ?? '']) }}
         </p>
         <p class="gain-notice mb-0">{{ __('ui.gain2027.same_input_notice') }}</p>
         @if ($gain['source']['exercice'] === \App\Services\GainFiscal2027::EXERCICE_PROJETE)
@@ -220,6 +221,14 @@
                         <td class="text-end"><span class="gain-num" data-gain2027="part-frais-pro" data-montant="{{ $machine($gain['decomposition']['frais_pro']) }}">{{ $mad($gain['decomposition']['frais_pro']) }}</span></td>
                     </tr>
                     <tr>
+                        <th scope="row" class="fw-normal">{{ __('ui.gain2027.step_intermediate_2') }}</th>
+                        <td class="text-end"><span class="gain-num" data-gain2027="net-intermediaire-2" data-montant="{{ $machine($gain['decomposition']['nets_intermediaires']['frais_pro']) }}">{{ $mad($gain['decomposition']['nets_intermediaires']['frais_pro']) }}</span></td>
+                    </tr>
+                    <tr>
+                        <th scope="row" class="fw-normal">{{ __('ui.gain2027.step_family') }}</th>
+                        <td class="text-end"><span class="gain-num" data-gain2027="part-charges-famille" data-montant="{{ $machine($gain['decomposition']['charges_famille']) }}">{{ $mad($gain['decomposition']['charges_famille']) }}</span></td>
+                    </tr>
+                    <tr>
                         <th scope="row">{{ __('ui.gain2027.step_total') }}</th>
                         <td class="text-end fw-bold"><span class="gain-num">{{ $mad($gain['gain']['net_mensuel']) }}</span></td>
                     </tr>
@@ -242,6 +251,13 @@
             </div>
         </div>
         <p class="gain-notice small mt-3 mb-0">{{ __('ui.gain2027.net_guaranteed_notice') }}</p>
+        {{-- Frontière #350 : contrats d'assurance retraite 2027 non modélisés. --}}
+        <p class="gain-notice small mt-2 mb-0" data-limite-retraite>{{ __('ui.fiscal_year.retirement_limit_2027') }}</p>
+    </section>
+
+    {{-- 6. Trajectoire des barèmes votés : barème seul pour 2028 à 2031, montants lus dans les profils --}}
+    <section class="section-card p-3 p-md-4 mb-4">
+        <x-trajectoire-ir :trajectoire="app(\App\Services\ExercicesFiscaux::class)->trajectoire()" id="gain2027-trajectoire" titre="h2" />
     </section>
 
     {{-- Avertissements du moteur, jamais masqués --}}

@@ -327,6 +327,11 @@
     {{-- Exercice fiscal appliqué et provenance de ses paramètres (#281) --}}
     <x-fiscal-provenance class="mb-3" :exercice="$r['exercice']" :reference="$r['reference_fiscale']" />
 
+    {{-- Trajectoire des barèmes votés (#349) : page publique sans données de simulation. --}}
+    <p class="small mb-3 no-print">
+        <a href="{{ route('trust') }}#trajectoire-ir" data-trajectoire-lien style="color:var(--s-info)">{{ __('ui.trajectory.jump_link') }}</a>
+    </p>
+
     <div class="d-flex align-items-center gap-2 rounded-3 px-3 py-2 mb-4 no-print" style="background:var(--s-succ-bg);border:1px solid var(--hairline)">
         <i class="bi bi-shield-check-fill flex-shrink-0" style="color:var(--s-succ)" aria-hidden="true"></i>
         <p class="small mb-0 result-muted">
@@ -343,10 +348,20 @@
     <div class="d-flex flex-column flex-sm-row align-items-sm-center gap-2 rounded-3 px-3 py-2 mb-4 no-print" role="note" data-gain2027-refus style="background:var(--paper);border:1px solid var(--hairline)">
         <p class="small mb-0 result-muted flex-grow-1" style="max-width:65ch">
             <i class="bi bi-info-circle me-1" style="color:var(--g-600)" aria-hidden="true"></i>{{ __($gain2027_refus) }}
+            @if (! empty($gain2027_brut_fige))
+            {{ __('ui.gain2027.fixed_gross_hint') }}
+            @endif
         </p>
+        @if (! empty($gain2027_brut_fige))
+        {{-- Net cible 2027 convergent : comparaison explicite à partir du brut résolu en 2027. --}}
+        <a href="{{ route('calculator.gain2027', ['s' => $gain2027_brut_fige]) }}" class="btn btn-sm fw-semibold flex-shrink-0" data-gain2027-brut-fige style="border:1px solid var(--g-500);color:var(--g-600)">
+            {{ __('ui.gain2027.fixed_gross_cta') }}
+        </a>
+        @else
         <a href="{{ route('calculator.index', ['s' => $share_payload]) }}" class="btn btn-sm fw-semibold flex-shrink-0" style="border:1px solid var(--g-500);color:var(--g-600)">
             {{ __('ui.result.action_simulate_again') }}
         </a>
+        @endif
     </div>
     @else
     <div class="d-flex flex-column flex-sm-row align-items-sm-center gap-2 rounded-3 px-3 py-2 mb-4 no-print" style="background:var(--paper);border:1px solid var(--hairline)">
@@ -831,7 +846,11 @@
                         <tr class="row-impot">
                             <td class="px-3 py-2">
                                 {{ __('ui.result.family_deduction') }}
-                                <br><small class="result-muted">{{ $transNum('ui.result.family_deduction_detail', ['count' => $r['nb_personnes'], 'amount' => $fmt(config('payroll.charges_famille.par_personne'), 0)]) }}</small>
+                                @php
+                                    // Montants annuels du profil appliqué (#349) : la réduction est annuelle, puis mensualisée.
+                                    $chargesProfil = app(\App\Services\ExercicesFiscaux::class)->chargesFamille($r['exercice']);
+                                @endphp
+                                <br><small class="result-muted">{{ $transNum('ui.result.family_deduction_detail', ['count' => $r['nb_personnes'], 'amount' => $fmt($chargesProfil['par_personne_annuel'], 0), 'ceiling' => $fmt($chargesProfil['plafond_annuel'], 0), 'months' => config('payroll.ir.nb_mois')]) }}</small>
                                 <span class="badge text-bg-light badge-legal ms-1">{{ $transNum('ui.result.legal_cgi', ['article' => '74']) }}</span>
                             </td>
                             <td class="text-end px-3 py-2 result-muted">-</td>

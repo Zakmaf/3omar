@@ -36,19 +36,29 @@ const CAPTURE_DIR = path.join(__dirname, '..', '.output', 'preuves-exercice');
 
 const BLOCKING_IMPACTS = ['critical', 'serious'];
 
-const MONTANTS = ['gain-mensuel', 'gain-annuel', 'net-2026', 'net-2027', 'ir-2026', 'ir-2027', 'fp-2026', 'fp-2027', 'brut-2026', 'brut-2027', 'net-intermediaire', 'part-bareme', 'part-frais-pro'];
+const MONTANTS = ['gain-mensuel', 'gain-annuel', 'net-2026', 'net-2027', 'ir-2026', 'ir-2027', 'fp-2026', 'fp-2027', 'brut-2026', 'brut-2027', 'net-intermediaire', 'part-bareme', 'part-frais-pro', 'net-intermediaire-2', 'part-charges-famille'];
 
+/**
+ * Depuis #349, le formulaire neuf porte l'exercice 2027 (champ cache, annee
+ * fixe). Le cas brut part de ce formulaire neuf (source 2027). Le cas net
+ * cible doit rester une cible 2026 : une cible 2027 n'est jamais resolue avec
+ * les regles 2026 (refus du comparateur, couvert par les tests PHP). Il
+ * reposte donc une archive 2026 explicite, comme le formulaire rouvert depuis
+ * un lien 2026 ; le champ cache est la seule valeur modifiee.
+ */
 const CELLS = [
     {
         id: 'cas10000-fr-desktop-1440x900',
         viewport: { width: 1440, height: 900 },
         locale: 'fr',
+        exercice: '2027',
         saisie: { mode: 'gross_to_net', salaire_base: 10000, type_frais_pro: 'commun' },
     },
     {
         id: 'netcible2026-fr-mobile-390x844',
         viewport: { width: 390, height: 844 },
         locale: 'fr',
+        exercice: '2026',
         saisie: { mode: 'net_to_gross', net_cible: 12000, type_frais_pro: 'commun' },
     },
 ];
@@ -160,8 +170,11 @@ for (const cell of CELLS) {
             const { r2026, r2027, base } = await attendus(page, cell);
             const mois = await nbMois(page);
 
-            // 1. Formulaire reel, exercice 2026.
+            // 1. Formulaire reel : annee fixe, aucune liste d'annees.
             await page.goto('/calculateur', { waitUntil: 'domcontentloaded' });
+            await expect(page.locator('select[name="exercice"]'), 'aucune liste d\'annees').toHaveCount(0);
+            const champExercice = page.locator('input[type="hidden"][name="exercice"]');
+            await expect(champExercice).toHaveValue('2027');
             await stabilize(page);
             if (cell.saisie.mode === 'net_to_gross') {
                 await page.locator('label[for="modeNetToGross"]').click();
@@ -170,7 +183,10 @@ for (const cell of CELLS) {
             } else {
                 await page.locator('#salaire_base').fill(String(cell.saisie.salaire_base));
             }
-            await page.locator('select[name="exercice"]').selectOption('2026');
+            if (cell.exercice !== '2027') {
+                // Archive 2026 explicite : meme valeur que le formulaire rouvert par un lien 2026.
+                await champExercice.evaluate((el, v) => { /** @type {HTMLInputElement} */ (el).value = v; }, cell.exercice);
+            }
             await Promise.all([
                 page.waitForURL('**/calculateur/calculer'),
                 page.locator('#payrollForm .quick-submit-panel button[type="submit"]').click(),
@@ -191,7 +207,7 @@ for (const cell of CELLS) {
 
             // 3. Page de gain.
             const racine = page.locator('[data-gain2027-page]');
-            await expect(racine).toHaveAttribute('data-source-exercice', '2026');
+            await expect(racine).toHaveAttribute('data-source-exercice', cell.exercice);
             await expect(racine).toHaveAttribute('data-mode', cell.saisie.mode);
 
             const v = {};
@@ -209,8 +225,10 @@ for (const cell of CELLS) {
             const gain = centimes(v['gain-mensuel']);
             expect(gain, 'gain = net 2027 - net 2026').toBe(centimes(r2027.salaire_net) - centimes(r2026.salaire_net));
             expect(centimes(v['part-bareme']), 'part bareme = intermediaire - net 2026').toBe(centimes(v['net-intermediaire']) - centimes(r2026.salaire_net));
-            expect(centimes(v['part-frais-pro']), 'part frais pro = net 2027 - intermediaire').toBe(centimes(r2027.salaire_net) - centimes(v['net-intermediaire']));
-            expect(centimes(v['part-bareme']) + centimes(v['part-frais-pro']), 'bareme + frais pro = gain').toBe(gain);
+            expect(centimes(v['part-frais-pro']), 'part frais pro = intermediaire 2 - intermediaire 1').toBe(centimes(v['net-intermediaire-2']) - centimes(v['net-intermediaire']));
+            expect(centimes(v['part-charges-famille']), 'part charges de famille = net 2027 - intermediaire 2').toBe(centimes(r2027.salaire_net) - centimes(v['net-intermediaire-2']));
+            expect(centimes(v['part-charges-famille']), 'aucune personne a charge : part nulle').toBe(0);
+            expect(centimes(v['part-bareme']) + centimes(v['part-frais-pro']) + centimes(v['part-charges-famille']), 'somme des trois parts = gain').toBe(gain);
             expect(centimes(v['gain-annuel']), 'projection = nb_mois x gain mensuel').toBe(gain * mois);
 
             if (cell.saisie.mode === 'gross_to_net') {
@@ -236,7 +254,7 @@ for (const cell of CELLS) {
             expect(hauts.reduce((a, b) => (b.top < a.top ? b : a)).cle, 'gain mensuel en tete').toBe('gain-mensuel');
 
             await expect(page.locator('[data-fiscal-year]')).toHaveCount(2);
-            await expect(page.locator('[data-fiscal-year="2027"]')).toHaveAttribute('data-fiscal-status', 'projet');
+            await expect(page.locator('[data-fiscal-year="2027"]')).toHaveAttribute('data-fiscal-status', 'adopte');
 
             expect(await findFragmentedAmounts(page), 'aucun montant coupe sur deux lignes').toEqual([]);
             const overflow = await measureHorizontalOverflow(page);

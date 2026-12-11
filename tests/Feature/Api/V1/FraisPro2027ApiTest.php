@@ -19,7 +19,7 @@ class FraisPro2027ApiTest extends TestCase
         $this->postJson('/api/v1/simuler/brut-vers-net', ['salaire_base' => 10000, 'type_frais_pro' => 'commun', 'exercice' => 2027])
             ->assertOk()
             ->assertJsonPath('exercice', 2027)
-            ->assertJsonPath('reference_fiscale.statut', 'projet')
+            ->assertJsonPath('reference_fiscale.statut', 'adopte')
             ->assertJsonPath('reference_fiscale.validation_legale', null)
             ->assertJsonPath('regime_fp', 'commun_unique')
             ->assertJsonPath('taux_fp', 0.45)
@@ -28,9 +28,23 @@ class FraisPro2027ApiTest extends TestCase
             ->assertJsonPath('fp_plafonne', true);
     }
 
-    public function test_brut_vers_net_sans_exercice_reste_en_2026(): void
+    /**
+     * Décision du 7 décembre 2026 (#349) : une nouvelle requête sans exercice
+     * est calculée en 2027 ; le régime historique se demande en 2026 explicite.
+     */
+    public function test_brut_vers_net_sans_exercice_applique_le_taux_unique_2027(): void
     {
         $this->postJson('/api/v1/simuler/brut-vers-net', ['salaire_base' => 10000, 'type_frais_pro' => 'commun'])
+            ->assertOk()
+            ->assertJsonPath('exercice', 2027)
+            ->assertJsonPath('input.exercice', 2027)
+            ->assertJsonPath('regime_fp', 'commun_unique')
+            ->assertJsonPath('taux_fp', 0.45);
+    }
+
+    public function test_brut_vers_net_2026_explicite_garde_le_regime_historique(): void
+    {
+        $this->postJson('/api/v1/simuler/brut-vers-net', ['salaire_base' => 10000, 'type_frais_pro' => 'commun', 'exercice' => 2026])
             ->assertOk()
             ->assertJsonPath('exercice', 2026)
             ->assertJsonPath('regime_fp', 'commun_haut')

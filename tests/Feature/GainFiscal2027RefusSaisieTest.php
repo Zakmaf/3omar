@@ -116,7 +116,11 @@ class GainFiscal2027RefusSaisieTest extends TestCase
         return trim(preg_replace('/\s+/u', ' ', $noeud->textContent));
     }
 
-    /** Vérifie la redirection vers /calculateur?s=<saisie inchangée>. */
+    /**
+     * Vérifie la redirection vers /calculateur?s=<saisie inchangée>. Un payload
+     * sans exercice est réémis avec l'archive 2026 épinglée (#349) : seul ce
+     * champ est ajouté, rien n'est modifié.
+     */
     private function assertRetourAvecSaisie(TestResponse $response, array $saisieDecodee): void
     {
         $response->assertRedirect();
@@ -125,7 +129,13 @@ class GainFiscal2027RefusSaisieTest extends TestCase
         $this->assertSame(parse_url(route('calculator.index'), PHP_URL_PATH), $parties['path'] ?? '', 'Retour au calculateur.');
         parse_str($parties['query'] ?? '', $query);
         $this->assertSame(['s'], array_keys($query), 'La saisie est conservée par le seul paramètre s.');
-        $this->assertSame($saisieDecodee, $this->codec->decode($query['s']), 'Saisie conservée sans modification.');
+
+        $exercices = app(ExercicesFiscaux::class);
+        $this->assertEquals(
+            $exercices->avecExercice($saisieDecodee, $exercices->defaut()),
+            $this->codec->decode($query['s']),
+            'Saisie conservée sans modification, exercice d\'archive explicite.',
+        );
     }
 
     private function valeurChamp(\DOMXPath $xpath, string $id): string
@@ -261,8 +271,9 @@ class GainFiscal2027RefusSaisieTest extends TestCase
         $this->assertStringContainsString(e(trans('ui.gain2027.net_source_2027_refused', [], 'fr')), $html, 'Notice affichée.');
 
         $xpath = $this->assertFormulaireNetPrerempli($html, $decodee);
-        $choisi = $xpath->query('//select[@id="exercice"]/option[@selected]');
-        $this->assertSame(1, $choisi->length, 'Un exercice présélectionné.');
+        // Année fixe du formulaire (#349) : champ caché, plus de liste.
+        $choisi = $xpath->query('//input[@type="hidden"][@name="exercice"]');
+        $this->assertSame(1, $choisi->length, 'Un seul exercice porté par le formulaire.');
         $this->assertSame('2027', $choisi->item(0)->getAttribute('value'), 'Exercice 2027 conservé, jamais remplacé par 2026.');
     }
 

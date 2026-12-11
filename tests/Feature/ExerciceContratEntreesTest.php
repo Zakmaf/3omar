@@ -10,9 +10,13 @@ use Tests\TestCase;
 
 /**
  * Contrat d'entrée du champ exercice (issue #281) aux quatre portes : API,
- * formulaire web, lien partagé (codec) et moteur direct. Caractérise le
- * comportement déjà validé : repli 2026 permanent, refus explicite des
- * exercices inconnus, invalides ou non calculables, provenance exacte.
+ * formulaire web, lien partagé (codec) et moteur direct. Depuis #349 :
+ * - API et POST web (nouvelle simulation) : absent, null ou blanc valent 2027,
+ *   inscrit avant la validation ; 2026 explicite est préservé ;
+ * - lien partagé et moteur direct : absent, null ou blanc valent l'archive
+ *   2026, permanente ;
+ * - refus explicite des exercices inconnus, invalides ou non calculables,
+ *   provenance exacte.
  */
 class ExerciceContratEntreesTest extends TestCase
 {
@@ -47,6 +51,15 @@ class ExerciceContratEntreesTest extends TestCase
             'null' => [null],
             'vide' => [''],
             'blancs' => ['   '],
+        ];
+    }
+
+    /**
+     * @return array<string, array{mixed}>
+     */
+    public static function exercices2026Explicites(): array
+    {
+        return [
             'chaîne 2026' => ['2026'],
             'entier 2026' => [2026],
         ];
@@ -67,20 +80,32 @@ class ExerciceContratEntreesTest extends TestCase
         ];
     }
 
-    public function test_api_sans_exercice_calcule_en_2026(): void
+    public function test_api_sans_exercice_calcule_en_2027(): void
     {
-        $this->postJson('/api/v1/simuler/brut-vers-net', self::BRUT)
-            ->assertOk()
-            ->assertJsonPath('exercice', 2026)
-            ->assertJsonPath('reference_fiscale.statut', 'en_vigueur');
+        foreach (['/api/v1/simuler/brut-vers-net' => self::BRUT, '/api/v1/simuler/net-vers-brut' => ['net_cible' => 15000, 'type_frais_pro' => 'commun']] as $uri => $corps) {
+            $this->postJson($uri, $corps)
+                ->assertOk()
+                ->assertJsonPath('exercice', 2027)
+                ->assertJsonPath('input.exercice', 2027)
+                ->assertJsonPath('reference_fiscale.statut', 'adopte');
+        }
     }
 
     #[DataProvider('exercicesAbsents')]
-    public function test_api_absence_ou_2026_explicite_donnent_le_meme_exercice(mixed $exercice): void
+    public function test_api_absence_null_ou_blanc_donnent_2027(mixed $exercice): void
     {
         $this->postJson('/api/v1/simuler/brut-vers-net', self::BRUT + ['exercice' => $exercice])
             ->assertOk()
-            ->assertJsonPath('exercice', 2026);
+            ->assertJsonPath('exercice', 2027);
+    }
+
+    #[DataProvider('exercices2026Explicites')]
+    public function test_api_2026_explicite_est_preserve(mixed $exercice): void
+    {
+        $this->postJson('/api/v1/simuler/brut-vers-net', self::BRUT + ['exercice' => $exercice])
+            ->assertOk()
+            ->assertJsonPath('exercice', 2026)
+            ->assertJsonPath('reference_fiscale.statut', 'en_vigueur');
     }
 
     #[DataProvider('exercicesInvalides')]
@@ -127,9 +152,29 @@ class ExerciceContratEntreesTest extends TestCase
             ->assertRedirect('/calculateur')
             ->assertSessionHasErrors('exercice');
 
-        $this->post('/calculateur/calculer', self::BRUT + ['mode' => 'gross_to_net', 'exercice' => ''])
+        $response = $this->post('/calculateur/calculer', self::BRUT + ['mode' => 'gross_to_net', 'exercice' => ''])
             ->assertOk()
             ->assertSessionHasNoErrors();
+        $this->assertSame(2027, $response->viewData('r')['exercice'], 'Exercice vide au POST : nouvelle simulation 2027.');
+    }
+
+    public function test_le_decodage_d_un_lien_sans_exercice_reste_une_archive_2026(): void
+    {
+        $codec = app(SimulationCodec::class);
+        $scenario = self::BRUT + ['mode' => 'gross_to_net'];
+
+        foreach ([$scenario, $scenario + ['exercice' => null]] as $saisie) {
+            $decode = $codec->decode($codec->encode($saisie));
+            $this->assertNotNull($decode);
+            // encode() reste neutre : aucun exercice ajouté ; le moteur lit l'archive.
+            $this->assertArrayNotHasKey('exercice', $decode);
+            $this->assertSame(2026, app(PayrollCalculatorService::class)->calculer($decode)['exercice']);
+        }
+
+        // Chaîne blanche : laissée telle quelle par le codec, lue comme archive.
+        $blanc = $codec->decode($codec->encode($scenario + ['exercice' => '  ']));
+        $this->assertNotNull($blanc);
+        $this->assertSame(2026, app(PayrollCalculatorService::class)->calculer($blanc)['exercice']);
     }
 
     public function test_le_lien_partage_conserve_2026_explicite_et_refuse_les_invalides(): void

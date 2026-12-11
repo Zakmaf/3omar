@@ -122,11 +122,16 @@ class CalculatorStepSummariesLocalizationTest extends TestCase
         $this->assertStringNotContainsString('ans et plus', $html);
     }
 
+    /**
+     * Aide des charges de famille (#349) : montants annuels du profil de
+     * l'exercice porté par le formulaire neuf (2027), lus dans la configuration.
+     */
     public function test_family_help_is_translated_with_configured_amounts(): void
     {
+        $profil = config('payroll.exercices.2027.charges_famille');
         $montants = [
-            'amount' => number_format(config('payroll.charges_famille.par_personne'), 2, ',', ' '),
-            'ceiling' => number_format(config('payroll.charges_famille.plafond'), 2, ',', ' '),
+            'amount' => number_format($profil['par_personne_annuel'], 0, ',', ' '),
+            'ceiling' => number_format($profil['plafond_annuel'], 0, ',', ' '),
         ];
 
         foreach (array_keys(config('app.supported_locales')) as $locale) {
@@ -138,7 +143,7 @@ class CalculatorStepSummariesLocalizationTest extends TestCase
         }
 
         $this->assertStringContainsString(
-            'MAD/month per dependent, capped at '.$montants['ceiling'].' MAD/month (Art. 74 CGI)',
+            'MAD/year per dependent, capped at '.$montants['ceiling'].' MAD/year',
             __('ui.calculator.family_help', $montants, 'en'),
         );
     }

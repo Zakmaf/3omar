@@ -119,11 +119,14 @@ class FraisPro2027AffichageTest extends TestCase
         $this->assertStringNotContainsString('6 500', $detail, "{$locale} : aucun seuil 2026 dans le détail 2027");
         $this->assertStringContainsString('2 916,67', $this->texte($html), "{$locale} : montant plafonné affiché");
 
+        // Statut du texte 2027 (#349, #351) : réserve du texte adopté, jamais
+        // l'ancienne réserve de projet déposé.
         $this->assertStringContainsString(
-            trans('ui.fiscal_year.project_reserve', [], $locale),
+            trans('ui.fiscal_year.adopted_reserve', [], $locale),
             $this->texte($html),
-            "{$locale} : réserve de projet",
+            "{$locale} : réserve du texte adopté",
         );
+        $this->assertStringNotContainsString(trans('ui.fiscal_year.project_reserve', [], $locale), $this->texte($html), "{$locale} : pas de réserve de projet");
 
         if ($locale === 'ar') {
             $this->assertMatchesRegularExpression('/<html[^>]*dir="rtl"/', $html);

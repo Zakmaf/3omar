@@ -12,6 +12,25 @@ Documentation interactive avec essai en direct : page `/api-documentation` de l'
 
 Aucune authentification requise. L'API est publique.
 
+## Exercice fiscal applique (#349)
+
+- Requete **sans** `exercice` (absent ou `null` ; par tolerance hors schema, une chaine vide ou blanche est traitee comme `null`) : exercice **2027**, exercice des nouvelles simulations. Il est inscrit dans la saisie avant la validation (les categories sont jugees sous 2027) et renvoye dans `exercice` et `input.exercice`.
+- `exercice: 2026` explicite : calcul historique reproduit a l'identique (archive). Les exemples ci-dessous le fixent pour rester reproductibles ; sans ce champ, les memes entrees donnent un resultat 2027.
+- 2028 a 2031 : declares (trajectoire du bareme seule), non calculables : 422 sur `exercice`.
+- Statut 2027 : `adopte`. Source : PLF n° 60-26 (texte adopte). Deux faits distincts : le [PDF](https://www.chambredesrepresentants.ma/sites/default/files/loi/Projet_loi_Lec_2_60.26_2.pdf) (sha256 `94a03c84e617210ce7950e253c897c2de8001a855ebe6a8ddfe76ac03b4bd88f`) est la copie conforme du texte approuve par la Chambre des conseillers le 3 decembre 2026 puis transmis (`date_texte_transmis` 2026-12-03) ; le vote final en deuxieme lecture par la Chambre des representants a eu lieu le 7 decembre 2026 (`date_adoption` 2026-12-07), etabli par le [communique officiel du ministere](https://www.finances.gov.ma/fr/pages/detail-actualite.aspx?fiche=7909) (`url_adoption`). Le [rapport de commission](https://www.chambredesrepresentants.ma/sites/default/files/RapportL2-PLF2027.pdf) (`url_rapport_adoption`, folios 7 et 9-11) documente le vote en commission sur le texte transmis. Publication au Bulletin officiel non verifiee : aucun numero ni date de BO n'est retenu (`bulletin_officiel` null, ce n'est pas une absence constatee ni une activation legale) ; controle suivi par #297. Seules les regles d'IR (bareme, frais professionnels, charges de famille) changent ; cotisations sociales, SMIG et indemnites restent les parametres 2026, par hypothese.
+- Limite (frontiere #350) : les regles 2027 des contrats d'assurance retraite (CGI 28-III-A et 57-11°) ne sont pas modelisees. Toute saisie de retraite en 2027 ajoute un avertissement dans `avertissements` ; le calcul garde le traitement historique.
+- Pas de nouvelle version majeure : `/api/v1` et toutes les valeurs explicites restent acceptees.
+
+### Migration des integrations qui omettent `exercice`
+
+Changement de comportement sans changement de contrat : une requete qui omet `exercice` (ou l'envoie a `null` ou vide) etait calculee en 2026 ; elle est desormais calculee en 2027. Aucune erreur n'est levee, seuls les montants changent (bareme, frais professionnels, charges de famille 2027).
+
+- Pour conserver le calcul 2026 : envoyer `"exercice": 2026` explicitement, sur les deux endpoints de simulation.
+- Pour adopter 2027 : aucune action ; lire `exercice` et `reference_fiscale` dans la reponse pour tracer le profil applique (`statut` vaut `adopte`).
+- Un net cible obtenu en 2026 ne doit pas etre rejoue sans `exercice` : le brut resolu serait celui de 2027.
+- `GET /api/v1/parametres` : les cles historiques decrivent toujours 2026 ; la nouvelle cle `exercice_nouvelles_simulations` donne l'exercice applique par defaut.
+- Les liens web deja emis (`?s=`, comparaison, page de gain) ne sont pas concernes : sans exercice, ils restent epingles sur 2026.
+
 ## Endpoints
 
 ### POST /api/v1/simuler/brut-vers-net
@@ -25,7 +44,8 @@ Calcule le bulletin de paie complet a partir du salaire de base brut.
   "salaire_base": 10000,
   "type_frais_pro": "commun",
   "nb_enfants": 2,
-  "conjoint_charge": true
+  "conjoint_charge": true,
+  "exercice": 2026
 }
 ```
 
@@ -34,6 +54,7 @@ Calcule le bulletin de paie complet a partir du salaire de base brut.
 ```json
 {
   "mode": "gross_to_net",
+  "exercice": 2026,
   "sbi": 10000,
   "salaire_net": 9053.64,
   "ir_net": 451.56,
@@ -57,7 +78,8 @@ Recherche le salaire de base brut qui produit le net cible souhaite (resolution 
 ```json
 {
   "net_cible": 8000,
-  "type_frais_pro": "commun"
+  "type_frais_pro": "commun",
+  "exercice": 2026
 }
 ```
 
@@ -66,6 +88,7 @@ Recherche le salaire de base brut qui produit le net cible souhaite (resolution 
 ```json
 {
   "mode": "net_to_gross",
+  "exercice": 2026,
   "sbi": 8873.10,
   "salaire_net": 8000.00,
   "resolution_net": {
@@ -83,7 +106,7 @@ Recherche le salaire de base brut qui produit le net cible souhaite (resolution 
 
 ### GET /api/v1/parametres
 
-Retourne la configuration complete du simulateur (taux CNSS, AMO, bareme IR, plafonds, indemnites, etc.). Les cles historiques (`year`, `ir`, `frais_pro`...) decrivent l'exercice 2026. La cle `exercices` liste aussi des exercices en projet (PLF n° 60-26 non promulgue, `statut` `projet`, `validation_legale` null) : ce ne sont pas des regles applicables. Dans un profil, `ir_baremes` et `frais_pro` valent soit une chaine qui designe une cle historique de la meme reponse (profil 2026 : `ir.baremes`, `frais_pro`), soit un tableau de valeurs, soit `null` (parametres pas encore definis : exercice non calculable). Les `frais_pro` en valeurs du projet 2027 ont la forme a taux unique : `taux`, `plafond_annuel` (plafond canonique, mensualise par le moteur), `categories` (categories rattachees a ce regime) et `reference`.
+Retourne la configuration complete du simulateur (taux CNSS, AMO, bareme IR, plafonds, indemnites, etc.). Les cles historiques (`year`, `ir`, `frais_pro`, `charges_famille`...) decrivent l'archive 2026. `exercice_defaut` (2026) est le repli d'archive des liens deja emis ; `exercice_nouvelles_simulations` (2027) est l'exercice d'une requete sans exercice. La cle `exercices` liste les profils : 2026 (`en_vigueur`, reference historique) et 2027 a 2031 (`adopte`, `validation_legale` null). `portee` vaut `complet` (2026, 2027) ou `bareme_seul` (2028 a 2031 : trajectoire du bareme, non calculable). Dans un profil, `ir_baremes`, `frais_pro` et `charges_famille` valent soit une chaine qui designe une cle historique de la meme reponse (profil 2026), soit un tableau de valeurs, soit `null` (parametre non modelise : exercice non calculable). Les `frais_pro` 2027 ont la forme a taux unique : `taux`, `plafond_annuel` (mensualise par le moteur), `categories` et `reference`. `charges_famille` 2027 porte des montants annuels (`par_personne_annuel` 700, `plafond_annuel` 4 200) ; la cle historique porte des montants mensuels (50 et 300). `reformes_non_modelisees` (indemnites au 1er janvier 2030) et `limites_non_modelisees` (retraite 2027) ne sont jamais appliquees par le moteur.
 
 **Reponse (200) :**
 
@@ -137,7 +160,7 @@ Le champ `version` reflete toujours la version de l'application actuellement dep
 | `retenues_imposees_ir` | number (0-10000000) | Retenues imposees a l'IR (MAD) : retirees de `salaire_net` sans effet sur l'IR. Incluses dans `total_retenues`. |
 | `autres_retenues` | number (0-10000000) | Alias historique de `retenues_imposees_ir` (MAD), utilise si `retenues_imposees_ir` est absent ou `null` |
 | `jours_travailles` | integer (1-31) | Jours travailles dans le mois |
-| `exercice` | integer (2026-2031), nullable | Exercice fiscal. Absent ou `null` : 2026, definitivement (liens et requetes historiques). Un exercice declare mais non calculable (projet sans frais professionnels : 2028 a 2031) renvoie un 422 sur `exercice`, jamais un calcul complete par les parametres 2026. 2027 est calculable en projet (PLF n° 60-26 tel que depose, susceptible d'amendements). Une `type_frais_pro` que le profil de l'exercice ne rattache pas a son regime renvoie un 422 sur `type_frais_pro` |
+| `exercice` | integer (2026-2031), nullable | Exercice fiscal. Absent, `null` ou vide : 2027 (nouvelle simulation), inscrit avant la validation. 2026 explicite : calcul historique reproduit. 2028 a 2031 (trajectoire du bareme seule) renvoient un 422 sur `exercice`, jamais un calcul complete par d'autres parametres. Une valeur non entiere renvoie un 422. Une `type_frais_pro` que le profil de l'exercice ne rattache pas a son regime renvoie un 422 sur `type_frais_pro` |
 | `heures_sup` | array | Heures supplementaires (max 10) |
 | `indemnites` | array | Indemnites exonerees (max 10) |
 | `avantages_cnss` | number (0-10000000) | Avantages exclus de l'assiette CNSS et AMO mais imposables a l'IR (MAD) |
@@ -156,10 +179,11 @@ Chaque montant est borne a 10 000 000 MAD et chaque taux a 100 (bornes technique
 
 Chaque resultat de simulation indique sa provenance fiscale, independamment de la version de l'application (`/api/v1/health`) :
 
-- `exercice` (integer) : exercice reellement applique, 2026 quand la requete n'en precise pas ;
-- `reference_fiscale` (objet) : metadonnees du profil de cet exercice lues dans la configuration, a savoir `statut` (`en_vigueur` ou `projet`), `source`, `reference_ir`, `periode`, `date_effet_projetee` (date annoncee par le texte, sans valeur de validation) et `validation_legale` (null tant que la loi publiee n'a pas ete verifiee). Ni bareme ni frais professionnels n'y figurent.
+- `exercice` (integer) : exercice reellement applique, 2027 quand la requete n'en precise pas ;
+- `reference_fiscale` (objet) : metadonnees du profil de cet exercice lues dans la configuration, a savoir `statut` (`en_vigueur`, `adopte` ou `projet` : statut de la source), `source` (texte, version, `url` et `sha256` du PDF source, `date_publication` pour un texte depose ou, pour un texte adopte, `date_texte_transmis`, `date_adoption`, `url_adoption` et `url_rapport_adoption`, et `bulletin_officiel` null tant qu'aucune publication n'est verifiee), `reference_ir`, `periode`, `date_effet_projetee` (date d'effet de l'exercice ; nom de cle conserve pour la compatibilite, distinct du statut et de la date du texte) et `validation_legale` (null tant que la loi publiee au Bulletin officiel n'a pas ete verifiee). Ni bareme ni frais professionnels n'y figurent.
+- `charges_famille` : reduction mensuelle pour charges de famille, calculee sur l'annee puis mensualisee une seule fois et imputee sur l'IR borne a zero. 2027 : 700 MAD/an par personne, plafond 4 200 (2 personnes : 116,67 ; 6 ou 7 : 350,00). 2026 : 600 et 3 600 (100,00 ; 300,00).
 
-Le detail des frais professionnels est expose sous forme de donnees, pas de phrase : `regime_fp` (`commun_bas`, `commun_haut`, `journaliste` ou `artiste` en 2026 ; `commun_unique` en 2027 projet, taux unique sans seuil applique a toutes les categories rattachees), `taux_fp` (fraction, par exemple `0.35`), `plafond_fp` (plafond mensuel applique ; en 2027, plafond annuel de 35 000 MAD divise par 12 et arrondi au centime) et `fp_plafonne` (vrai uniquement si le montant, assiette x `taux_fp` arrondi au centime avant plafonnement, depasse strictement `plafond_fp` ; `frais_pro` est alors egal a `plafond_fp`. A l'egalite exacte, `fp_plafonne` est faux). Le client construit le libelle dans sa langue.
+Le detail des frais professionnels est expose sous forme de donnees, pas de phrase : `regime_fp` (`commun_bas`, `commun_haut`, `journaliste` ou `artiste` en 2026 ; `commun_unique` en 2027, taux unique sans seuil applique a toutes les categories rattachees), `taux_fp` (fraction, par exemple `0.35`), `plafond_fp` (plafond mensuel applique ; en 2027, plafond annuel de 35 000 MAD divise par 12 et arrondi au centime) et `fp_plafonne` (vrai uniquement si le montant, assiette x `taux_fp` arrondi au centime avant plafonnement, depasse strictement `plafond_fp` ; `frais_pro` est alors egal a `plafond_fp`. A l'egalite exacte, `fp_plafonne` est faux). Le client construit le libelle dans sa langue.
 
 ## Limitation de debit (rate limiting)
 

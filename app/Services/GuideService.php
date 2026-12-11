@@ -65,6 +65,8 @@ class GuideService
     public function __construct(
         private PayrollCalculatorService $calculator,
         private SimulationProfileService $profiles,
+        private ExercicesFiscaux $exercices,
+        private SimulationCodec $codec,
     ) {}
 
     /**
@@ -94,12 +96,19 @@ class GuideService
             return null;
         }
 
-        $input = $this->profiles->find($guide['profil'])['input'];
+        // Guides éditoriaux 2026 (#349) : l'exemple reste une archive 2026
+        // explicite, et le bouton « reproduire » rouvre exactement cette
+        // archive (lien ?s= avec exercice 2026, bandeau d'archive et retour
+        // vers une simulation 2027), jamais une simulation 2027 aux montants
+        // différents de l'exemple.
+        $input = $this->exercices->avecExercice($this->profiles->find($guide['profil'])['input'], $this->exercices->defaut());
         $result = $this->calculator->calculer($input);
 
         // Les clés calculées (facts) remplacent leur définition brute.
         return array_merge($guide, [
             'slug' => $slug,
+            'exercice' => $input['exercice'],
+            'cta_payload' => $this->codec->encode(array_merge(['mode' => 'gross_to_net'], $input)),
             'placeholders' => $this->placeholders() + [
                 // Valeurs d'entrée du profil, citées dans l'introduction de l'exemple.
                 'salaire_base' => $this->money($input['salaire_base']),

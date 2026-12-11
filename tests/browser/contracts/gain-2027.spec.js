@@ -9,7 +9,8 @@ const { measureHorizontalOverflow, findFragmentedAmounts } = require('../helpers
  * Page « Mon gain fiscal en janvier 2027 » dans l'application reelle (issue #283).
  *
  * Parcours de chaque cellule, sans fixture :
- * 1. resultat reel 2026 (POST /calculateur/calculer, 20 000 MAD synthetiques) ;
+ * 1. resultat reel d'une nouvelle simulation (formulaire neuf, exercice 2027
+ *    fixe depuis #349 ; POST /calculateur/calculer, 20 000 MAD synthetiques) ;
  * 2. lien a[data-gain2027-cta] vers /calculateur/gain-2027?s=... ;
  * 3. page de gain : montants (data-gain2027 / data-montant) compares aux
  *    resultats du moteur obtenus par la route publique
@@ -195,11 +196,12 @@ for (const cell of CELLS) {
             await setLocale(page, cell.locale);
             const [r2026, r2027, mois] = [await moteur(page, 2026), await moteur(page, 2027), await nbMois(page)];
 
-            // 1. Resultat reel 2026 par le formulaire.
+            // 1. Resultat reel par le formulaire neuf : annee fixe 2027, aucune liste.
             await page.goto('/calculateur', { waitUntil: 'domcontentloaded' });
             await stabilize(page);
+            await expect(page.locator('select[name="exercice"]'), 'aucune liste d\'annees').toHaveCount(0);
+            await expect(page.locator('input[type="hidden"][name="exercice"]')).toHaveValue('2027');
             await page.locator('#salaire_base').fill(String(SAISIE.salaire_base));
-            await page.locator('select[name="exercice"]').selectOption('2026');
             await Promise.all([
                 page.waitForURL('**/calculateur/calculer'),
                 page.locator('#payrollForm .quick-submit-panel button[type="submit"]').click(),
@@ -222,13 +224,13 @@ for (const cell of CELLS) {
 
             // 3. Page de gain.
             const racine = page.locator('[data-gain2027-page]');
-            await expect(racine).toHaveAttribute('data-source-exercice', '2026');
+            await expect(racine).toHaveAttribute('data-source-exercice', '2027');
             await expect(racine).toHaveAttribute('data-mode', 'gross_to_net');
             await expect(page.getByRole('heading', { level: 1 }), 'un titre de page').toHaveCount(1);
             expect(normaliser(await page.getByRole('heading', { level: 1 }).textContent())).not.toBe('');
 
             const valeurs = {};
-            for (const cle of ['gain-mensuel', 'gain-annuel', 'net-2026', 'net-2027', 'ir-2026', 'ir-2027', 'fp-2026', 'fp-2027', 'brut-2026', 'brut-2027', 'net-intermediaire', 'part-bareme', 'part-frais-pro']) {
+            for (const cle of ['gain-mensuel', 'gain-annuel', 'net-2026', 'net-2027', 'ir-2026', 'ir-2027', 'fp-2026', 'fp-2027', 'brut-2026', 'brut-2027', 'net-intermediaire', 'part-bareme', 'part-frais-pro', 'net-intermediaire-2', 'part-charges-famille', 'cf-2026', 'cf-2027']) {
                 const m = await montant(page, cle);
                 expect(m.texte, `${cle} : montant lisible au format des vues`).toContain(formatMontant(m.valeur));
                 valeurs[cle] = m;
@@ -247,8 +249,15 @@ for (const cell of CELLS) {
             // Identites exactes au centime.
             const gain = centimes(valeurs['gain-mensuel'].valeur);
             expect(gain, 'gain = net 2027 - net 2026').toBe(centimes(r2027.salaire_net) - centimes(r2026.salaire_net));
-            expect(centimes(valeurs['part-bareme'].valeur) + centimes(valeurs['part-frais-pro'].valeur), 'bareme + frais pro = gain').toBe(gain);
+            expect(
+                centimes(valeurs['part-bareme'].valeur) + centimes(valeurs['part-frais-pro'].valeur) + centimes(valeurs['part-charges-famille'].valeur),
+                'bareme + frais pro + charges de famille = gain',
+            ).toBe(gain);
             expect(centimes(valeurs['net-intermediaire'].valeur) - centimes(r2026.salaire_net), 'part bareme').toBe(centimes(valeurs['part-bareme'].valeur));
+            expect(centimes(valeurs['net-intermediaire-2'].valeur) - centimes(valeurs['net-intermediaire'].valeur), 'part frais pro').toBe(centimes(valeurs['part-frais-pro'].valeur));
+            expect(centimes(r2027.salaire_net) - centimes(valeurs['net-intermediaire-2'].valeur), 'part charges de famille').toBe(centimes(valeurs['part-charges-famille'].valeur));
+            expect(centimes(valeurs['cf-2026'].valeur)).toBe(centimes(r2026.charges_famille));
+            expect(centimes(valeurs['cf-2027'].valeur)).toBe(centimes(r2027.charges_famille));
             expect(centimes(valeurs['gain-annuel'].valeur), 'projection = nb_mois x gain mensuel').toBe(gain * mois);
 
             // Le gain mensuel est lu en premier : au-dessus de tous les autres montants.
@@ -259,12 +268,22 @@ for (const cell of CELLS) {
             const premier = hauts.reduce((a, b) => (b.top < a.top ? b : a));
             expect(premier.cle, 'gain mensuel en tete').toBe('gain-mensuel');
 
-            // Provenance : 2026 en vigueur, 2027 projet date, rien au-dela.
+            // Provenance : 2026 en vigueur, 2027 texte adopte date, rien au-dela
+            // (la trajectoire 2028 a 2031 n'est pas un bloc de provenance).
             await expect(page.locator('[data-fiscal-year]')).toHaveCount(2);
             await expect(page.locator('[data-fiscal-year="2026"]')).toHaveAttribute('data-fiscal-status', 'en_vigueur');
             const bloc2027 = page.locator('[data-fiscal-year="2027"]');
-            await expect(bloc2027).toHaveAttribute('data-fiscal-status', 'projet');
-            expect(await bloc2027.locator('time[datetime]').count(), 'date du texte source').toBeGreaterThan(0);
+            await expect(bloc2027).toHaveAttribute('data-fiscal-status', 'adopte');
+            expect(await bloc2027.locator('time[datetime]').count(), 'date du texte et date d\'effet').toBeGreaterThan(1);
+            await expect(bloc2027.locator('[data-fiscal-effective-date="2027-01-01"]'), 'date d\'effet distincte').toHaveCount(1);
+
+            // Trajectoire du bareme : barème seul pour 2028 a 2031, reforme 2030 affichee.
+            const trajectoire = page.locator('[data-trajectoire-ir]');
+            await expect(trajectoire).toHaveCount(1);
+            for (const annee of ['2028', '2029', '2030', '2031']) {
+                await expect(trajectoire.locator(`tr[data-trajectoire-annee="${annee}"]`)).toHaveAttribute('data-trajectoire-portee', 'bareme_seul');
+            }
+            await expect(trajectoire.locator('[data-trajectoire-reforme="indemnites"]')).toHaveCount(1);
 
             // Lisibilite des nombres, RTL compris.
             expect(await findFragmentedAmounts(page), 'aucun montant coupe sur deux lignes').toEqual([]);
@@ -275,6 +294,7 @@ for (const cell of CELLS) {
 
             await assertRegionDefilableAuClavier(page, 'gain2027-details-title', 'tableau 2026 / 2027');
             await assertRegionDefilableAuClavier(page, 'gain2027-decomposition-title', 'decomposition');
+            await assertRegionDefilableAuClavier(page, 'gain2027-trajectoire-titre', 'trajectoire du bareme');
             await assertNoOverflow(page, 'page de gain');
             await assertAxePage(page, 'page de gain');
             await page.evaluate(() => window.scrollTo(0, 0));

@@ -33,7 +33,8 @@ async function urlPartagee(page) {
     await page.goto('/calculateur', { waitUntil: 'domcontentloaded' });
     await stabilize(page);
     await page.locator('#salaire_base').fill(SALAIRE);
-    await page.locator('select[name="exercice"]').selectOption('2026');
+    // Depuis #349 l'annee n'est plus choisie : le formulaire neuf porte 2027.
+    await expect(page.locator('input[type="hidden"][name="exercice"]')).toHaveValue('2027');
     await Promise.all([
         page.waitForURL('**/calculateur/calculer'),
         page.locator('#payrollForm .quick-submit-panel button[type="submit"]').click(),
