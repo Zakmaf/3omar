@@ -1,10 +1,13 @@
-name: "✨ Demande de fonctionnalité"
+name: Demande de fonctionnalité
 description: Proposer une amélioration ou une nouvelle fonctionnalité
 labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
+        Cette issue est publique. Utilisez des données fictives et masquez les informations personnelles dans les captures.
+        Ne joignez ni bulletin réel, ni lien de simulation personnel, ni secret. Pour une faille, suivez la [procédure privée](https://github.com/Zakmaf/3omar/security/policy).
+
         Merci pour la proposition. Vérifiez les issues existantes avant d'ouvrir.
   - type: textarea
     id: probleme

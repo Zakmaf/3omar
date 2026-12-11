@@ -5,8 +5,7 @@ cd /var/www/html
 
 # Générer une clé d'application si aucune n'a été fournie.
 # Recommandé en production : définir APP_KEY via l'environnement pour
-# que les sessions survivent aux redémarrages/réplicas
-# (générer avec : docker run --rm ghcr.io/zakmaf/3omar php artisan key:generate --show)
+# conserver la même clé entre les démarrages (voir docs/DEPLOIEMENT.md).
 if [ -z "$APP_KEY" ]; then
     echo "[entrypoint] APP_KEY non défini — génération d'une clé éphémère pour ce conteneur."
     php artisan key:generate --force --ansi

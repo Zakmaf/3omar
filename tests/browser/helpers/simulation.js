@@ -9,7 +9,7 @@
  * - aucune donnee reelle, aucune donnee tracable, aucun cas isole ;
  * - `nb_annees_anciennete` doit rester un debut de tranche de
  *   `config('payroll.anciennete.tranches')`, sinon le formulaire ne le
- *   restitue pas (voir CLAUDE.md, "Prefilling the calculator form").
+ *   restitue pas (voir AGENTS.md, rubrique Interface).
  */
 const SYNTHETIC_SIMULATION = {
     mode: 'gross_to_net',
