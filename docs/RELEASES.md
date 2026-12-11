@@ -1,5 +1,53 @@
 # Releases
 
+## v3.7.3 - 2026-12-11
+
+Entrée préparée le 2026-12-11 (Casablanca). Cette date n'est pas une preuve de publication. Version corrective : aucune nouvelle fonctionnalité, et aucun changement du calcul de l'IR 2027. Depuis le tag v3.7.2, seuls les correctifs #357 (qui corrige #356) et #339 (qui corrige #338) sont intégrés.
+
+### Correctifs
+
+- Rétablit l'affichage des illustrations de la charte graphique lorsqu'on ouvre le document localement, sans changement applicatif. #338 #339
+
+### Sécurité
+
+- Lève les 14 avis de sécurité publics connus sur trois paquets du verrou de dépendances de la stable précédente : Laravel passe à 13.46.0, Guzzle à 8.6.4 et Carbon à 3.15.2. Le paquet PSR-7 3.6.1 est exigé par Guzzle et n'est pas un avis distinct. Cette entrée ne détaille aucun mode d'exploitation et n'affirme pas que 3omar était exploitable. Audit public exhaustif des 14 avis : [run de l'audit](https://github.com/Zakmaf/3omar/actions/runs/48757690447/job/149889261158). Correction : [PR #357](https://github.com/Zakmaf/3omar/pull/357), dont la CI était verte. Le verrou est celui de #357, hérité sans modification par cette préparation. #356 #357
+
+### Migration
+
+Mise à jour depuis v3.7.2, stable précédente. Aucune migration de données ni modification du schéma de l'API.
+
+- **Déploiement** : aucun déploiement automatique. Seulement après la publication de la release GitHub `v3.7.3` et la vérification de ses tags OCI, tirer l'image au tag exact `v3.7.3`, recréer le conteneur avec cette image, puis comparer le digest du conteneur à celui du tag sur GHCR. Un simple redémarrage ne suffit pas, car il ne change pas l'image exécutée. La version annoncée par `/api/v1/health` n'indique que la version déclarée : elle ne prouve pas l'image réellement exécutée. Une variable `APP_VERSION` passée explicitement au conteneur reste prioritaire sur la version de l'image.
+
+Commande à utiliser seulement après la publication de la release `v3.7.3` et la vérification de ses tags :
+
+```bash
+docker pull ghcr.io/zakmaf/3omar:v3.7.3
+```
+
+---
+
+## v3.7.2 - 2026-12-05
+
+Entrée préparée le 2026-12-05 (Casablanca). Cette date n'est pas une preuve de publication.
+
+### Sécurité
+
+- Épingle PHP 8.5.13 dans l'image de développement et dans l'image de production. Cette version de PHP contient des correctifs de sécurité amont, par exemple pour le noyau (CVE-2026-129474, CVE-2026-129182) et pour PHP-FPM (CVE-2026-129289, CVE-2026-129291, CVE-2026-129292). Cette liste est donnée à titre d'exemple, elle n'est pas exhaustive, et elle n'affirme pas que 3omar était exploitable. Voir le journal des modifications officiel de [PHP 8.5.13](https://www.php.net/ChangeLog-8.php#8.5.13). #340 #342
+
+### Migration
+
+Mise à jour depuis v3.7.1, stable précédente. Aucune migration de base de données ni modification du comportement de l'API.
+
+- **Déploiement** : aucun déploiement automatique. Après la publication de la release GitHub `v3.7.2` et la vérification de ses tags OCI, tirer le tag exact et recréer le conteneur avec cette image, puis comparer le digest du conteneur à celui du tag sur GHCR. La version annoncée par `/api/v1/health` n'indique que la version déclarée : elle ne remplace pas la comparaison des digests. Une variable `APP_VERSION` passée explicitement au conteneur reste prioritaire sur la version de l'image.
+
+Commande à utiliser seulement après la publication de la release `v3.7.2` et la vérification de ses tags :
+
+```bash
+docker pull ghcr.io/zakmaf/3omar:v3.7.2
+```
+
+---
+
 ## v3.7.1 - 2026-11-27
 
 Entrée préparée le 2026-11-27. Cette date n'est pas une preuve de publication. Le scénario fiscal 2027 reste un projet.

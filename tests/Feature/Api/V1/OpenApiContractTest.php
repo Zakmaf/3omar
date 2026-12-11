@@ -25,6 +25,20 @@ class OpenApiContractTest extends TestCase
         ],
     ];
 
+    /**
+     * Collections dont l'item porte `type` requis avec sa quantite (#345,
+     * required_with), avec un type valide pour les cas de controle.
+     */
+    private const ITEM_COLLECTIONS = [
+        'heures_sup' => ['quantite' => 'nb_heures', 'type' => 'semaine_diurne'],
+        'indemnites' => ['quantite' => 'montant', 'type' => 'transport'],
+    ];
+
+    private const BASE_PAYLOADS = [
+        'gross_to_net' => ['salaire_base' => 5000, 'type_frais_pro' => 'commun'],
+        'net_to_gross' => ['net_cible' => 5000, 'type_frais_pro' => 'commun'],
+    ];
+
     public function test_input_schemas_declare_exactly_the_fields_accepted_by_the_api(): void
     {
         $spec = $this->spec();
@@ -143,6 +157,88 @@ class OpenApiContractTest extends TestCase
         }
 
         $this->assertSame([], $errors, "Nullabilite d'openapi.json differente de PayrollValidation :\n".implode("\n", $errors));
+    }
+
+    /**
+     * Obligation conditionnelle de `type` (#345). Laravel exige `type` des que la
+     * quantite de la ligne est presente et non nulle (required_with, 0 compris).
+     * Contrat d'item attendu en OpenAPI 3.0.3, proprietes d'item inchangees :
+     *
+     *   anyOf: [{required: [type]}, {not: {required: [q], properties: {q: {type: number}}}}]
+     *
+     * La seconde branche nie « q present et numerique » : elle couvre q omis et
+     * q null (null n'est pas un number dans un schema sans nullable). La premiere
+     * exige type, dont la propriete reste string/enum non nullable, donc type null
+     * reste refuse. Les tests precedents ne lisent que items.properties ; celui-ci
+     * lit le fragment d'item complet. Comparaison insensible a l'ordre des cles.
+     */
+    public function test_item_schemas_require_type_when_the_quantity_is_a_number(): void
+    {
+        $spec = $this->spec();
+        $errors = [];
+
+        foreach (self::ENDPOINTS as $endpoint) {
+            foreach (self::ITEM_COLLECTIONS as $collection => ['quantite' => $quantite]) {
+                $label = "{$endpoint['schema']}.{$collection}[]";
+                $item = $spec['components']['schemas'][$endpoint['schema']]['properties'][$collection]['items'] ?? [];
+                $attendu = [
+                    ['required' => ['type']],
+                    ['not' => ['required' => [$quantite], 'properties' => [$quantite => ['type' => 'number']]]],
+                ];
+
+                if (($item['anyOf'] ?? null) != $attendu) {
+                    $errors[] = "{$label} : anyOf ".json_encode($item['anyOf'] ?? null).' au lieu de '.json_encode($attendu).'.';
+                }
+
+                // Premisses de la semantique ci-dessus, hors perimetre de la correction.
+                $autres = array_values(array_diff(array_keys($item), ['type', 'properties', 'anyOf']));
+                $type = $item['properties']['type'] ?? [];
+                $quantiteSchema = $item['properties'][$quantite] ?? [];
+                if ($autres !== []) {
+                    $errors[] = "{$label} : mots-cles inattendus ".json_encode($autres).' (type ne doit pas etre requis partout).';
+                }
+                if (($type['type'] ?? null) !== 'string' || ($type['nullable'] ?? false) === true) {
+                    $errors[] = "{$label}.type : doit rester string non nullable.";
+                }
+                if (($quantiteSchema['type'] ?? null) !== 'number' || ($quantiteSchema['nullable'] ?? false) !== true) {
+                    $errors[] = "{$label}.{$quantite} : doit rester number nullable.";
+                }
+            }
+        }
+
+        $this->assertSame([], $errors, "Obligation conditionnelle de type absente ou differente dans openapi.json :\n".implode("\n", $errors));
+    }
+
+    /**
+     * Matrice HTTP independante du schema (#345), item unique a l'index 0, envoye
+     * comme objet JSON (l'item vide part en {} et non en []) : quantite 1 ou 0
+     * sans type donne 422 sur {collection}.0.type seul ; quantite null, objet vide
+     * et type valide donnent 200 ; type null avec quantite reste un 422.
+     */
+    public function test_item_type_requirement_matrix_over_http(): void
+    {
+        foreach (self::ENDPOINTS as $mode => $endpoint) {
+            foreach (self::ITEM_COLLECTIONS as $collection => ['quantite' => $quantite, 'type' => $type]) {
+                $chemin = "{$collection}.0.type";
+                $cas = [
+                    "{$quantite} 1 sans type" => [[$quantite => 1], $chemin],
+                    "{$quantite} 0 sans type" => [[$quantite => 0], $chemin],
+                    "{$quantite} null sans type" => [[$quantite => null], null],
+                    'objet vide' => [[], null],
+                    "type {$type}, {$quantite} 1" => [['type' => $type, $quantite => 1], null],
+                    "type null, {$quantite} 1" => [['type' => null, $quantite => 1], $chemin],
+                ];
+
+                foreach ($cas as $libelle => [$item, $erreur]) {
+                    $label = "{$mode} {$collection}[0] {$libelle}";
+                    $response = $this->postJson('/api/v1'.$endpoint['path'], self::BASE_PAYLOADS[$mode] + [$collection => [(object) $item]]);
+                    $errors = array_keys($response->json('errors') ?? []);
+
+                    $this->assertSame($erreur === null ? 200 : 422, $response->status(), "{$label} : statut, erreurs ".json_encode($errors).'.');
+                    $this->assertSame($erreur === null ? [] : [$erreur], $errors, "{$label} : chemin d'erreur.");
+                }
+            }
+        }
     }
 
     public function test_required_input_fields_stay_non_nullable_in_validation_and_schema(): void
