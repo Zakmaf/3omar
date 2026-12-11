@@ -390,6 +390,13 @@
           "total_sociales": { "type": "number" },
           "total_patronal": { "type": "number" },
           "cout_total_employeur": { "type": "number" },
+          "champs_employeur_inconnus": {
+            "type": "array",
+            "items": { "type": "string", "enum": ["cimr_taux_employeur", "rc_part_employeur", "mutuelle_patronale", "assurance_at_taux", "assurance_rc_pro"] },
+            "uniqueItems": true,
+            "example": ["mutuelle_patronale", "assurance_rc_pro"],
+            "description": "Noms des champs patronaux d'entree envoyes a null explicite (inconnus), sans doublon et sans ordre garanti. Tableau vide si aucun n'est inconnu ; l'omission d'un champ ne l'y ajoute pas. Leurs montants ne sont pas comptes : cout_total_employeur et total_patronal sont alors un minimum. Non vide si et seulement si cout_employeur_partiel vaut true."
+          },
           "prime_anciennete": { "type": "number" },
           "repartition": { "type": "object", "description": "Donnees pour graphique (Chart.js)" },
           "avertissements": { "type": "array", "items": { "type": "string" } },

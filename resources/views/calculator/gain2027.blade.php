@@ -260,11 +260,12 @@
         <x-trajectoire-ir :trajectoire="app(\App\Services\ExercicesFiscaux::class)->trajectoire()" id="gain2027-trajectoire" titre="h2" />
     </section>
 
-    {{-- Avertissements du moteur, jamais masqués --}}
+    {{-- Avertissements du moteur, jamais masqués. Liste agrégée de toutes
+         catégories (#208) : titre neutre, jamais « réglementaire ». --}}
     @if ($avertissements !== [])
     <section class="section-card p-3 p-md-4 mb-4" style="background:var(--s-warn-bg)" aria-labelledby="gain2027-warnings-title">
         <h2 id="gain2027-warnings-title" class="h6 fw-bold mb-2">
-            <i class="bi bi-exclamation-triangle-fill me-2" style="color:var(--s-warn)" aria-hidden="true"></i>{{ __('ui.result.warnings_title') }}
+            <i class="bi bi-exclamation-triangle-fill me-2" style="color:var(--s-warn)" aria-hidden="true"></i>{{ __('ui.result.simulation_notes_title') }}
         </h2>
         <ul class="small mb-0" style="color:var(--ink-2)">
             @foreach ($avertissements as $avertissement)

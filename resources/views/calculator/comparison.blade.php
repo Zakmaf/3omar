@@ -278,12 +278,13 @@
         </p>
     </section>
 
-    {{-- Warnings raised by either scenario --}}
+    {{-- Warnings raised by either scenario. Aggregated list of every category
+         (#208): neutral title, never presented as regulatory. --}}
     @php $allWarnings = array_unique([...$a['avertissements'], ...$b['avertissements']]); @endphp
     @if ($allWarnings !== [])
     <section class="section-card p-3 p-md-4 mb-4" style="background:var(--s-warn-bg)" aria-labelledby="cmp-warnings-title">
         <h2 id="cmp-warnings-title" class="h6 fw-bold mb-2">
-            <i class="bi bi-exclamation-triangle-fill me-2" style="color:var(--s-warn)" aria-hidden="true"></i>{{ __('ui.result.warnings_title') }}
+            <i class="bi bi-exclamation-triangle-fill me-2" style="color:var(--s-warn)" aria-hidden="true"></i>{{ __('ui.result.simulation_notes_title') }}
         </h2>
         <ul class="small mb-0" style="color:var(--ink-2)">
             @foreach ($allWarnings as $warning)
