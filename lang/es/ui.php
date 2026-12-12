@@ -4,6 +4,24 @@ return [
     'meta_description' => '3omar ayuda a entender los principales cálculos de una nómina marroquí y los parámetros utilizados.',
     'meta_title' => '3omar · La nómina marroquí, de código abierto',
     'meta_social' => 'Cálculos explicados, hipótesis explícitas, simulaciones no guardadas en una base de datos.',
+    'page_meta' => [
+        'calculator' => [
+            'title' => 'Calculadora de salario bruto y neto en Marruecos',
+            'description' => 'Introduce tu salario bruto mensual o el neto que deseas cobrar. Estima las cotizaciones, el impuesto sobre la renta y el coste para la empresa en Marruecos.',
+        ],
+        'documentation' => [
+            'title' => 'Nómina en Marruecos · Tipos, topes y tramos',
+            'description' => 'Consulta los tipos de cotización a la CNSS y al AMO, los topes y los tramos del impuesto sobre la renta que aplica 3omar al sector privado marroquí.',
+        ],
+        'trust' => [
+            'title' => 'Simulador de nómina · Fiabilidad y privacidad',
+            'description' => 'Revisa las fuentes y los límites del simulador. Descubre cómo trata 3omar tus datos y qué información incluye el enlace al compartir una simulación.',
+        ],
+        'api' => [
+            'title' => 'API de nómina en Marruecos · Documentación REST',
+            'description' => 'Integra el cálculo del salario bruto y neto en tu aplicación. Consulta los parámetros, los ejemplos de solicitudes y la especificación OpenAPI de 3omar.',
+        ],
+    ],
     'skip' => 'Ir al contenido principal',
     'nav' => ['home' => 'Inicio', 'calculator' => 'Calculadora', 'documentation' => 'Documentación', 'api' => 'API', 'language' => 'Idioma', 'main' => 'Navegación principal'],
     'toggle_nav_aria' => 'Mostrar la navegación',

@@ -4,6 +4,24 @@ return [
     'meta_description' => "3omar aide à comprendre les principaux calculs d'un bulletin de paie marocain, avec les paramètres et références utilisés.",
     'meta_title' => '3omar · Le bulletin de paie Marocain open source',
     'meta_social' => 'Calculs expliqués, hypothèses explicites, simulations non enregistrées dans une base de données.',
+    'page_meta' => [
+        'calculator' => [
+            'title' => 'Calculateur de salaire brut et net au Maroc',
+            'description' => 'Indiquez votre brut mensuel ou le net souhaité. Estimez les cotisations, l’impôt sur le revenu et le coût employeur sur un bulletin de paie marocain.',
+        ],
+        'documentation' => [
+            'title' => 'Paie au Maroc · Taux, plafonds et barèmes',
+            'description' => 'Retrouvez les taux de CNSS et d’AMO, les plafonds et les tranches de l’impôt sur le revenu utilisés par 3omar pour le secteur privé marocain.',
+        ],
+        'trust' => [
+            'title' => 'Simulateur de paie · Fiabilité et confidentialité',
+            'description' => 'Consultez les sources et les limites du simulateur. Découvrez comment 3omar traite vos données et quelles informations contient un lien de partage.',
+        ],
+        'api' => [
+            'title' => 'API de paie au Maroc · Documentation REST',
+            'description' => 'Intégrez le calcul du brut et du net à votre application. Consultez les paramètres, les exemples de requêtes et le contrat OpenAPI de 3omar.',
+        ],
+    ],
     'skip' => 'Aller au contenu principal',
     'nav' => ['home' => 'Accueil', 'calculator' => 'Calculateur', 'documentation' => 'Documentation', 'api' => 'API', 'language' => 'Langue', 'main' => 'Navigation principale'],
     'toggle_nav_aria' => 'Afficher la navigation',

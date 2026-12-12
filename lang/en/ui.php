@@ -4,6 +4,24 @@ return [
     'meta_description' => '3omar helps explain the main calculations in a Moroccan payslip, including the parameters and references used.',
     'meta_title' => '3omar · The Moroccan payslip, open source',
     'meta_social' => 'Explained calculations, explicit assumptions, simulations not saved in a database.',
+    'page_meta' => [
+        'calculator' => [
+            'title' => 'Gross and net salary calculator for Morocco',
+            'description' => 'Enter your monthly gross salary or target take-home pay. Estimate social contributions, income tax and the cost to your employer on a Moroccan payslip.',
+        ],
+        'documentation' => [
+            'title' => 'Payroll in Morocco · Rates, caps and tax brackets',
+            'description' => 'Check the CNSS and AMO contribution rates, caps and income tax brackets that 3omar uses for private sector payroll in Morocco.',
+        ],
+        'trust' => [
+            'title' => 'Payroll simulator · Assumptions and privacy',
+            'description' => 'Review the sources and limits of the payroll simulator. Find out how 3omar handles your data and what a shared simulation link contains.',
+        ],
+        'api' => [
+            'title' => 'Moroccan payroll API · REST documentation',
+            'description' => 'Add gross and net salary calculations to your application. Explore request examples, parameters and the OpenAPI specification for 3omar.',
+        ],
+    ],
     'skip' => 'Skip to main content',
     'nav' => ['home' => 'Home', 'calculator' => 'Calculator', 'documentation' => 'Documentation', 'api' => 'API', 'language' => 'Language', 'main' => 'Main navigation'],
     'toggle_nav_aria' => 'Toggle navigation',

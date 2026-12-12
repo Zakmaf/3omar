@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
-@section('title', '3omar · '.__('ui.api.title'))
+@section('title', __('ui.page_meta.api.title').' | 3omar')
+@section('meta_description', __('ui.page_meta.api.description'))
 
 @section('content')
 <div class="container">
