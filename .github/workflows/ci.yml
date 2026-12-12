@@ -81,7 +81,7 @@ jobs:
         run: $PHP_APP vendor/bin/pint --test
 
   audit:
-    name: Composer audit
+    name: Audit Composer et npm
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -89,9 +89,25 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
 
       - name: Auditer composer.lock
         run: $COMPOSER audit --locked --no-interaction
+
+      - name: Auditer le verrou npm du harnais navigateur
+        if: ${{ !cancelled() }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            modifications=$(git diff --no-renames --name-only HEAD^1 HEAD -- \
+              package.json package-lock.json npm-shrinkwrap.json .npmrc \
+              .github/workflows/ci.yml '.github/scripts/audit-npm*.js')
+            if [[ -z "$modifications" ]]; then
+              echo "Aucun changement du verrou, du manifeste ou de son contrôle."
+              exit 0
+            fi
+          fi
+          node --test .github/scripts/audit-npm.test.js
+          node .github/scripts/audit-npm.js
 
   release-image:
     needs: style
