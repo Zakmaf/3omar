@@ -19,7 +19,8 @@ module.exports = defineConfig({
     outputDir: `${__dirname}/.output`,
     snapshotPathTemplate: '{testDir}/__structure__/{testFileName}/{arg}{ext}',
 
-    // Determinisme : une seule worker, aucun parallelisme, aucun retry.
+    // Un worker en local. La CI répartit les fichiers entre deux workers.
+    // Les tests de chaque fichier restent séquentiels.
     // Un contrat de mise en page qui ne passe qu'apres retry n'est pas un contrat.
     workers: 1,
     fullyParallel: false,
