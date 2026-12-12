@@ -90,6 +90,28 @@ seulement à nommer les charges et à choisir les liens.
   dans le bloc informatif « Hypothèses de votre simulation ». La comparaison A/B et la page de
   gain 2027 gardent leur liste agrégée sous le titre neutre « Remarques sur la simulation ».
 
+## Commencer par le salaire (#377)
+
+Sur un formulaire neuf, le visiteur choisit le brut ou le net et voit le
+montant mensuel sans défiler à 390 × 844 dans les quatre langues. Deux
+volets donnent accès aux six profils modifiables et aux explications.
+Le formulaire annonce le profil chargé. Une erreur ou une reprise conserve
+son message avant le choix du mode.
+
+Le premier bouton de calcul suit le montant, le lien sur le barème et la
+catégorie. La confidentialité et les limites restent accessibles à côté.
+Le second bouton et la remise à zéro restent en fin de formulaire, sans
+recouvrir la saisie sur mobile. Le nom accessible de chaque raccourci
+mobile comporte le numéro affiché et le libellé de la rubrique.
+
+Le [contrat navigateur](../tests/browser/contracts/calculator-start.spec.js)
+vérifie les deux sens de saisie, le clavier, les profils et les contrastes
+du formulaire mobile. Captures de la première vue avec des données fictives
+en [français avant](ux/377-saisie/avant-fr390.png) et
+[après](ux/377-saisie/fr390.png), en [arabe](ux/377-saisie/ar390.png),
+en [espagnol sombre](ux/377-saisie/es320.png) et
+[sur ordinateur](ux/377-saisie/fr1440.png).
+
 ## Retours de navigation sans référent (#295)
 
 Les pages du calculateur et le changement de langue utilisent `Referrer-Policy: no-referrer`.
