@@ -207,7 +207,8 @@ class PayrollCalculatorService
             );
         }
 
-        for ($iterations = 1; $iterations <= self::NET_RESOLUTION_MAX_ITERATIONS; $iterations++) {
+        while ($iterations < self::NET_RESOLUTION_MAX_ITERATIONS) {
+            $iterations++;
             $candidat = ($borneBasse + $borneHaute) / 2;
             $resultat = $this->calculer(array_merge($solverInput, ['salaire_base' => $candidat]));
             $ecart = abs($resultat['salaire_net'] - $netCible);
