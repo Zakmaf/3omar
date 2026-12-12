@@ -77,29 +77,29 @@ seulement à nommer les charges et à choisir les liens.
 
 ## Retours de navigation sans référent (#295)
 
-Les pages du calculateur et le changement de langue sont servis sous
-`Referrer-Policy: no-referrer` (#283) : le navigateur n'indique pas d'où il vient. Les
-retours ne dépendent donc ni du référent ni de la dernière page de la session, que tous
-les onglets partagent. Chaque page transmet elle-même sa cible :
+Les pages du calculateur et le changement de langue utilisent `Referrer-Policy: no-referrer`.
+Chaque onglet transmet sa propre cible dans `retour`. Ouvrir une autre page dans un
+second onglet ne modifie donc pas la destination du premier.
 
 - **Erreur de validation** : le formulaire porte un champ caché `retour` (son adresse :
   `/calculateur` et ses seuls paramètres `s`, `a`, `profil`). Le serveur revient à ce
   formulaire, avec les erreurs, la saisie et le scénario A d'une comparaison en cours.
-  Cible absente ou refusée : formulaire vide `/calculateur`.
+  Si la cible manque ou échoue à la validation, le serveur accepte un référent valide du
+  même hôte vers le calculateur. À défaut, il utilise le formulaire vide `/calculateur`.
 - **Changement de langue** : chaque lien du sélecteur porte `retour`, l'adresse de sa
   page. Une page obtenue par POST n'est pas rejouable : depuis un résultat, la langue
   recharge le calculateur avec la saisie (`/calculateur?s=...`, le lien partagé) ;
   depuis une comparaison postée, elle revient à son adresse partageable
-  (`/calculateur/comparer?a=...&b=...`). Cible refusée : accueil. Seul un ancien lien
-  sans `retour` revient encore à la page précédente de la session.
+  (`/calculateur/comparer?a=...&b=...`). Une cible explicite refusée conduit à l’accueil.
+  Pour un ancien lien sans `retour`, le serveur vérifie la page précédente (référent,
+  puis session en son absence) et exige la même origine, port et schéma compris.
 
-Une cible n'est jamais renvoyée telle quelle : elle doit être un chemin relatif interne
+[RetourNavigation](../app/Services/RetourNavigation.php) exige un chemin relatif interne
 (ni autre site, ni `//`, ni antislash, ni caractère de contrôle, y compris encodés),
-désigner une page GET rejouable (accueil, calculateur, comparaison, gain 2027, pages
-éditoriales), et l'adresse est reconstruite par le serveur avec les seuls paramètres de
-cette page. Une page éditoriale ne recopie donc jamais de simulation dans ses liens de
-langue. Vérifications : `tests/Feature/RetourMultiOngletsTest.php` et le contrat navigateur
-`retour-multi-onglets` (deux onglets réels, FR desktop et AR mobile RTL).
+qui désigne une page GET rejouable. Le serveur reconstruit son adresse avec les seuls
+paramètres utiles. Une page éditoriale écarte ainsi les données de simulation des liens de langue.
+Les tests couvrent les [anciens clients](../tests/Feature/RetourNavigationCompatibiliteTest.php)
+et [deux onglets réels](../tests/browser/contracts/retour-multi-onglets.spec.js).
 
 ## Harnais de vérification navigateur
 
@@ -110,8 +110,7 @@ route : [DEVELOPPEMENT.md](DEVELOPPEMENT.md), section « Tests navigateur ».
 
 ### Ce qui est mesuré
 
-Les contrats vivent dans `tests/browser/contracts/` et portent sur la géométrie calculée
-par le navigateur, jamais sur la simple présence d'un titre ou d'un sélecteur :
+Les [contrats navigateur](../tests/browser/contracts/) vérifient aussi le formulaire, les retours de navigation, la comparaison fiscale et la page Fiabilité. Chaque parcours définit ses propres cas. Le tableau ci-dessous décrit les contrôles de mise en page de la page résultat.
 
 | Contrat | Propriété vérifiée |
 |---|---|
@@ -127,7 +126,7 @@ le bruit des polices et du canvas.
 
 ### Matrice de largeurs et de locales
 
-Définie une seule fois dans `tests/browser/helpers/matrix.js` :
+Les tests de la page résultat utilisent la [matrice de référence](../tests/browser/helpers/matrix.js).
 
 | Cellule | Largeur | Locale |
 |---|---|---|
@@ -145,9 +144,8 @@ faute de pilotage du zoom natif par Playwright.
 
 ### Données et captures
 
-Toutes les vérifications et toutes les captures partent d'une fixture **entièrement
-synthétique** définie dans `tests/browser/helpers/simulation.js` (salaire de base
-10 000 MAD, montants ronds). Aucune donnée réelle ni traçable n'entre dans le dépôt.
+Utiliser uniquement des données synthétiques. Les captures de référence de la page résultat
+reprennent la [simulation de test](../tests/browser/helpers/simulation.js).
 
 Les captures durables et leur inventaire sont dans
 [ux/122-result-layout/](ux/122-result-layout/INVENTAIRE.md).
@@ -156,6 +154,5 @@ Les captures durables et leur inventaire sont dans
 
 - Tester le parcours avec de vrais salariés, gestionnaires de paie et utilisateurs mobiles.
 - Mesurer le taux d'abandon du formulaire sans collecter de données salariales.
-- Étendre le harnais navigateur aux autres pages : il ne couvre aujourd'hui que la page résultat.
 - Traiter le contraste du jeton `--ink-3` au niveau de la charte : il plafonne à 3,7:1 sur fond blanc et reste non conforme AA sur les pages autres que le résultat.
 - Mesurer l'impact du toggle brut/net sur la complétion du formulaire.
