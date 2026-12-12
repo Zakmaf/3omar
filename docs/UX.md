@@ -101,6 +101,25 @@ paramètres utiles. Une page éditoriale écarte ainsi les données de simulatio
 Les tests couvrent les [anciens clients](../tests/Feature/RetourNavigationCompatibiliteTest.php)
 et [deux onglets réels](../tests/browser/contracts/retour-multi-onglets.spec.js).
 
+## Lire les règles sur mobile (#58)
+
+Dans la documentation, la CNSS et l’AMO présentent la part du salarié et
+celle de l’employeur côte à côte. Chaque note accompagne la ligne concernée.
+Les montants et les références de ces deux tableaux gardent leur sens de
+lecture en arabe. La base de calcul suit la définition de
+[l’assiette sociale](CALCUL.md#avantages-cnss-exonérés-v12).
+
+Le [test de largeur](../tests/browser/contracts/documentation-tables.spec.js)
+vérifie chaque tableau dans sa carte, y compris quand la page tient dans
+l’écran, à 320, 360 et 390 px dans les quatre langues. Le contrôle porte
+aussi sur les en-têtes de ligne et de colonne de la CNSS et de l’AMO.
+
+Comparer la même rubrique en anglais [avant](ux/58-regles/avant-en390.png)
+et [après](ux/58-regles/en390.png). Autres vues en
+[français](ux/58-regles/fr390.png), en [arabe](ux/58-regles/ar390.png),
+en [espagnol à 320 px](ux/58-regles/es320.png) et
+[sur ordinateur](ux/58-regles/fr1440.png).
+
 ## Harnais de vérification navigateur
 
 Les exigences de mise en page et d'accessibilité sont vérifiées par mesure dans un
