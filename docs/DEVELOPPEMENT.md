@@ -95,6 +95,11 @@ docker run --rm -v "$PWD":/work -v 3omar_browser_node_modules:/work/node_modules
 ./tests/browser/run.sh tests/browser/contracts/result-structure.spec.js --update-snapshots
 ```
 
+Pour reproduire la répartition de la CI à l’étape 6, lancer
+`CI=true ./tests/browser/run.sh tests/browser/contracts --workers=2`.
+Les deux workers se partagent les fichiers. Dans chaque fichier, les tests
+restent séquentiels. Playwright ne relance aucun test en échec.
+
 Le tag `3omar-app:latest` est celui que l'étape 4 lance : il est construit explicitement à
 l'étape 2 et ne dépend ni du nom du dossier de clonage ni du nom d'image généré par
 Compose (qui peut varier selon le projet, par exemple `autre-checkout-app`). Pour vérifier
@@ -119,13 +124,8 @@ copie du code ne prouve rien. Les versions de Playwright et d'axe sont figées p
 `package-lock.json` et l'image Playwright est épinglée : aucune version n'est téléchargée
 implicitement.
 
-Pour reproduire la répartition de la CI à l’étape 6, lancer
-`CI=true ./tests/browser/run.sh tests/browser/contracts --workers=2`.
-Les deux workers se partagent les fichiers. Dans chaque fichier, les tests
-restent séquentiels. Playwright ne relance aucun test en échec.
-
 Le job CI `Tests navigateur` (`.github/workflows/ci.yml`) rejoue ces étapes sur chaque PR
-vers `main`, à chaque push sur `main` et chaque jour, avec l'image de développement construite et taguée
+vers `main` et chaque push sur `main`, avec l'image de développement construite et taguée
 `3omar-app:latest` dans le job (`docker/php/Dockerfile`).
 En cas d'échec, le rapport HTML et les traces sont publiés en artefact `rapport-navigateur`.
 Le contrat `exercice-parcours.spec.js` écrit ses captures de preuve dans
