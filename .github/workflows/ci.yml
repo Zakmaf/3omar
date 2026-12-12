@@ -60,6 +60,8 @@ jobs:
         run: $PHP_APP vendor/bin/phpunit
 
   pint:
+    needs: style
+    if: needs.style.outputs.scope != 'docs'
     name: Laravel Pint
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -79,7 +81,7 @@ jobs:
         run: $PHP_APP vendor/bin/pint --test
 
   audit:
-    name: Composer audit
+    name: Audit Composer et npm
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -87,11 +89,29 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
 
       - name: Auditer composer.lock
         run: $COMPOSER audit --locked --no-interaction
 
+      - name: Auditer le verrou npm du harnais navigateur
+        if: ${{ !cancelled() }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            modifications=$(git diff --no-renames --name-only HEAD^1 HEAD -- \
+              package.json package-lock.json npm-shrinkwrap.json .npmrc \
+              .github/workflows/ci.yml '.github/scripts/audit-npm*.js')
+            if [[ -z "$modifications" ]]; then
+              echo "Aucun changement du verrou, du manifeste ou de son contrôle."
+              exit 0
+            fi
+          fi
+          node --test .github/scripts/audit-npm.test.js
+          node .github/scripts/audit-npm.js
+
   release-image:
+    needs: style
+    if: needs.style.outputs.scope != 'docs'
     name: Build image release
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -268,6 +288,8 @@ jobs:
   # release est simulé par un tag git local sur un commit vide du runner,
   # jamais poussé (persist-credentials: false).
   release-tags:
+    needs: style
+    if: needs.style.outputs.scope == 'full'
     name: Tags image release (${{ matrix.cas }})
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -414,6 +436,8 @@ jobs:
   # - chaîne réelle docker/build-push-action (provenance par défaut) vers le
   #   registre local, puis capturer / verifier avec steps.build.outputs.digest.
   release-tags-verification:
+    needs: style
+    if: needs.style.outputs.scope == 'full'
     name: Vérification post-publication des tags
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -539,6 +563,8 @@ jobs:
   # de docs/DEVELOPPEMENT.md, section "Tests navigateur". Garder l'image Playwright
   # alignée sur tests/browser/run.sh et sur la version de package-lock.json.
   browser:
+    needs: style
+    if: needs.style.outputs.scope != 'docs'
     name: Tests navigateur
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -547,6 +573,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Vérifier les versions de Playwright avant Docker
+        run: node tests/browser/check-versions.js
 
       # Hors ligne, avant toute étape Docker : le lanceur refuse une URL qui
       # n'arrive pas sur le conteneur inspecté (#329).
@@ -593,7 +622,7 @@ jobs:
       - name: Lancer les contrats navigateur
         env:
           CI: 'true'
-        run: ./tests/browser/run.sh tests/browser/contracts
+        run: ./tests/browser/run.sh tests/browser/contracts --workers=2
 
       - name: Journal du serveur PHP en cas d'échec
         if: failure()
@@ -623,6 +652,16 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
           # .output est un dossier caché, exclu par défaut.
+          include-hidden-files: true
+
+      - name: Publier les preuves visuelles de la navigation
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.1
+        with:
+          name: preuves-navigation
+          path: tests/browser/.output/preuves-navigation
+          retention-days: 7
+          if-no-files-found: ignore
           include-hidden-files: true
 
       # Captures de preuve de l'assistant du formulaire (#286), produites par
@@ -660,6 +699,8 @@ jobs:
   # existantes non touchées ne sont pas contrôlées (#226).
   style:
     name: Style rédactionnel
+    outputs:
+      scope: ${{ steps.plan.outputs.scope }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -668,6 +709,19 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+
+      - name: Tester les parcours de CI et les résultats acceptés par gate
+        run: node --test .github/scripts/ci-scope.test.js
+
+      - name: Déterminer les contrôles à exécuter
+        id: plan
+        run: node .github/scripts/ci-scope.js | tee -a "$GITHUB_OUTPUT"
+        shell: bash
+
+      # Le guide donne aussi la version de l'image Playwright (#372).
+      - name: Vérifier les versions documentées quand le navigateur est omis
+        if: steps.plan.outputs.scope == 'docs' && hashFiles('tests/browser/check-versions.js') != ''
+        run: node tests/browser/check-versions.js
 
       - name: Vérifier les lignes ajoutées ou modifiées
         env:
@@ -687,9 +741,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: Tous les jobs sont verts
+      - name: Récupérer le code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Exiger tous les résultats du parcours prévu
         env:
-          RESULTATS: ${{ join(needs.*.result, ' ') }}
-        run: |
-          echo "Résultats : $RESULTATS"
-          for r in $RESULTATS; do test "$r" = "success"; done
+          RESULTATS: ${{ toJSON(needs) }}
+        run: node .github/scripts/ci-scope.js gate

@@ -5,7 +5,7 @@ return [
     'meta_title' => '3omar · The Moroccan payslip, open source',
     'meta_social' => 'Explained calculations, explicit assumptions, simulations not saved in a database.',
     'skip' => 'Skip to main content',
-    'nav' => ['home' => 'Home', 'calculator' => 'Calculator', 'documentation' => 'Documentation', 'api' => 'API', 'language' => 'Language'],
+    'nav' => ['home' => 'Home', 'calculator' => 'Calculator', 'documentation' => 'Documentation', 'api' => 'API', 'language' => 'Language', 'main' => 'Main navigation'],
     'toggle_nav_aria' => 'Toggle navigation',
     'theme_toggle_aria' => 'Toggle dark mode',
     'footer' => [

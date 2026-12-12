@@ -36,9 +36,23 @@ Avant la revue, rechercher dans les autres guides les mentions de l’ancien com
 
 Le [workflow CI](.github/workflows/ci.yml) s’exécute sur les PR vers `main`, les mises à jour de `main` et chaque jour sur la branche principale. Le contrôle quotidien a son propre groupe de concurrence. En cas d’échec, vérifier la cause sur le commit concerné avant de reprendre les fusions.
 
+Le job d’audit vérifie aussi les dépendances de développement du harnais navigateur sur chaque push de `main`, chaque jour et sur les PR modifiant le manifeste npm, le verrou, la configuration npm ou ce contrôle. Pour le reproduire avec Node.js et npm, lancer `node .github/scripts/audit-npm.js` à la racine, sans installation. Le code 0 indique une consultation réussie sans avis bloquant. Les avis de gravité inférieure restent visibles. Le code 1 signale un avis `high` ou `critical`. Le code 2 indique une consultation impossible ou un rapport inexploitable. Les deux derniers cas bloquent `gate`. Tester ces réponses hors ligne avec `node --test .github/scripts/audit-npm.test.js`.
+
 `gate` est le seul contrôle requis par `protect-main`. Garder ce nom et intégrer tout nouveau contrôle obligatoire dans ses dépendances. Préserver les actions épinglées par SHA et les permissions minimales. Tester la version PHP livrée. Les images de développement et de production ont des rôles distincts. Vérifier ensemble les changements de version qui les concernent toutes deux.
 
 Pour vérifier le style avant envoi, exécuter `bash .github/scripts/style-redactionnel.sh origin/main` après le commit. Pour retrouver les exécutions de la branche principale, utiliser `gh run list --workflow ci.yml --branch main`.
+
+### Contrôles exécutés sur une PR
+
+Le job de style compare le résultat de fusion à sa base. Il compte les deux chemins d’un renommage. PHPUnit vérifie les exemples de `docs/API.md` même sur une PR documentaire.
+
+| Fichiers modifiés | Contrôles attendus avant `gate` |
+|---|---|
+| Uniquement les guides racine, le Markdown de `docs/`, les PNG de `docs/ux/` ou la charte HTML | Style, PHPUnit et audit |
+| Code, tests ou autres fichiers, même avec de la documentation | Les précédents, Pint, image de production et navigateur |
+| Au moins un chemin sous `.github/` ou `docker/`, ou bien `.dockerignore`, `config/app.php`, `docs/RELEASES.md` | Tous, y compris les quatre contrôles de tags |
+
+Un diff vide, un push sur `main` et la CI quotidienne déclenchent tous les contrôles. Une erreur de lecture du diff fait échouer la CI. [Le script de sélection](.github/scripts/ci-scope.js) précise les chemins et vérifie les résultats. Tout échec, annulation ou saut imprévu bloque `gate`. Après une modification de ce script, lancer `node --test .github/scripts/ci-scope.test.js`.
 
 ## Releases
 
