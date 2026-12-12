@@ -296,7 +296,8 @@ class Lf2027RevueProvenanceTest extends TestCase
             $this->assertSame('2027', $tr->getAttribute('data-matrice-exercice'), "{$locale} : exercice de la ligne {$ligne}");
             $this->assertSame('adopte', $tr->getAttribute('data-matrice-statut'), "{$locale} : statut de la ligne {$ligne}");
 
-            $regle = $xpath->query('./td[1]', $tr)->item(0);
+            $regle = $xpath->query('./th[@scope="row"]', $tr)->item(0);
+            $this->assertNotNull($regle, "{$locale} : en-tête de la ligne {$ligne}");
             $this->assertStringContainsString('2027', $this->texte($regle), "{$locale} : année visible sur la ligne {$ligne}");
             $this->assertStringContainsString($statut, $this->texte($regle), "{$locale} : statut non rapproché du BO sur la ligne {$ligne}");
         }
