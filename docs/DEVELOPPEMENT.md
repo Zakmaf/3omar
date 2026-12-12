@@ -124,9 +124,10 @@ copie du code ne prouve rien. Les versions de Playwright et d'axe sont figées p
 `package-lock.json` et l'image Playwright est épinglée : aucune version n'est téléchargée
 implicitement.
 
-Le job CI `Tests navigateur` (`.github/workflows/ci.yml`) rejoue ces étapes sur chaque PR
-vers `main` et chaque push sur `main`, avec l'image de développement construite et taguée
-`3omar-app:latest` dans le job (`docker/php/Dockerfile`).
+Le job CI `Tests navigateur` rejoue ces étapes sur les PR qui dépassent le
+[périmètre documentaire](../CONTRIBUTING.md#contrôles-exécutés-sur-une-pr),
+à chaque push sur `main` et chaque jour. Il construit l’image de développement
+`3omar-app:latest` avec `docker/php/Dockerfile`.
 En cas d'échec, le rapport HTML et les traces sont publiés en artefact `rapport-navigateur`.
 Le contrat `exercice-parcours.spec.js` écrit ses captures de preuve dans
 `tests/browser/.output/preuves-exercice/`, publiées à chaque exécution en artefact
