@@ -110,7 +110,7 @@
                     <p class="mb-0" style="color:var(--ink-2)">{{ __('ui.trust.matrix_intro') }}</p>
                 </div>
                 <div class="table-responsive" tabindex="0" role="region" aria-labelledby="trust-matrix-title" data-table-scroll>
-                    <table class="table table-sm mb-0" style="min-width:600px">
+                    <table class="table table-sm mb-0" style="min-width:600px" aria-labelledby="trust-matrix-title">
                         <thead class="table-light">
                             <tr>
                                 <th class="px-4 py-2" style="width:30%">{{ __('ui.trust.matrix_col_rule') }}</th>
@@ -124,14 +124,14 @@
                         <tbody>
                             @foreach ($matrix as $row)
                             <tr @if (isset($row['exercice'])) data-matrice-ligne="{{ $row['ligne'] }}" data-matrice-exercice="{{ $row['exercice'] }}" data-matrice-statut="{{ $row['statut'] }}" @endif>
-                                <td class="px-4 py-2 fw-semibold">
+                                <th scope="row" class="px-4 py-2 fw-semibold">
                                     {{ $row['rule'] }}
                                     @if (isset($row['exercice']))
                                     <span class="d-block small fw-normal" style="color:var(--ink-2)">
                                         <i class="bi bi-exclamation-triangle-fill me-1" style="color:var(--s-warn)" aria-hidden="true"></i>{{ $row['statut_libelle'] }}
                                     </span>
                                     @endif
-                                </td>
+                                </th>
                                 <td class="px-3 py-2 small" style="font-family:var(--f-mono)">{{ $row['taux'] }}<br><span class="text-muted">{{ $row['plafond'] }}</span></td>
                                 <td class="px-3 py-2 small">
                                     <span class="badge-legal">{{ $row['source'] }}</span>
