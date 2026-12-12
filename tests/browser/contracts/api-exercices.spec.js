@@ -25,7 +25,17 @@ for (const locale of ['fr', 'en', 'ar', 'es']) {
                 expect(profil).toHaveProperty(champ);
             }
         }
-        expect(await description.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+        // En arabe, le texte reste RTL mais la barre oblique précède toujours le chemin.
+        await expect(description).toHaveCSS('direction', locale === 'ar' ? 'rtl' : 'ltr');
+        const chemins = page.locator('.card-header code');
+        await expect(chemins).toHaveCount(4);
+        const code = page.locator('.card-header code, pre, textarea');
+        expect(await code.evaluateAll(elements => elements.every(el => getComputedStyle(el).direction === 'ltr'))).toBe(true);
+        const commande = carte.locator('#curl-parametres');
+        await expect(commande).toHaveText(/^curl .*\/api\/v1\/parametres$/);
+        for (const bloc of [description, commande]) {
+            expect(await bloc.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+        }
         await carte.screenshot({ path: path.join(__dirname, '..', '.output', 'preuves-exercice', `api-parametres-${locale}.png`) });
     });
 }
