@@ -623,12 +623,23 @@ for (const cell of CELLS) {
             await capture(page, cell, '09-annee-refusee');
         });
 
-        test('Fiabilite : exercices declares, note 2027, limite retraite et confidentialite', async ({ page }) => {
+        test('Fiabilite : matrice, exercices declares, note 2027, limite retraite et confidentialite', async ({ page }) => {
             await setLocale(page, cell.locale);
             const attendu = await parametres(page);
 
             await page.goto('/fiabilite', { waitUntil: 'domcontentloaded' });
             await stabilize(page);
+
+            // Le tableau lui-même doit porter le nom de la matrice, même hors de sa région (#326).
+            const titre = normaliser(await page.locator('#trust-matrix-title').innerText());
+            expect(titre).not.toBe('');
+            const matrice = page.getByRole('table', { name: titre, exact: true });
+            await expect(matrice).toHaveAttribute('aria-labelledby', 'trust-matrix-title');
+            await expect(matrice.getByRole('columnheader')).toHaveCount(6);
+            const lignes = await matrice.locator('tbody > tr').count();
+            expect(lignes).toBeGreaterThan(0);
+            const regles = matrice.locator('tbody > tr > th[scope="row"]:first-child');
+            await expect(regles.and(matrice.getByRole('rowheader'))).toHaveCount(lignes);
 
             const liste = page.locator('#trust-fiscal-years');
             await expect(liste.locator('[data-fiscal-year]')).toHaveCount(attendu.declares.length);
