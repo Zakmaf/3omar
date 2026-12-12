@@ -18,11 +18,13 @@ Le propriétaire fusionne après une approbation et un `gate` vert sur la derni�
 
 ## Documentation
 
-Mettre à jour le document concerné dans la même PR, en décrivant le comportement livré. Lier les sources de référence au lieu de recopier les valeurs ou les commandes.
+Décrire le comportement livré dans le guide concerné, dans la même PR. Ailleurs, renvoyer à cette section. Préserver les notes des versions passées.
+
+Avant la revue, rechercher dans les autres guides les mentions de l’ancien comportement. Comparer les indications au code et au test qui couvre le cas. Par exemple, vérifier séparément un formulaire neuf, un lien historique et une requête API sans exercice. Pour une procédure modifiée, vérifier les liens et essayer les commandes dans un environnement jetable. Préciser dans la PR si le contrôle se limite à la syntaxe ou à des doublures.
 
 | Besoin | Référence |
 |---|---|
-| Présentation et démarrage | [README](README.md), sans numéro de version, compteur ou suivi d’issue |
+| Présentation et accès aux guides de démarrage | [README](README.md), sans numéro de version, compteur ou suivi d’issue |
 | Configuration locale, architecture et tests | [Développement](docs/DEVELOPPEMENT.md) |
 | Image, variables et exploitation | [Déploiement](docs/DEPLOIEMENT.md) |
 | Formules, hypothèses et exercices | [Calcul](docs/CALCUL.md) |

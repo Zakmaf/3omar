@@ -12,7 +12,7 @@ avant de les intégrer pour préserver ce choix.
 ## Avant de modifier
 
 1. Lire ce fichier et vérifier `git status --short --branch`. Préserver le travail en cours.
-2. Retrouver l’issue et la dernière décision. Réutiliser le suivi existant. Si une décision manque, préciser quelle réponse débloque le travail.
+2. Retrouver l’issue et la dernière décision. Les comparer aux PR fusionnées et aux tests de `main`. Préciser ce qui reste dans le suivi existant. Si une décision manque, indiquer quelle réponse débloque le travail.
 3. Partir de `origin/main` à jour sur `<type>/<issue>-<sujet>`. Vérifier les PR ouvertes. Un seul auteur actif par branche et par répertoire de travail. Coordonner les changements du moteur, de la configuration et des vues communes.
 4. Définir le résultat attendu. Pour un bug, reproduire l’échec avant de corriger. Rester dans le périmètre de l’issue.
 
@@ -36,7 +36,7 @@ avant de les intégrer pour préserver ce choix.
 - Après chaque étape cohérente, vérifier le diff et sauvegarder les changements utiles sur la branche distante autorisée. Garder la PR en brouillon jusqu’au succès de `gate` sur sa dernière révision. Si la sauvegarde échoue, préciser ce qui reste local.
 - En cas d’interruption, indiquer dans la PR le dernier commit disponible, le blocage et la prochaine action. À la reprise, comparer l’état local et distant avant toute synchronisation.
 - Toute modification non triviale exige une relecture indépendante, notamment pour le calcul, la sécurité ou l’image de production. L’auteur ne valide pas son propre travail.
-- Mettre à jour le [compte rendu](.github/PULL_REQUEST_TEMPLATE.md) et la documentation concernée. Arrêter les environnements de la session, sauf aperçu conservé pour la revue. Signaler les fichiers modifiés, les tests et les risques restants.
+- Actualiser et vérifier les [guides concernés](CONTRIBUTING.md#documentation), puis compléter le [compte rendu](.github/PULL_REQUEST_TEMPLATE.md). Arrêter les environnements de la session, sauf aperçu conservé pour la revue. Signaler les fichiers modifiés, les tests et les risques restants.
 
 Pour le code PHP, suivre les conventions Laravel et PSR-12 avec Pint. Garder les contrôleurs centrés sur la validation et l’orchestration.
 
