@@ -451,7 +451,7 @@ return [
         'base_url' => 'Base URL',
         'brut_vers_net_desc' => 'Calculates the full payslip from the gross base salary and optional parameters.',
         'net_vers_brut_desc' => 'Finds the gross base salary that produces the target net pay using bisection.',
-        'parametres_desc' => 'Returns the complete configuration of the simulator (rates, ceilings, brackets, allowances), including draft tax years not yet enacted, flagged by their status.',
+        'parametres_desc' => 'Returns rates, ceilings, tax brackets and allowances. For each tax year, “statut” gives the status of the source text and “portee” indicates whether the simulator supports a full payslip or only the tax schedule.',
         'health_desc' => 'Returns the service status, version and timestamp.',
         'required_fields' => 'Required fields',
         'optional_fields' => 'Optional fields',

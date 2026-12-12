@@ -533,7 +533,7 @@ return [
         'base_url' => 'URL de base',
         'brut_vers_net_desc' => 'Calcule le bulletin de paie complet a partir du salaire de base brut et des parametres optionnels.',
         'net_vers_brut_desc' => 'Recherche par dichotomie le salaire de base brut qui produit le net cible souhaite.',
-        'parametres_desc' => 'Retourne la configuration complete du simulateur (taux, plafonds, baremes, indemnites), y compris des exercices en projet non promulgues, signales par leur statut.',
+        'parametres_desc' => 'Renvoie les taux, plafonds, barèmes et indemnités. Pour chaque exercice, le champ « statut » précise où en est le texte de référence. Le champ « portee » indique si le simulateur calcule un bulletin complet ou affiche uniquement le barème.',
         'health_desc' => "Retourne le statut, la version et l'horodatage du service.",
         'required_fields' => 'Champs obligatoires',
         'optional_fields' => 'Champs optionnels',
