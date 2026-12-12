@@ -4,12 +4,12 @@
 @section('meta_description', __('ui.page_meta.documentation.description'))
 
 @section('content')
-<div class="container">
+<div class="container payroll-rules">
     @php
         $simCta = function (?string $anchor = null) {
             $url = route('calculator.index').($anchor ? '#'.$anchor : '');
 
-            return '<a href="'.$url.'" class="small d-inline-flex align-items-center gap-1 mt-3">'
+            return '<a href="'.$url.'" class="small d-inline-flex align-items-center gap-1 mt-2">'
                 .'<i class="bi bi-play-circle" aria-hidden="true"></i>'.__('ui.documentation.use_in_simulation').'</a>';
         };
     @endphp
@@ -26,10 +26,10 @@
                 {{ __('ui.documentation.warning') }}
             </div>
             <nav class="d-flex flex-wrap gap-2 mt-3" aria-label="{{ __('ui.documentation.quick_access') }}">
-                <a class="btn btn-sm" href="#cotisations" style="border:1px solid var(--hairline-strong)">{{ __('ui.documentation.nav_contributions') }}</a>
-                <a class="btn btn-sm" href="#impot" style="border:1px solid var(--hairline-strong)">{{ __('ui.documentation.nav_tax') }}</a>
-                <a class="btn btn-sm" href="#remuneration" style="border:1px solid var(--hairline-strong)">{{ __('ui.documentation.nav_remuneration') }}</a>
-                <a class="btn btn-sm" href="#indemnites" style="border:1px solid var(--hairline-strong)">{{ __('ui.documentation.nav_allowances') }}</a>
+                <a class="btn btn-sm d-inline-flex align-items-center" href="#cotisations" style="border:1px solid var(--hairline-strong)">{{ __('ui.documentation.nav_contributions') }}</a>
+                <a class="btn btn-sm d-inline-flex align-items-center" href="#impot" style="border:1px solid var(--hairline-strong)">{{ __('ui.documentation.nav_tax') }}</a>
+                <a class="btn btn-sm d-inline-flex align-items-center" href="#remuneration" style="border:1px solid var(--hairline-strong)">{{ __('ui.documentation.nav_remuneration') }}</a>
+                <a class="btn btn-sm d-inline-flex align-items-center" href="#indemnites" style="border:1px solid var(--hairline-strong)">{{ __('ui.documentation.nav_allowances') }}</a>
             </nav>
         </div>
     </div>
@@ -41,37 +41,49 @@
             {{-- CNSS                                                          --}}
             {{-- ============================================================ --}}
             <div class="card section-card mb-4" id="cotisations">
-                <div class="card-header px-4 py-3 d-flex align-items-center gap-2">
+                <div class="card-header px-2 px-sm-4 py-3 d-flex align-items-center gap-2">
                     <span class="badge rounded-circle p-2" style="background:var(--s-info)"><i class="bi bi-building" aria-hidden="true"></i></span>
                     <span>{{ __('ui.documentation.cnss_title') }}</span>
                 </div>
-                <div class="card-body px-4 py-3">
+                <div class="card-body px-2 px-sm-4 py-3">
                     <p class="text-muted mb-3">{{ __('ui.documentation.reference') }} <code>{{ __('ui.documentation.cnss_ref') }}</code></p>
                     <table class="table table-sm">
-                        <thead class="table-light"><tr><th>{{ __('ui.documentation.col_parameter') }}</th><th>{{ __('ui.documentation.col_employee') }}</th><th>{{ __('ui.documentation.col_employer') }}</th><th class="text-muted">{{ __('ui.documentation.col_note') }}</th></tr></thead>
+                        <thead class="table-light">
+                            <tr>
+                                <th scope="col">{{ __('ui.documentation.col_parameter') }}</th>
+                                <th scope="col">{{ __('ui.documentation.col_employee') }}</th>
+                                <th scope="col">{{ __('ui.documentation.col_employer') }}</th>
+                            </tr>
+                        </thead>
                         <tbody>
                             <tr>
-                                <td>{{ __('ui.documentation.global_rate') }}</td>
-                                <td class="fw-bold">{{ number_format($payroll['cnss']['taux'] * 100, 2, ',', '.') }}%</td>
-                                <td class="fw-bold">{{ number_format($payroll['cnss']['taux_patronal'] * 100, 2, ',', '.') }}%</td>
-                                <td class="text-muted">{{ __('ui.documentation.ct_lt') }}</td>
+                                <th scope="row" class="fw-normal">
+                                    {{ __('ui.documentation.global_rate') }}
+                                    <span class="d-block" style="color:var(--ink-2)">{{ __('ui.documentation.ct_lt') }}</span>
+                                </th>
+                                <td class="fw-bold"><bdi dir="ltr">{{ number_format($payroll['cnss']['taux'] * 100, 2, ',', '.') }}%</bdi></td>
+                                <td class="fw-bold"><bdi dir="ltr">{{ number_format($payroll['cnss']['taux_patronal'] * 100, 2, ',', '.') }}%</bdi></td>
                             </tr>
                             <tr>
-                                <td>{{ __('ui.documentation.monthly_ceiling') }}</td>
-                                <td class="fw-bold" colspan="2">{{ number_format($payroll['cnss']['plafond'], 0, ',', ' ') }} MAD</td>
-                                <td class="text-muted">{{ __('ui.documentation.capped_base') }}</td>
+                                <th scope="row" class="fw-normal">
+                                    {{ __('ui.documentation.monthly_ceiling') }}
+                                    <span class="d-block" style="color:var(--ink-2)">{{ __('ui.documentation.capped_base') }}</span>
+                                </th>
+                                <td class="fw-bold" colspan="2"><bdi dir="ltr">{{ number_format($payroll['cnss']['plafond'], 0, ',', ' ') }} MAD</bdi></td>
                             </tr>
                             <tr>
-                                <td>{{ __('ui.documentation.max_employee_month') }}</td>
-                                <td class="fw-bold">{{ number_format($payroll['cnss']['plafond'] * $payroll['cnss']['taux'], 2, ',', ' ') }} MAD</td>
+                                <th scope="row" class="fw-normal">
+                                    {{ __('ui.documentation.max_employee_month') }}
+                                    <span class="d-block" style="color:var(--ink-2)"><bdi dir="ltr">{{ number_format($payroll['cnss']['plafond'], 0, ',', ' ') }} × {{ number_format($payroll['cnss']['taux'] * 100, 2, ',', '.') }}%</bdi></span>
+                                </th>
+                                <td class="fw-bold"><bdi dir="ltr">{{ number_format($payroll['cnss']['plafond'] * $payroll['cnss']['taux'], 2, ',', ' ') }} MAD</bdi></td>
                                 <td class="text-muted">—</td>
-                                <td class="text-muted">{{ number_format($payroll['cnss']['plafond'], 0, ',', ' ') }} × {{ number_format($payroll['cnss']['taux'] * 100, 2, ',', '.') }}%</td>
                             </tr>
                         </tbody>
                     </table>
                     <div class="alert alert-info py-2 small mb-0">
                         <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
-                        {{ __('ui.documentation.cnss_ceiling_note', ['ceiling' => number_format($payroll['cnss']['plafond'], 0, ',', ' '), 'max' => number_format($payroll['cnss']['plafond'] * $payroll['cnss']['taux'], 2, ',', ' ')]) }}
+                        {{ __('ui.documentation.cnss_ceiling_note', ['ceiling' => number_format($payroll['cnss']['plafond'], 0, ',', "\u{00A0}"), 'max' => number_format($payroll['cnss']['plafond'] * $payroll['cnss']['taux'], 2, ',', "\u{00A0}")]) }}
                     </div>
                     {!! $simCta('step-remuneration') !!}
                 </div>
@@ -81,25 +93,32 @@
             {{-- AMO                                                           --}}
             {{-- ============================================================ --}}
             <div class="card section-card mb-4" id="amo">
-                <div class="card-header px-4 py-3 d-flex align-items-center gap-2">
+                <div class="card-header px-2 px-sm-4 py-3 d-flex align-items-center gap-2">
                     <span class="badge rounded-circle p-2" style="background:var(--s-cot)"><i class="bi bi-heart-pulse" aria-hidden="true"></i></span>
                     <span>{{ __('ui.documentation.amo_title') }}</span>
                 </div>
-                <div class="card-body px-4 py-3">
+                <div class="card-body px-2 px-sm-4 py-3">
                     <p class="text-muted mb-3">{{ __('ui.documentation.reference') }} <code>{{ __('ui.documentation.amo_ref') }}</code></p>
                     <table class="table table-sm">
-                        <thead class="table-light"><tr><th>{{ __('ui.documentation.col_parameter') }}</th><th>{{ __('ui.documentation.col_employee') }}</th><th>{{ __('ui.documentation.col_employer') }}</th><th class="text-muted">{{ __('ui.documentation.col_note') }}</th></tr></thead>
+                        <thead class="table-light">
+                            <tr>
+                                <th scope="col">{{ __('ui.documentation.col_parameter') }}</th>
+                                <th scope="col">{{ __('ui.documentation.col_employee') }}</th>
+                                <th scope="col">{{ __('ui.documentation.col_employer') }}</th>
+                            </tr>
+                        </thead>
                         <tbody>
                             <tr>
-                                <td>{{ __('ui.documentation.rate') }}</td>
-                                <td class="fw-bold">{{ number_format($payroll['amo']['taux'] * 100, 2, ',', '.') }}%</td>
-                                <td class="fw-bold">{{ number_format($payroll['amo']['taux_patronal'] * 100, 2, ',', '.') }}%</td>
-                                <td class="text-muted">{{ __('ui.documentation.no_ceiling') }}</td>
+                                <th scope="row" class="fw-normal">
+                                    {{ __('ui.documentation.rate') }}
+                                    <span class="d-block" style="color:var(--ink-2)">{{ __('ui.documentation.no_ceiling') }}</span>
+                                </th>
+                                <td class="fw-bold"><bdi dir="ltr">{{ number_format($payroll['amo']['taux'] * 100, 2, ',', '.') }}%</bdi></td>
+                                <td class="fw-bold"><bdi dir="ltr">{{ number_format($payroll['amo']['taux_patronal'] * 100, 2, ',', '.') }}%</bdi></td>
                             </tr>
                             <tr>
-                                <td>{{ __('ui.documentation.calculation_base') }}</td>
-                                <td class="fw-bold" colspan="2">{{ __('ui.documentation.sbi_total') }}</td>
-                                <td class="text-muted">{{ __('ui.documentation.full_sbi') }}</td>
+                                <th scope="row" class="fw-normal">{{ __('ui.documentation.calculation_base') }}</th>
+                                <td colspan="2">{{ __('ui.documentation.social_base') }}</td>
                             </tr>
                         </tbody>
                     </table>
@@ -111,11 +130,11 @@
             {{-- CHARGES PATRONALES SUPPLÉMENTAIRES                            --}}
             {{-- ============================================================ --}}
             <div class="card section-card mb-4" id="charges-patronales">
-                <div class="card-header px-4 py-3 d-flex align-items-center gap-2">
+                <div class="card-header px-2 px-sm-4 py-3 d-flex align-items-center gap-2">
                     <span class="badge rounded-circle p-2" style="background:var(--s-warn)"><i class="bi bi-building-up" aria-hidden="true"></i></span>
                     <span>{{ __('ui.documentation.employer_charges_title') }}</span>
                 </div>
-                <div class="card-body px-4 py-3">
+                <div class="card-body px-2 px-sm-4 py-3">
                     <p class="text-muted mb-3">{{ __('ui.documentation.employer_charges_intro') }}</p>
                     <table class="table table-sm">
                         <thead class="table-light"><tr><th>{{ __('ui.documentation.col_charge') }}</th><th class="text-center">{{ __('ui.documentation.col_rate') }}</th><th>{{ __('ui.documentation.col_ceiling') }}</th></tr></thead>
@@ -143,11 +162,11 @@
             {{-- CIMR                                                          --}}
             {{-- ============================================================ --}}
             <div class="card section-card mb-4" id="cimr">
-                <div class="card-header px-4 py-3 d-flex align-items-center gap-2">
+                <div class="card-header px-2 px-sm-4 py-3 d-flex align-items-center gap-2">
                     <span class="badge rounded-circle p-2" style="background:var(--s-succ)"><i class="bi bi-piggy-bank" aria-hidden="true"></i></span>
                     <span>{{ __('ui.documentation.cimr_title') }}</span>
                 </div>
-                <div class="card-body px-4 py-3">
+                <div class="card-body px-2 px-sm-4 py-3">
                     <p class="text-muted mb-3">{{ __('ui.documentation.reference') }} <code>{{ __('ui.documentation.cimr_ref') }}</code></p>
                     <table class="table table-sm">
                         <tbody>
@@ -164,11 +183,11 @@
             {{-- IR BAREME                                                     --}}
             {{-- ============================================================ --}}
             <div class="card section-card mb-4" id="impot">
-                <div class="card-header px-4 py-3 d-flex align-items-center gap-2">
+                <div class="card-header px-2 px-sm-4 py-3 d-flex align-items-center gap-2">
                     <span class="badge rounded-circle p-2" style="background:var(--s-tax)"><i class="bi bi-percent" aria-hidden="true"></i></span>
                     <span>{{ __('ui.documentation.ir_schedule_title', ['year' => 2026]) }}</span>
                 </div>
-                <div class="card-body px-4 py-3">
+                <div class="card-body px-2 px-sm-4 py-3">
                     <p class="text-muted mb-3">
                         {{ __('ui.documentation.ir_formula') }} <code>{{ __('ui.documentation.ir_formula_detail') }}</code><br>
                         <small>{{ __('ui.documentation.ir_formula_note', ['months' => $payroll['ir']['nb_mois']]) }}</small>
@@ -209,11 +228,11 @@
             {{-- FRAIS PRO                                                     --}}
             {{-- ============================================================ --}}
             <div class="card section-card mb-4">
-                <div class="card-header px-4 py-3 d-flex align-items-center gap-2">
+                <div class="card-header px-2 px-sm-4 py-3 d-flex align-items-center gap-2">
                     <span class="badge rounded-circle p-2" style="background:var(--s-warn)"><i class="bi bi-briefcase" aria-hidden="true"></i></span>
                     <span>{{ __('ui.documentation.pro_fees_title') }}</span>
                 </div>
-                <div class="card-body px-4 py-3">
+                <div class="card-body px-2 px-sm-4 py-3">
                     <p class="text-muted mb-3">{!! __('ui.documentation.pro_fees_intro', ['threshold' => number_format($payroll['frais_pro']['seuil_mensuel'], 0, ',', ' ')]) !!}</p>
                     <table class="table table-sm">
                         <thead class="table-light">
@@ -250,11 +269,11 @@
             {{-- ANCIENNETÉ                                                    --}}
             {{-- ============================================================ --}}
             <div class="card section-card mb-4" id="remuneration">
-                <div class="card-header px-4 py-3 d-flex align-items-center gap-2">
+                <div class="card-header px-2 px-sm-4 py-3 d-flex align-items-center gap-2">
                     <span class="badge rounded-circle p-2" style="background:var(--s-info)"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span>
                     <span>{{ __('ui.documentation.seniority_title') }}</span>
                 </div>
-                <div class="card-body px-4 py-3">
+                <div class="card-body px-2 px-sm-4 py-3">
                     <p class="text-muted mb-3">{{ __('ui.documentation.reference') }} <code>{{ __('ui.documentation.seniority_ref') }}</code>. {{ __('ui.documentation.seniority_intro') }}</p>
                     <table class="table table-sm table-hover">
                         <thead class="table-light">
@@ -289,11 +308,11 @@
             {{-- RETRAITE COMPLÉMENTAIRE                                       --}}
             {{-- ============================================================ --}}
             <div class="card section-card mb-4">
-                <div class="card-header px-4 py-3 d-flex align-items-center gap-2">
+                <div class="card-header px-2 px-sm-4 py-3 d-flex align-items-center gap-2">
                     <span class="badge rounded-circle p-2" style="background:var(--s-info)"><i class="bi bi-bank" aria-hidden="true"></i></span>
                     <span>{{ __('ui.documentation.rc_title') }} · {{ $payroll['retraite_complementaire']['article'] }}</span>
                 </div>
-                <div class="card-body px-4 py-3">
+                <div class="card-body px-2 px-sm-4 py-3">
                     <p class="text-muted mb-3">{{ __('ui.documentation.reference') }} <code>{{ $payroll['retraite_complementaire']['article'] }}</code></p>
                     <table class="table table-sm">
                         <tbody>
@@ -330,11 +349,11 @@
             {{-- INDEMNITÉS                                                    --}}
             {{-- ============================================================ --}}
             <div class="card section-card mb-4" id="indemnites">
-                <div class="card-header px-4 py-3 d-flex align-items-center gap-2">
+                <div class="card-header px-2 px-sm-4 py-3 d-flex align-items-center gap-2">
                     <span class="badge rounded-circle p-2" style="background:var(--s-succ)"><i class="bi bi-gift" aria-hidden="true"></i></span>
                     <span>{{ __('ui.documentation.allowances_title') }}</span>
                 </div>
-                <div class="card-body px-4 py-3">
+                <div class="card-body px-2 px-sm-4 py-3">
                     <p class="text-muted mb-3">{{ __('ui.documentation.allowances_intro') }}</p>
                     <table class="table table-sm table-hover">
                         <thead class="table-light">
@@ -365,11 +384,11 @@
             {{-- SMIG & HEURES SUP                                             --}}
             {{-- ============================================================ --}}
             <div class="card section-card mb-4">
-                <div class="card-header px-4 py-3 d-flex align-items-center gap-2">
+                <div class="card-header px-2 px-sm-4 py-3 d-flex align-items-center gap-2">
                     <span class="badge rounded-circle p-2" style="background:var(--s-info)"><i class="bi bi-clock-history" aria-hidden="true"></i></span>
                     <span>{{ __('ui.documentation.smig_title', ['year' => 2026]) }}</span>
                 </div>
-                <div class="card-body px-4 py-3">
+                <div class="card-body px-2 px-sm-4 py-3">
                     <p class="text-muted mb-3">{{ __('ui.documentation.reference') }} <code>{{ __('ui.documentation.smig_ref') }}</code> · <code>{{ __('ui.documentation.overtime_ref') }}</code></p>
                     <table class="table table-sm mb-4">
                         <tbody>
@@ -405,10 +424,10 @@
         <div class="col-lg-4">
 
             <div class="card section-card mb-4">
-                <div class="card-header px-4 py-3">
+                <div class="card-header px-2 px-sm-4 py-3">
                     <i class="bi bi-link-45deg me-2" style="color:var(--g-500)" aria-hidden="true"></i>{{ __('ui.documentation.sidebar_references') }}
                 </div>
-                <div class="card-body px-4 py-3">
+                <div class="card-body px-2 px-sm-4 py-3">
                     <ul class="list-unstyled mb-0">
                         @foreach([
                             ['titre' => __('ui.documentation.ref_cgi', ['year' => 2026]), 'desc' => __('ui.documentation.ref_cgi_articles')],
@@ -432,3 +451,16 @@
     </div>
 </div>
 @endsection
+
+@push('head')
+<style>
+    .payroll-rules a { min-height: 44px; }
+    .payroll-rules .card-body a { color: var(--g-600); }
+    .payroll-rules .card-body code { color: var(--ink-2); }
+    .payroll-rules table bdi { white-space: nowrap; }
+    @media (max-width: 575.98px) {
+        .payroll-rules table { font-size: .875rem; }
+        .payroll-rules table tr > * { padding-inline: .2rem; }
+    }
+</style>
+@endpush
