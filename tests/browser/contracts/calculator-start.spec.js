@@ -35,6 +35,8 @@ for (const locale of ['fr', 'en', 'ar', 'es']) {
         await page.keyboard.press('Enter');
         const summary = page.locator('[data-result-section="synthese"]');
         await expect(summary.locator('.result-kpi-value .num')).toHaveCount(3);
+        const compare = page.locator('[data-compare-pay]');
+        await expect(compare).toHaveAttribute('href', /\/calculateur\?s=.+&a=.+/);
         if (reverse) {
             await expect(summary.locator('[data-result-block="net-to-gross"] dd .num').first()).toHaveText('9 000,00');
         } else {

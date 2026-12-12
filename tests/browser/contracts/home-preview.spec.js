@@ -14,14 +14,26 @@ for (const locale of ['fr', 'ar', 'en', 'es']) {
         await expect(preview.locator('dd bdi[dir="ltr"]')).toHaveCount(5);
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 
+        const why = page.locator('.home-story summary');
+        const explanation = page.locator('.home-story p');
+        await expect(explanation).toBeHidden();
+        await why.press('Enter');
+        await expect(explanation).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+        await why.press('Enter');
+
         const amounts = await preview.locator('.preview-gross bdi, .preview-net bdi, .preview-employer bdi')
             .evaluateAll(nodes => nodes.map(node => node.textContent.trim().replace(/ MAD$/, '')));
+        await expect(explanation).toContainText(amounts[1]);
         const example = preview.getByRole('link');
         await expect(example).toHaveAttribute('href', /\/calculateur\?profil=cadre$/);
         await example.press('Enter');
         await expect(page.locator('.profile-card[aria-current="true"]')).toHaveCount(1);
         await page.locator('#payrollForm .quick-submit-panel button[type="submit"]').press('Enter');
         await expect(page.locator('[data-result-section="synthese"] .result-kpi-value .num')).toHaveText(amounts);
+        await expect(page.locator('.result-page header .num')).toHaveText(amounts.slice(0, 2));
+        const comparison = await page.locator('[data-result-block="share"] a').getAttribute('href');
+        await expect(page.locator('[data-compare-pay]')).toHaveAttribute('href', comparison ?? '');
     });
 }
 

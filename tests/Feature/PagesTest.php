@@ -45,7 +45,7 @@ class PagesTest extends TestCase
             'salaire_base' => 5000,
             'type_frais_pro' => 'commun',
         ])->assertOk()
-            ->assertSee('Votre bulletin, en clair')
+            ->assertSee('Votre bulletin de paie')
             ->assertSee('Toutes les lignes du calcul')
             ->assertSeeText("Cette simulation est calculée à la demande et n'est pas enregistrée dans une base de données.");
     }
@@ -100,11 +100,11 @@ class PagesTest extends TestCase
         $this->get('/calculateur')->assertOk()
             ->assertSee('Simulation guidée étape par étape')
             ->assertSee('Je connais le net')
-            ->assertSee('Lancer le calcul du bulletin')
-            ->assertSee('Un salaire de départ suffit pour lancer une simulation')
+            ->assertSee('Calculer ma paie')
+            ->assertSee('Si vous négociez une offre')
             ->assertSee('quick-submit-panel', false)
             ->assertSee('Passer cette rubrique')
-            ->assertSee('Simulation pédagogique · environ 2 minutes');
+            ->assertSee('Paie mensuelle au Maroc');
     }
 
     public function test_calculator_uses_constrained_inputs_for_common_bounded_choices(): void
@@ -227,7 +227,7 @@ class PagesTest extends TestCase
     public function test_home_page_shows_persona_cards(): void
     {
         $this->get('/')->assertOk()
-            ->assertSee('Pour qui ?')
+            ->assertSee('Qu’aimeriez-vous vérifier')
             ->assertSee('Salarié')
             ->assertSee('RH / Paie')
             ->assertSee('Développeur / Intégrateur')

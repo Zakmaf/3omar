@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Services\PayrollCalculatorService;
 use App\Services\SimulationProfileService;
+use Dom\HTMLDocument;
 use Tests\TestCase;
 
 class HomePreviewTest extends TestCase
@@ -28,6 +29,38 @@ class HomePreviewTest extends TestCase
                 foreach (['salaire_brut_total', 'total_sociales', 'ir_net', 'salaire_net', 'cout_total_employeur'] as $key) {
                     $response->assertSee(number_format($result[$key], 2, ',', ' ').' MAD');
                 }
+            }
+        }
+    }
+
+    public function test_le_recit_compare_les_deux_tranches_sur_le_meme_exercice(): void
+    {
+        $input = app(SimulationProfileService::class)->find('cadre')['input'];
+        $calculator = app(PayrollCalculatorService::class);
+        // Une prime différente dans ce test empêche un récit chiffré en dur.
+        config(['payroll.anciennete.tranches.0.taux' => 0.047]);
+
+        foreach ([2026, 2027] as $year) {
+            config(['payroll.exercice_nouvelles_simulations' => $year]);
+            $after = $calculator->calculer($input + ['exercice' => $year]);
+            $before = $calculator->calculer(array_replace($input, [
+                'exercice' => $year,
+                'nb_annees_anciennete' => config('payroll.anciennete.tranches.0.min_annees'),
+            ]));
+
+            foreach (array_keys(config('app.supported_locales')) as $locale) {
+                $html = $this->withSession(['locale' => $locale])->get('/')->assertOk()->getContent();
+                $pitch = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('.home-pitch');
+                $show = fn ($v) => number_format($v, floor($v) == $v ? 0 : 2, ',', "\u{00A0}");
+                $this->assertStringContainsString($show($after['prime_anciennete'] - $before['prime_anciennete']), $pitch->querySelector('.home-intro')->textContent);
+                $this->assertStringContainsString($show($after['salaire_net'] - $before['salaire_net']), $pitch->querySelector('.home-answer')->textContent);
+                $explanation = $pitch->querySelector('details')->textContent;
+                foreach (['total_sociales', 'ir_net'] as $key) {
+                    $this->assertStringContainsString($show($after[$key] - $before[$key]), $explanation);
+                }
+                $this->assertStringContainsString($show($before['salaire_net']), $explanation);
+                $this->assertStringContainsString($show($after['salaire_net']), $explanation);
+                $this->assertDoesNotMatchRegularExpression('/:(years|gross|net|social|tax|before|after|amount)\b/', $pitch->textContent);
             }
         }
     }
