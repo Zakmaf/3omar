@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
-@section('title', '3omar · '.__('ui.calculator.title'))
+@section('title', __('ui.page_meta.calculator.title').' | 3omar')
+@section('meta_description', __('ui.page_meta.calculator.description'))
 
 @push('head')
 @if ($url_a_etat ?? false)
