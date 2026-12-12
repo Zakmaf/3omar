@@ -517,7 +517,7 @@ return [
         'base_url' => 'URL base',
         'brut_vers_net_desc' => 'Calcula la nomina completa a partir del salario base bruto y los parametros opcionales.',
         'net_vers_brut_desc' => 'Encuentra el salario base bruto que produce el neto objetivo mediante biseccion.',
-        'parametres_desc' => 'Devuelve la configuracion completa del simulador (tasas, topes, tramos, indemnizaciones), incluidos ejercicios en proyecto aun no promulgados, senalados por su estado.',
+        'parametres_desc' => 'Devuelve las tasas, los límites, los tramos fiscales y las indemnizaciones. Para cada ejercicio, «statut» indica el estado del texto de referencia y «portee» señala si el simulador calcula una nómina completa o solo muestra la escala del impuesto.',
         'health_desc' => 'Devuelve el estado del servicio, la version y la marca de tiempo.',
         'required_fields' => 'Campos obligatorios',
         'optional_fields' => 'Campos opcionales',
