@@ -3,21 +3,28 @@
 ## Prérequis
 
 - Docker et Docker Compose
-- Git
+- Git et Bash
 
 ## Lancer l'environnement
 
+Pour une première installation, exécuter ce bloc à la racine du dépôt. Il s’arrête si `.env` existe déjà pour préserver la configuration et la clé locales.
+
 ```bash
-cp .env.example .env
-docker compose up -d --build
-docker run --rm \
-  -v "$PWD":/app \
-  -v paie_maroc_vendor:/app/vendor \
-  -w /app composer:2 composer install
-docker compose exec app php artisan key:generate
+(
+  set -eC
+  cat .env.example > .env
+  docker compose up -d --build
+  docker run --rm \
+    -v "$PWD":/app \
+    -v paie_maroc_vendor:/app/vendor \
+    -w /app composer:2 composer install
+  docker compose exec app php artisan key:generate
+)
 ```
 
-L'application est disponible sur **http://localhost:49173**.
+Si l’installation s’interrompt après la création du fichier, conserver `.env` et reprendre à la commande qui a échoué. Générer la clé uniquement si `APP_KEY` est vide.
+
+Pour relancer une installation prête, utiliser `docker compose up -d`. Ouvrir **http://localhost:49173**. Pour arrêter les services du projet, utiliser `docker compose down` sans supprimer les volumes.
 
 Il n'existe pas d'étape de build frontend : Bootstrap 5, Bootstrap Icons et les polices Google sont chargés par CDN.
 
@@ -30,8 +37,14 @@ docker compose exec app php artisan optimize:clear
 # Formater le code (Laravel Pint)
 docker compose exec app vendor/bin/pint
 
-# Lancer les tests
+# Vérifier le style PHP sans modifier les fichiers, comme en CI
+docker compose exec app vendor/bin/pint --test
+
+# Lancer les tests PHP
 docker compose exec app vendor/bin/phpunit
+
+# Vérifier le lanceur navigateur hors ligne, sans Docker
+bash tests/browser/run-test.sh
 ```
 
 ## Tests navigateur (Playwright + axe)
@@ -95,8 +108,10 @@ Une erreur `No such image` signifie que le tag est absent à cet instant : relan
 Relancer aussi l'étape 2 après toute modification de `docker/php/` : le tag n'est jamais
 reconstruit automatiquement.
 
-`APP_CONTAINER` et `NODE_MODULES_VOLUME` permettent de cibler un autre conteneur ou un
-autre volume, par exemple pour faire tourner plusieurs worktrees en parallèle.
+Après les tests, retirer le serveur lancé à l’étape 4 avec `docker rm -f 3omar-browser-app`.
+Pour une autre copie du dépôt, choisir un nom de conteneur, un port et des volumes
+distincts au démarrage. Indiquer au lanceur les valeurs correspondantes dans
+`APP_CONTAINER`, `BROWSER_BASE_URL` et `NODE_MODULES_VOLUME`.
 
 `tests/browser/run.sh` refuse de démarrer tant qu'il n'a pas vérifié que le conteneur
 applicatif monte bien **ce** dépôt : un contrat de mise en page exécuté contre une autre
@@ -132,7 +147,8 @@ app/
     PayrollCalculatorService.php
                           calculer()           brut → net
                           resoudreDepuisNet()  net → brut (dichotomie)
-    ExercicesFiscaux.php  Profils d'exercice : calculabilité, frais professionnels, catégories
+    ExercicesFiscaux.php  Profils d’exercice, paramètres et provenance
+    RetourNavigation.php  Validation et reconstruction des cibles de retour
 config/
   payroll.php             Taux, plafonds, tranches IR, SMIG — source unique
   app.php                 Locales supportées, timezone
@@ -150,9 +166,11 @@ docker/
   release/                Image de production (Dockerfile, nginx, supervisor, entrypoint)
 ```
 
-### Règle d'évolution
+### Modifier une règle de paie
 
-Toute modification réglementaire se fait dans `config/payroll.php` avec sa référence légale. Un paramètre propre à un exercice (barème IR, frais professionnels) va dans son profil `exercices.<année>` ; les frais professionnels d'un profil prennent soit la forme par seuil (2026), soit la forme à taux unique avec `plafond_annuel` et `categories` explicites (projet 2027, #282), et un profil partiel n'est jamais calculable. La page documentation se régénère automatiquement. Couvrir les nouvelles valeurs par un test de limite dans `tests/Unit/PayrollCalculatorServiceTest.php`.
+Dans [la configuration](../config/payroll.php), rattacher le barème IR, les frais professionnels et les charges de famille au profil `exercices.<année>` avec leur source. Un barème seul ne permet pas de calculer un bulletin. Les [profils fiscaux](CALCUL.md#exercices-fiscaux-281) précisent le statut du texte et les vérifications encore attendues.
+
+Vérifier les limites et les arrondis dans [les tests unitaires](../tests/Unit/), puis contrôler les deux sens de calcul. Distinguer le [formulaire neuf et les liens historiques](../tests/Feature/Exercice2027DefautWebTest.php) de [l’API v1](API.md#exercice-fiscal-applique-349). Le formulaire utilise `exercice_nouvelles_simulations`. Les anciens liens et les requêtes v1 sans exercice conservent `exercice_defaut`.
 
 → Formules et hypothèses détaillées : [CALCUL.md](CALCUL.md)  
 → Conventions de traduction : [I18N.md](I18N.md)
