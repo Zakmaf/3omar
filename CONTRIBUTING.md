@@ -36,6 +36,8 @@ Avant la revue, rechercher dans les autres guides les mentions de l’ancien com
 
 Le [workflow CI](.github/workflows/ci.yml) s’exécute sur les PR vers `main`, les mises à jour de `main` et chaque jour sur la branche principale. Le contrôle quotidien a son propre groupe de concurrence. En cas d’échec, vérifier la cause sur le commit concerné avant de reprendre les fusions.
 
+Le job d’audit vérifie aussi les dépendances de développement du harnais navigateur sur chaque push de `main`, chaque jour et sur les PR modifiant le manifeste npm, le verrou, la configuration npm ou ce contrôle. Pour le reproduire avec Node.js et npm, lancer `node .github/scripts/audit-npm.js` à la racine, sans installation. Le code 0 indique une consultation réussie sans avis bloquant. Les avis de gravité inférieure restent visibles. Le code 1 signale un avis `high` ou `critical`. Le code 2 indique une consultation impossible ou un rapport inexploitable. Les deux derniers cas bloquent `gate`. Tester ces réponses hors ligne avec `node --test .github/scripts/audit-npm.test.js`.
+
 `gate` est le seul contrôle requis par `protect-main`. Garder ce nom et intégrer tout nouveau contrôle obligatoire dans ses dépendances. Préserver les actions épinglées par SHA et les permissions minimales. Tester la version PHP livrée. Les images de développement et de production ont des rôles distincts. Vérifier ensemble les changements de version qui les concernent toutes deux.
 
 Pour vérifier le style avant envoi, exécuter `bash .github/scripts/style-redactionnel.sh origin/main` après le commit. Pour retrouver les exécutions de la branche principale, utiliser `gh run list --workflow ci.yml --branch main`.
