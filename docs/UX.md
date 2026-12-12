@@ -16,6 +16,21 @@
 - La page documentation distingue paramètres, hypothèses et références citées.
 - Le mode net → brut (V1.1) utilise le même formulaire avec un sélecteur de mode en tête — pas de page séparée.
 
+## Aperçu de l’accueil (#114)
+
+La signature accompagne la question sur le net. Le bouton principal ouvre une simulation
+neuve. « Essayer cet exemple » charge le profil fictif Cadre, modifiable avant envoi.
+L’aperçu et le formulaire utilisent le même profil et l’exercice des nouvelles simulations
+web. Le serveur calcule les montants avec le moteur existant. Le statut de l’exercice
+accompagne l’exemple. Les guides salarié et employeur gardent leur propre exercice
+[documenté dans le guide de calcul](CALCUL.md#exercices-fiscaux-281).
+
+Le [contrat navigateur](../tests/browser/contracts/home-preview.spec.js) vérifie la visibilité
+du net sur mobile et compare les trois montants avec le résultat après envoi au clavier.
+Captures du premier écran avec données fictives en [français sur ordinateur](ux/114-accueil/fr1440.png),
+[français mobile](ux/114-accueil/fr390.png), [arabe RTL](ux/114-accueil/ar390.png)
+et [espagnol en thème sombre](ux/114-accueil/es320.png).
+
 ## Page résultat (#122)
 
 La page suit un ordre de lecture unique, identique à toutes les largeurs. Chaque
