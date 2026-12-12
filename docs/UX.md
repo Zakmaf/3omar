@@ -18,18 +18,44 @@
 
 ## Aperçu de l’accueil (#114)
 
-La signature accompagne la question sur le net. Le bouton principal ouvre une simulation
-neuve. « Essayer cet exemple » charge le profil fictif Cadre, modifiable avant envoi.
-L’aperçu et le formulaire utilisent le même profil et l’exercice des nouvelles simulations
-web. Le serveur calcule les montants avec le moteur existant. Le statut de l’exercice
-accompagne l’exemple. Les guides salarié et employeur gardent leur propre exercice
-[documenté dans le guide de calcul](CALCUL.md#exercices-fiscaux-281).
+« Et en net, ça fait combien ? » est la question de départ. Salma, salariée
+fictive, change de tranche d’ancienneté. Le lecteur voit la hausse de sa
+prime et celle de son virement. « Où passe la différence ? » explique la
+variation des cotisations et de l’impôt et donne le net avant et après.
 
-Le [contrat navigateur](../tests/browser/contracts/home-preview.spec.js) vérifie la visibilité
-du net sur mobile et compare les trois montants avec le résultat après envoi au clavier.
-Captures du premier écran avec données fictives en [français sur ordinateur](ux/114-accueil/fr1440.png),
-[français mobile](ux/114-accueil/fr390.png), [arabe RTL](ux/114-accueil/ar390.png)
-et [espagnol en thème sombre](ux/114-accueil/es320.png).
+Le serveur calcule deux bulletins avec le profil Cadre et l’exercice des
+nouvelles simulations web. Seule l’ancienneté change. Le premier bulletin
+utilise le début de la tranche précédente. Le second reprend le profil
+du formulaire. Le [comparateur](../app/Services/SimulationComparator.php)
+fournit les écarts. La réserve sur l’exercice accompagne le bulletin.
+Les guides salarié et employeur gardent leur [exercice d’archive](CALCUL.md#exercices-fiscaux-281).
+
+« Refaire le calcul de Salma » ouvre le profil fictif modifiable.
+« Simuler mon bulletin » ouvre le formulaire habituel. Une fois le calcul
+terminé, l’en-tête donne le brut et le net du visiteur. Le lien de comparaison
+reprend ses chiffres pour essayer une augmentation ou un autre net.
+
+Le [test du récit](../tests/Feature/HomePreviewTest.php) fait varier la prime
+et vérifie les montants dans les quatre langues. Le [contrat navigateur](../tests/browser/contracts/home-preview.spec.js)
+couvre le volet au clavier et la concordance entre l’exemple et le résultat.
+Captures de [l’accueil sur ordinateur](ux/383-salma/fr1440-home.png),
+du [premier écran mobile](ux/383-salma/fr390-home.png), du [détail du calcul](ux/383-salma/fr390-open.png),
+du [formulaire](ux/383-salma/fr390-calc.png) et du [résultat](ux/383-salma/fr390-result.png).
+Voir aussi [l’arabe RTL](ux/383-salma/ar390-open.png) et [l’espagnol en thème sombre](ux/383-salma/es320-home.png).
+
+### Rédiger les textes du parcours (#383)
+
+Partir d’une phrase qu’une personne pourrait prononcer en regardant son
+virement ou en négociant une offre. Pour expliquer une retenue, donner
+son nom et montrer ce qu’elle change en dirhams. Les montants viennent du
+simulateur. Un cas fictif reste identifiable comme tel.
+
+Avant de publier, lire ensemble la question, la réponse, le bouton et la
+première phrase de la page suivante. Si le lecteur vient de choisir un
+net, lui parler du brut à négocier. S’il cherche à vérifier une prime,
+lui indiquer la rubrique à modifier. Retirer les phrases qui vantent la
+clarté du service sans aider à lire une ligne ou à faire le prochain calcul.
+Adapter les formulations à chaque langue et garder les mêmes chiffres.
 
 ## Page résultat (#122)
 

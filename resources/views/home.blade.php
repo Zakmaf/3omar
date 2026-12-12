@@ -27,6 +27,11 @@
     [dir="ltr"] .home-hero h1 { letter-spacing: -.035em; }
     [dir="rtl"] .home-hero :is(h1, h2) { font-family: var(--f-accent); line-height: 1.4; }
     .home-intro { max-width: 48ch; font-size: clamp(1rem, 1.4vw, 1.2rem); }
+    .home-answer { font-size: 1.125rem; color: var(--ink); }
+    .home-story { max-width: 48ch; }
+    .home-story summary { min-height: 44px; padding-block: .625rem; color: var(--g-600); font-weight: 600; }
+    .home-story summary:focus-visible { outline: 3px solid var(--s-info); outline-offset: 2px; }
+    .home-story[open] p { padding-inline-start: 1rem; border-inline-start: 3px solid var(--g-200); }
     .home-privacy { max-width: 60ch; }
     .preview {
         border-top: 4px solid var(--g-500);
@@ -59,6 +64,7 @@
     .preview-footer { border-top: 1px dashed var(--hairline-strong); }
     .preview-footer a { display: inline-flex; align-items: center; min-height: 44px; }
     .home .persona { border-top: 3px solid var(--accent); }
+    .home :is(.persona a, .home-privacy a) { min-height: 44px; }
     .persona .btn {
         --bs-btn-color: var(--accent);
         --bs-btn-border-color: var(--accent);
@@ -79,7 +85,25 @@
         <div class="home-pitch">
             <p class="home-signature mb-2">{{ __('ui.home.title') }}</p>
             <h1 id="hero-title" class="fw-bold mb-3">{{ __('ui.home.question') }}</h1>
-            <p class="home-intro mb-3 mb-lg-4">{{ __('ui.home.intro') }}</p>
+            @php
+                $dirhams = fn ($value) => __('ui.home.dirhams', [
+                    'amount' => number_format($value, floor($value) == $value ? 0 : 2, ',', "\u{00A0}"),
+                ]);
+            @endphp
+            <p class="home-intro mb-2">{{ __('ui.home.intro', [
+                'years' => $example['input']['nb_annees_anciennete'],
+                'gross' => $dirhams($changes['salaire_brut_total']),
+            ]) }}</p>
+            <p class="home-answer fw-bold mb-0">{{ __('ui.home.answer', ['net' => $dirhams($changes['salaire_net'])]) }}</p>
+            <details class="home-story mb-3">
+                <summary>{{ __('ui.home.why') }}</summary>
+                <p class="mb-0">{{ __('ui.home.breakdown', [
+                    'social' => $dirhams($changes['total_sociales']),
+                    'tax' => $dirhams($changes['ir_net']),
+                    'before' => $dirhams($previousNet),
+                    'after' => $dirhams($example['salaire_net']),
+                ]) }}</p>
+            </details>
             <div class="d-flex flex-wrap align-items-center gap-2 gap-sm-3">
                 <a href="{{ route('calculator.index') }}" class="btn btn-lg px-4 fw-semibold home-primary">
                     <i class="bi bi-calculator me-2" aria-hidden="true"></i>{{ __('ui.home.simulate') }}
@@ -156,25 +180,6 @@
             </div>
             @endforeach
         </div>
-    </section>
-
-    {{-- Benefits --}}
-    <section class="row g-4 mt-2" aria-labelledby="benefits-title">
-        <div class="col-12">
-            <h2 id="benefits-title" class="h3 fw-bold">{{ __('ui.home.benefits_title') }}</h2>
-        </div>
-        @foreach (collect(__('ui.home.benefits'))->map(fn ($item, $index) => $item + [
-            'icon' => ['bi-list-check', 'bi-journal-text', 'bi-github'][$index],
-            'color' => ['var(--s-info)', 'var(--s-tax)', 'var(--s-succ)'][$index],
-        ]) as $item)
-        <div class="col-md-4">
-            <article class="section-card h-100 p-4">
-                <i class="bi {{ $item['icon'] }} fs-2" style="color:{{ $item['color'] }}" aria-hidden="true"></i>
-                <h3 class="h5 fw-bold mt-3">{{ $item['title'] }}</h3>
-                <p class="mb-0" style="color:var(--ink-2)">{{ $item['text'] }}</p>
-            </article>
-        </div>
-        @endforeach
     </section>
 
     {{-- Coverage --}}

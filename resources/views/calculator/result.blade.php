@@ -287,6 +287,9 @@
 @section('content')
 <div class="container result-page">
     @php
+        $compareUrl = ! empty($share_payload)
+            ? route('calculator.index', ['s' => $share_payload, 'a' => $share_payload])
+            : null;
         $fmt = fn ($amount, $decimals = 2) => number_format($amount, $decimals, ',', ' ');
         $pct = fn ($rate) => number_format($rate * 100, 2, ',', '.').'%';
         $trimPct = fn ($rate) => rtrim(rtrim(number_format($rate * 100, 2, ',', ' '), '0'), ',').'%';
@@ -362,7 +365,17 @@
         <div>
             <div class="eyebrow mb-1">{{ __('ui.result.eyebrow') }}</div>
             <h1 class="h2 fw-bold mb-1">{{ __('ui.result.title') }}</h1>
-            <p class="mb-0 result-muted">{{ __('ui.result.intro') }}</p>
+            <p class="mb-0 result-muted">{{ $transNum('ui.result.intro', [
+                'gross' => $fmt($r['salaire_brut_total']),
+                'net' => $fmt($r['salaire_net']),
+            ]) }}</p>
+            @if ($compareUrl)
+                <a class="d-inline-flex align-items-center gap-2 no-print" href="{{ $compareUrl }}"
+                   style="color:var(--g-600);min-height:44px" data-compare-pay>
+                    <i class="bi bi-columns-gap" aria-hidden="true"></i>
+                    {{ __(($r['mode'] ?? 'gross_to_net') === 'net_to_gross' ? 'ui.result.try_another_net' : 'ui.result.try_raise') }}
+                </a>
+            @endif
         </div>
         <div class="d-flex flex-column flex-sm-row gap-2 no-print flex-shrink-0">
             <a href="{{ route('calculator.index') }}" class="btn text-white fw-semibold" style="background:var(--g-500)">
@@ -1205,7 +1218,6 @@
             @if (! empty($share_payload))
             @php
                 $shareUrl = route('calculator.index', ['s' => $share_payload]);
-                $compareUrl = route('calculator.index', ['s' => $share_payload, 'a' => $share_payload]);
             @endphp
             <div class="section-card p-3 p-md-4" style="flex:3 1 28rem" data-result-block="share">
                 <h3 id="share-title" class="h6 fw-bold mb-1">

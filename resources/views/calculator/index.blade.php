@@ -333,6 +333,9 @@
     <div class="alert alert-success border-0 shadow-sm mb-4" role="status">
         <i class="bi bi-magic me-2" aria-hidden="true"></i>
         {{ __('ui.calculator.profile_loaded', ['profile' => __('ui.calculator.profiles.'.$profile_loaded.'.label')]) }}
+        @if ($profile_loaded === 'cadre')
+            {{ __('ui.calculator.salma_hint') }}
+        @endif
     </div>
     @endif
 
