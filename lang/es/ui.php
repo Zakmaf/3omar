@@ -5,7 +5,7 @@ return [
     'meta_title' => '3omar · La nómina marroquí, de código abierto',
     'meta_social' => 'Cálculos explicados, hipótesis explícitas, simulaciones no guardadas en una base de datos.',
     'skip' => 'Ir al contenido principal',
-    'nav' => ['home' => 'Inicio', 'calculator' => 'Calculadora', 'documentation' => 'Documentación', 'api' => 'API', 'language' => 'Idioma'],
+    'nav' => ['home' => 'Inicio', 'calculator' => 'Calculadora', 'documentation' => 'Documentación', 'api' => 'API', 'language' => 'Idioma', 'main' => 'Navegación principal'],
     'toggle_nav_aria' => 'Mostrar la navegación',
     'theme_toggle_aria' => 'Alternar modo oscuro',
     'footer' => [

@@ -5,7 +5,7 @@ return [
     'meta_title' => '3omar · كشف الأجر المغربي، مفتوح المصدر',
     'meta_social' => 'حسابات مشروحة، افتراضات واضحة، ولا تُحفظ المحاكاة في قاعدة بيانات.',
     'skip' => 'الانتقال إلى المحتوى الرئيسي',
-    'nav' => ['home' => 'الرئيسية', 'calculator' => 'الحاسبة', 'documentation' => 'التوثيق', 'api' => 'API', 'language' => 'اللغة'],
+    'nav' => ['home' => 'الرئيسية', 'calculator' => 'الحاسبة', 'documentation' => 'التوثيق', 'api' => 'API', 'language' => 'اللغة', 'main' => 'التنقل الرئيسي'],
     'toggle_nav_aria' => 'إظهار القائمة',
     'theme_toggle_aria' => 'تبديل الوضع الداكن',
     'footer' => [

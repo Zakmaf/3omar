@@ -558,6 +558,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Vérifier les versions de Playwright avant Docker
+        run: node tests/browser/check-versions.js
+
       # Hors ligne, avant toute étape Docker : le lanceur refuse une URL qui
       # n'arrive pas sur le conteneur inspecté (#329).
       - name: Tester le lanceur navigateur (doublures docker et curl)
@@ -603,7 +606,7 @@ jobs:
       - name: Lancer les contrats navigateur
         env:
           CI: 'true'
-        run: ./tests/browser/run.sh tests/browser/contracts
+        run: ./tests/browser/run.sh tests/browser/contracts --workers=2
 
       - name: Journal du serveur PHP en cas d'échec
         if: failure()
@@ -633,6 +636,16 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
           # .output est un dossier caché, exclu par défaut.
+          include-hidden-files: true
+
+      - name: Publier les preuves visuelles de la navigation
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.1
+        with:
+          name: preuves-navigation
+          path: tests/browser/.output/preuves-navigation
+          retention-days: 7
+          if-no-files-found: ignore
           include-hidden-files: true
 
       # Captures de preuve de l'assistant du formulaire (#286), produites par
