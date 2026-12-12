@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
-@section('title', '3omar · '.__('ui.documentation.title'))
+@section('title', __('ui.page_meta.documentation.title').' | 3omar')
+@section('meta_description', __('ui.page_meta.documentation.description'))
 
 @section('content')
 <div class="container payroll-rules">

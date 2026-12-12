@@ -153,6 +153,7 @@
             background: #21704F !important;
         }
         [data-bs-theme="dark"] .language-switcher-link.active {
+            color: #fff;
             background: #21704F;
         }
 

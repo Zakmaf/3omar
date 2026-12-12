@@ -16,6 +16,21 @@
 - La page documentation distingue paramètres, hypothèses et références citées.
 - Le mode net → brut (V1.1) utilise le même formulaire avec un sélecteur de mode en tête — pas de page séparée.
 
+## Aperçu de l’accueil (#114)
+
+La signature accompagne la question sur le net. Le bouton principal ouvre une simulation
+neuve. « Essayer cet exemple » charge le profil fictif Cadre, modifiable avant envoi.
+L’aperçu et le formulaire utilisent le même profil et l’exercice des nouvelles simulations
+web. Le serveur calcule les montants avec le moteur existant. Le statut de l’exercice
+accompagne l’exemple. Les guides salarié et employeur gardent leur propre exercice
+[documenté dans le guide de calcul](CALCUL.md#exercices-fiscaux-281).
+
+Le [contrat navigateur](../tests/browser/contracts/home-preview.spec.js) vérifie la visibilité
+du net sur mobile et compare les trois montants avec le résultat après envoi au clavier.
+Captures du premier écran avec données fictives en [français sur ordinateur](ux/114-accueil/fr1440.png),
+[français mobile](ux/114-accueil/fr390.png), [arabe RTL](ux/114-accueil/ar390.png)
+et [espagnol en thème sombre](ux/114-accueil/es320.png).
+
 ## Page résultat (#122)
 
 La page suit un ordre de lecture unique, identique à toutes les largeurs. Chaque
@@ -74,6 +89,28 @@ seulement à nommer les charges et à choisir les liens.
   (dont la retraite en 2027) sous « Points à vérifier », choix de saisie (AMO personnalisée, charges inconnues)
   dans le bloc informatif « Hypothèses de votre simulation ». La comparaison A/B et la page de
   gain 2027 gardent leur liste agrégée sous le titre neutre « Remarques sur la simulation ».
+
+## Commencer par le salaire (#377)
+
+Sur un formulaire neuf, le visiteur choisit le brut ou le net et voit le
+montant mensuel sans défiler à 390 × 844 dans les quatre langues. Deux
+volets donnent accès aux six profils modifiables et aux explications.
+Le formulaire annonce le profil chargé. Une erreur ou une reprise conserve
+son message avant le choix du mode.
+
+Le premier bouton de calcul suit le montant, le lien sur le barème et la
+catégorie. La confidentialité et les limites restent accessibles à côté.
+Le second bouton et la remise à zéro restent en fin de formulaire, sans
+recouvrir la saisie sur mobile. Le nom accessible de chaque raccourci
+mobile comporte le numéro affiché et le libellé de la rubrique.
+
+Le [contrat navigateur](../tests/browser/contracts/calculator-start.spec.js)
+vérifie les deux sens de saisie, le clavier, les profils et les contrastes
+du formulaire mobile. Captures de la première vue avec des données fictives
+en [français avant](ux/377-saisie/avant-fr390.png) et
+[après](ux/377-saisie/fr390.png), en [arabe](ux/377-saisie/ar390.png),
+en [espagnol sombre](ux/377-saisie/es320.png) et
+[sur ordinateur](ux/377-saisie/fr1440.png).
 
 ## Retours de navigation sans référent (#295)
 
