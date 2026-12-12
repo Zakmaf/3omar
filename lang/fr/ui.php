@@ -5,7 +5,7 @@ return [
     'meta_title' => '3omar · Le bulletin de paie Marocain open source',
     'meta_social' => 'Calculs expliqués, hypothèses explicites, simulations non enregistrées dans une base de données.',
     'skip' => 'Aller au contenu principal',
-    'nav' => ['home' => 'Accueil', 'calculator' => 'Calculateur', 'documentation' => 'Documentation', 'api' => 'API', 'language' => 'Langue'],
+    'nav' => ['home' => 'Accueil', 'calculator' => 'Calculateur', 'documentation' => 'Documentation', 'api' => 'API', 'language' => 'Langue', 'main' => 'Navigation principale'],
     'toggle_nav_aria' => 'Afficher la navigation',
     'theme_toggle_aria' => 'Basculer le mode sombre',
     'footer' => [

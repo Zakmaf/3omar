@@ -435,7 +435,7 @@
 <a class="skip-link" href="#main-content">{{ __('ui.skip') }}</a>
 
 
-<nav class="navbar navbar-expand-lg navbar-light">
+<nav class="navbar navbar-expand-lg navbar-light" aria-label="{{ __('ui.nav.main') }}">
     <div class="container">
         <a class="navbar-brand d-flex align-items-center" href="{{ route('home') }}">
             <img src="{{ asset('img/logo_header_400x100.png') }}" alt="3omar" height="40" width="160">
@@ -456,7 +456,7 @@
                     ? $retour_langue
                     : app(\App\Services\RetourNavigation::class)->pageCourante(request());
             @endphp
-            <ul class="navbar-nav ms-auto gap-1 align-items-lg-center" aria-label="Navigation principale">
+            <ul class="navbar-nav ms-auto gap-1 align-items-lg-center">
                 <li class="nav-item">
                     <a class="nav-link {{ request()->routeIs('home') ? 'active fw-semibold' : '' }}"
                        @if(request()->routeIs('home')) aria-current="page" @endif
@@ -493,7 +493,7 @@
                     </a>
                 </li>
                 <li class="nav-item mt-2 mt-lg-0">
-                    <div class="language-switcher" aria-label="{{ __('ui.nav.language') }}">
+                    <div class="language-switcher" role="group" aria-label="{{ __('ui.nav.language') }}">
                         <span class="language-switcher-label" aria-hidden="true">
                             <i class="bi bi-translate" aria-hidden="true"></i>
                         </span>
