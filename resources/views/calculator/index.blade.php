@@ -55,19 +55,62 @@
         font-weight: 700;
         white-space: nowrap;
     }
-    .quick-submit-panel {
-        display: grid;
-        gap: 1rem;
-        grid-template-columns: 1fr auto;
-        align-items: center;
+    .calculator-help, .quick-submit-panel, #payrollForm .form-text { color: var(--ink-2); }
+    .calculator-help summary, .calculator-help a, .quick-submit-panel a {
+        color: var(--g-600);
+        font-weight: 600;
     }
+    .calculator-help summary { padding-block: .625rem; }
+    .calculator-help { border-block: 1px solid var(--hairline-strong); }
+    .calculator-help .profile-card { border: 1px solid var(--g-200); }
+    .calculator-help .profile-card[aria-current] {
+        border-color: var(--g-500);
+        background: var(--s-succ-bg);
+    }
+    .calculator-help .profile-card:hover { background: var(--g-50); }
+    .calculator-help .profile-card span { overflow-wrap: anywhere; }
+    .calculator-modes { display: flex; }
+    .calculator-modes .btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: 1;
+        padding: .625rem .5rem;
+        border-color: var(--g-500);
+        color: var(--g-600);
+        background: var(--paper);
+        font-weight: 600;
+    }
+    .calculator-modes .btn:first-of-type {
+        border-start-end-radius: 0;
+        border-end-end-radius: 0;
+    }
+    .calculator-modes .btn:last-of-type {
+        border-start-start-radius: 0;
+        border-end-start-radius: 0;
+        margin-inline-start: -1px;
+    }
+    .calculator-modes .btn-check:checked + .btn {
+        background: #21704F;
+        color: white;
+        border-color: #21704F;
+    }
+    .calculator-modes .btn-check:focus-visible + .btn,
+    .quick-submit-panel .btn:focus-visible {
+        outline: 3px solid var(--s-info);
+        outline-offset: 3px;
+    }
+    .quick-submit-panel .btn {
+        background: #21704F;
+        color: white;
+        padding: .75rem 1.25rem;
+        font-weight: 700;
+    }
+    .quick-submit-panel .btn:hover { background: #1A5B40; }
     @media (max-width: 767.98px) {
-        .quick-submit-panel {
-            grid-template-columns: 1fr;
-        }
-        .quick-submit-panel .btn {
-            width: 100%;
-        }
+        .quick-submit-panel .btn { width: 100%; }
+        .calculator-modes .btn { font-size: .9375rem; }
+        .step-section > summary { padding: .875rem; gap: .5rem; }
     }
 
     /* ---- Wizard sidebar (desktop) ---- */
@@ -146,11 +189,11 @@
         content: counter(wizard-step);
     }
     .wizard-step.active .wizard-step-number {
-        background: var(--g-500);
+        background: #21704F;
         color: #fff;
     }
     .wizard-step.completed .wizard-step-number {
-        background: var(--s-succ);
+        background: #1B7A4A;
         color: #fff;
     }
     .wizard-step.completed .wizard-step-number::before {
@@ -159,7 +202,7 @@
     .wizard-step-label {
         font-size: .8rem;
         font-weight: 600;
-        color: var(--ink-1);
+        color: var(--ink);
         line-height: 1.3;
     }
     .wizard-step-summary {
@@ -179,16 +222,12 @@
         gap: .4rem;
         overflow-x: auto;
         padding: .5rem 0;
-        scrollbar-width: none;
-        -ms-overflow-style: none;
-    }
-    .wizard-progress-mobile::-webkit-scrollbar {
-        display: none;
+        scrollbar-width: thin;
     }
     .wizard-progress-pill {
         flex-shrink: 0;
-        width: 32px;
-        height: 32px;
+        width: 44px;
+        height: 44px;
         border-radius: 50%;
         border: 2px solid var(--g-200);
         background: transparent;
@@ -204,13 +243,13 @@
         padding: 0;
     }
     .wizard-progress-pill.active {
-        border-color: var(--g-500);
-        background: var(--g-500);
+        border-color: #21704F;
+        background: #21704F;
         color: #fff;
     }
     .wizard-progress-pill.completed {
-        border-color: var(--s-succ);
-        background: var(--s-succ);
+        border-color: #1B7A4A;
+        background: #1B7A4A;
         color: #fff;
     }
 
@@ -255,56 +294,11 @@
         ];
     @endphp
 
-    <div class="row mb-4">
-        <div class="col">
-            <div class="eyebrow mb-2">{{ __('ui.calculator.eyebrow') }}</div>
-            <h1 class="h2 fw-bold mb-2"><i class="bi bi-calculator me-2" style="color:var(--g-500)" aria-hidden="true"></i>{{ __('ui.calculator.title') }}</h1>
-            <p class="page-intro mb-0" style="color:var(--ink-2)">{{ __('ui.calculator.intro') }}</p>
-        </div>
-    </div>
-
-    {{-- Pre-simulation confidence panel --}}
-    <div class="row g-3 mb-4 no-print">
-        <div class="col-sm-6 col-lg-3">
-            <div class="d-flex align-items-start gap-2 p-3 h-100 rounded-3" style="background:var(--s-succ-bg);border:1px solid var(--g-200)">
-                <i class="bi bi-calculator flex-shrink-0 mt-1" style="color:var(--s-succ)" aria-hidden="true"></i>
-                <div>
-                    <div class="small fw-semibold mb-1">{{ __('ui.home.coverage_title') }}</div>
-                    <div class="small" style="color:var(--ink-2)">{{ __('ui.calculator.coverage_items') }}</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-sm-6 col-lg-3">
-            <div class="d-flex align-items-start gap-2 p-3 h-100 rounded-3" style="background:var(--s-info-bg);border:1px solid var(--g-200)">
-                <i class="bi bi-shield-check flex-shrink-0 mt-1" style="color:var(--s-info)" aria-hidden="true"></i>
-                <div>
-                    <div class="small fw-semibold mb-1">{{ __('ui.footer.privacy') }}</div>
-                    <div class="small" style="color:var(--ink-2)">{{ __('ui.footer.privacy_detail') }}</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-sm-6 col-lg-3">
-            <div class="d-flex align-items-start gap-2 p-3 h-100 rounded-3" style="background:var(--s-warn-bg);border:1px solid var(--g-200)">
-                <i class="bi bi-exclamation-triangle flex-shrink-0 mt-1" style="color:var(--s-warn)" aria-hidden="true"></i>
-                <div>
-                    <div class="small fw-semibold mb-1">{{ __('ui.trust.limits_title') }}</div>
-                    <div class="small" style="color:var(--ink-2)">
-                        {{ __('ui.home.free') }}
-                        <a href="{{ route('trust') }}" class="d-inline ms-1" style="color:var(--s-warn)">{{ __('ui.home.trust_link') }}</a>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-sm-6 col-lg-3">
-            <div class="d-flex align-items-start gap-2 p-3 h-100 rounded-3" style="background:var(--g-50);border:1px solid var(--g-200)">
-                <i class="bi bi-clock flex-shrink-0 mt-1" style="color:var(--g-600)" aria-hidden="true"></i>
-                <div>
-                    <div class="small fw-semibold mb-1">{{ __('ui.calculator.eyebrow') }}</div>
-                    <div class="small" style="color:var(--ink-2)">{{ __('ui.calculator.simple_text') }}</div>
-                </div>
-            </div>
-        </div>
-    </div>
+    <header class="mb-3">
+        <div class="eyebrow mb-2">{{ __('ui.calculator.eyebrow') }}</div>
+        <h1 class="h2 fw-bold mb-2">{{ __('ui.calculator.title') }}</h1>
+        <p class="page-intro mb-0" style="color:var(--ink-2)">{{ __('ui.calculator.submit_hint') }}</p>
+    </header>
 
     @if ($errors->any())
     <div class="alert alert-danger border-0 shadow-sm mb-4" role="alert" tabindex="-1" id="formErrors">
@@ -349,34 +343,37 @@
     </div>
     @endif
 
-    {{-- Ready-to-use simulation profiles (#51) --}}
-    <section class="section-card p-3 p-md-4 mb-4 no-print" aria-labelledby="profiles-title">
-        <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-1">
-            <h2 id="profiles-title" class="h6 fw-bold mb-0">
-                <i class="bi bi-magic me-2" style="color:var(--g-500)" aria-hidden="true"></i>{{ __('ui.calculator.profiles_title') }}
-            </h2>
-        </div>
-        <p class="small mb-3" style="color:var(--ink-2)">{{ __('ui.calculator.profiles_intro') }}</p>
-        <div class="row g-2">
-            @foreach ($profiles as $slug => $profile)
-            <div class="col-6 col-lg-4">
-                <a href="{{ route('calculator.index', ['profil' => $slug]) }}"
-                   class="d-flex align-items-start gap-2 p-3 h-100 rounded-3 text-decoration-none profile-card"
-                   style="border:1px solid {{ $profile_loaded === $slug ? 'var(--g-500)' : 'var(--g-200)' }};background:{{ $profile_loaded === $slug ? 'var(--s-succ-bg)' : 'transparent' }}"
-                   @if ($profile_loaded === $slug) aria-current="true" @endif>
-                    <i class="bi {{ $profile['icon'] }} flex-shrink-0 mt-1" style="color:var(--g-500)" aria-hidden="true"></i>
-                    <span>
-                        <span class="d-block small fw-semibold" style="color:var(--ink-1)">{{ __('ui.calculator.profiles.'.$slug.'.label') }}</span>
-                        <span class="d-block small" style="color:var(--ink-2)">{{ __('ui.calculator.profiles.'.$slug.'.text') }}</span>
-                    </span>
-                </a>
+    <div class="calculator-help d-sm-flex flex-wrap column-gap-4 mb-3 no-print">
+        <details>
+            <summary>{{ __('ui.calculator.profiles_title') }}</summary>
+            <p class="small mb-3" style="color:var(--ink-2)">{{ __('ui.calculator.profiles_intro') }}</p>
+            <div class="row g-2">
+                @foreach ($profiles as $slug => $profile)
+                <div class="col-12 col-sm-6 col-lg-4">
+                    <a href="{{ route('calculator.index', ['profil' => $slug]) }}"
+                       class="d-flex align-items-start gap-2 p-3 h-100 rounded-3 text-decoration-none profile-card"
+                       @if ($profile_loaded === $slug) aria-current="true" @endif>
+                        <i class="bi {{ $profile['icon'] }} flex-shrink-0 mt-1" style="color:var(--g-500)" aria-hidden="true"></i>
+                        <span>
+                            <span class="d-block small fw-semibold" style="color:var(--ink)">{{ __('ui.calculator.profiles.'.$slug.'.label') }}</span>
+                            <span class="d-block small" style="color:var(--ink-2)">{{ __('ui.calculator.profiles.'.$slug.'.text') }}</span>
+                        </span>
+                    </a>
+                </div>
+                @endforeach
             </div>
-            @endforeach
-        </div>
-        <p class="small mb-0 mt-3" style="color:var(--ink-3)">
-            <i class="bi bi-info-circle me-1" aria-hidden="true"></i>{{ __('ui.calculator.profiles_note') }}
-        </p>
-    </section>
+            <p class="small mb-3 mt-3">
+                <i class="bi bi-info-circle me-1" aria-hidden="true"></i>{{ __('ui.calculator.profiles_note') }}
+            </p>
+        </details>
+        <details>
+            <summary>{{ __('ui.home.coverage_title') }}</summary>
+            <p class="mb-2">{{ __('ui.calculator.coverage_items') }}</p>
+            <h2 class="h6 fw-bold">{{ __('ui.calculator.journey_title') }}</h2>
+            <p class="mb-2">{{ __('ui.calculator.step_skip') }}</p>
+            <a class="d-inline-flex align-items-center py-2 mb-2" href="{{ route('trust') }}">{{ __('ui.home.trust_link') }}</a>
+        </details>
+    </div>
 
     <form method="POST" action="{{ route('calculator.calculer') }}" id="payrollForm">
         @csrf
@@ -386,28 +383,11 @@
         <input type="hidden" name="comparer_a" value="{{ $comparison_a }}">
         @endif
 
-        <div class="section-card p-3 p-md-4 mb-4 d-flex flex-column gap-3">
-            <div class="quick-submit-panel">
-                <div>
-                    <div class="fw-semibold">{{ __('ui.calculator.journey_title') }}</div>
-                    <div class="small" style="color:var(--ink-2)">{{ __('ui.calculator.journey_text') }}</div>
-                    <div class="small mt-2" style="color:var(--ink-3)">{{ __('ui.calculator.submit_hint') }}</div>
-                </div>
-                <button type="submit" class="btn btn-lg text-white fw-bold px-4" style="background:var(--g-500); font-family:var(--f-body)">
-                    <i class="bi bi-calculator-fill me-2" aria-hidden="true"></i>{{ __('ui.calculator.submit') }}
-                </button>
-            </div>
-            <div class="btn-group" role="group" aria-label="{{ __('ui.calculator.mode_label') }}">
-                <input type="radio" class="btn-check" name="mode" id="modeGrossToNet" value="gross_to_net" autocomplete="off" {{ $mode === 'gross_to_net' ? 'checked' : '' }}>
-                <label class="btn fw-semibold" for="modeGrossToNet" style="border:1px solid var(--g-500);color:var(--g-600)">
-                    <i class="bi bi-arrow-down-circle me-1" aria-hidden="true"></i>{{ __('ui.calculator.mode_gross_to_net') }}
-                </label>
-
-                <input type="radio" class="btn-check" name="mode" id="modeNetToGross" value="net_to_gross" autocomplete="off" {{ $mode === 'net_to_gross' ? 'checked' : '' }}>
-                <label class="btn fw-semibold" for="modeNetToGross" style="border:1px solid var(--g-500);color:var(--g-600)">
-                    <i class="bi bi-arrow-up-circle me-1" aria-hidden="true"></i>{{ __('ui.calculator.mode_net_to_gross') }}
-                </label>
-            </div>
+        <div class="calculator-modes mb-2 mb-lg-3" role="group" aria-label="{{ __('ui.calculator.mode_label') }}">
+            <input type="radio" class="btn-check" name="mode" id="modeGrossToNet" value="gross_to_net" autocomplete="off" {{ $mode === 'gross_to_net' ? 'checked' : '' }}>
+            <label class="btn" for="modeGrossToNet">{{ __('ui.calculator.mode_gross_to_net') }}</label>
+            <input type="radio" class="btn-check" name="mode" id="modeNetToGross" value="net_to_gross" autocomplete="off" {{ $mode === 'net_to_gross' ? 'checked' : '' }}>
+            <label class="btn" for="modeNetToGross">{{ __('ui.calculator.mode_net_to_gross') }}</label>
         </div>
 
         {{-- Description commune des boutons de l'assistant pour une rubrique fermée et renseignée (#286) --}}
@@ -421,13 +401,11 @@
                     <button type="button"
                             class="wizard-progress-pill{{ $i === 0 ? ' active' : '' }}"
                             data-wizard-mobile="{{ $i }}"
-                            aria-label="{{ __('ui.calculator.'.$ws['key']) }}">{{ $i + 1 }}</button>
+                            aria-label="{{ $i + 1 }}. {{ __('ui.calculator.'.$ws['key']) }}">{{ $i + 1 }}</button>
                     @endforeach
                 </div>
             </nav>
         </div>
-
-        <p class="text-muted small mb-3"><i class="bi bi-signpost-split me-1" aria-hidden="true"></i>{{ __('ui.calculator.step_skip') }} : cliquez sur une rubrique dans la barre de navigation.</p>
 
         {{-- Two-column wizard layout --}}
         <div class="row g-4">
@@ -454,13 +432,6 @@
                         </li>
                         @endforeach
                     </ul>
-
-                    {{-- Sidebar submit --}}
-                    <div class="mt-3 pt-3" style="border-top:1px solid var(--hairline)">
-                        <button type="submit" class="btn btn-sm text-white fw-bold w-100" style="background:var(--g-500); font-family:var(--f-body)">
-                            <i class="bi bi-calculator-fill me-1" aria-hidden="true"></i>{{ __('ui.calculator.submit') }}
-                        </button>
-                    </div>
                 </nav>
             </div>
 
@@ -557,6 +528,16 @@
 
                     </div>
                 </details>
+
+                <div class="quick-submit-panel d-flex flex-column flex-md-row align-items-md-center gap-3 mb-4">
+                    <button type="submit" class="btn flex-shrink-0">
+                        <i class="bi bi-calculator me-2" aria-hidden="true"></i>{{ __('ui.calculator.submit') }}
+                    </button>
+                    <p class="small mb-0">
+                        {{ __('ui.footer.privacy') }} {{ __('ui.footer.privacy_detail') }}
+                        <a href="{{ route('trust') }}">{{ __('ui.home.trust_link') }}</a>
+                    </p>
+                </div>
 
                 {{-- 2. Primes et anciennete --}}
                 <details class="step-section section-card mb-3" id="step-primes" data-step-section {{ old('nb_annees_anciennete') || old('prime_bilan') || old('prime_rendement') || old('autres_primes') ? 'open' : '' }}>
@@ -1032,7 +1013,7 @@
         </div>
 
         {{-- Submit --}}
-        <div class="row mb-5 mobile-sticky">
+        <div class="row mb-5">
             <div class="col d-flex flex-column flex-sm-row justify-content-center gap-2 action-bar p-3">
                 <button type="submit" class="btn btn-lg px-5 text-white fw-bold"
                         style="background:var(--g-500); min-width:240px; font-family:var(--f-body)">
