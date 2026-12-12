@@ -81,7 +81,7 @@ docker run -d --name 3omar-browser-app --entrypoint php \
 docker run --rm -v "$PWD":/work -v 3omar_browser_node_modules:/work/node_modules -w /work \
   mcr.microsoft.com/playwright:v1.65.2-noble npm ci
 
-# 6. Lancer la suite
+# 6. Lancer la suite avec un seul worker par défaut
 ./tests/browser/run.sh tests/browser/contracts
 
 # Cibler un seul fichier ou un seul contrat
@@ -94,6 +94,11 @@ docker run --rm -v "$PWD":/work -v 3omar_browser_node_modules:/work/node_modules
 # Accepter une évolution voulue du squelette de la page
 ./tests/browser/run.sh tests/browser/contracts/result-structure.spec.js --update-snapshots
 ```
+
+Pour reproduire la répartition de la CI à l’étape 6, lancer
+`CI=true ./tests/browser/run.sh tests/browser/contracts --workers=2`.
+Les deux workers se partagent les fichiers. Dans chaque fichier, les tests
+restent séquentiels. Playwright ne relance aucun test en échec.
 
 Le tag `3omar-app:latest` est celui que l'étape 4 lance : il est construit explicitement à
 l'étape 2 et ne dépend ni du nom du dossier de clonage ni du nom d'image généré par
@@ -119,9 +124,10 @@ copie du code ne prouve rien. Les versions de Playwright et d'axe sont figées p
 `package-lock.json` et l'image Playwright est épinglée : aucune version n'est téléchargée
 implicitement.
 
-Le job CI `Tests navigateur` (`.github/workflows/ci.yml`) rejoue ces étapes sur chaque PR
-vers `main` et chaque push sur `main`, avec l'image de développement construite et taguée
-`3omar-app:latest` dans le job (`docker/php/Dockerfile`).
+Le job CI `Tests navigateur` rejoue ces étapes sur les PR qui dépassent le
+[périmètre documentaire](../CONTRIBUTING.md#contrôles-exécutés-sur-une-pr),
+à chaque push sur `main` et chaque jour. Il construit l’image de développement
+`3omar-app:latest` avec `docker/php/Dockerfile`.
 En cas d'échec, le rapport HTML et les traces sont publiés en artefact `rapport-navigateur`.
 Le contrat `exercice-parcours.spec.js` écrit ses captures de preuve dans
 `tests/browser/.output/preuves-exercice/`, publiées à chaque exécution en artefact
@@ -133,6 +139,9 @@ Fiabilité en mobile (`trajectoire-fr-mobile-390x844.png`,
 Ce dossier est vidé par Playwright au début de chaque run.
 Une montée de version de Playwright change ensemble `package.json`, `package-lock.json`,
 l'image de `tests/browser/run.sh`, celle de ce document et celle du job.
+Avant toute étape Docker, la CI vérifie cet alignement avec
+`node tests/browser/check-versions.js`. Ce contrôle fonctionne aussi en local
+avec Node.js, sans installation npm.
 
 → Matrice de vérification, captures et principes : [UX.md](UX.md)
 

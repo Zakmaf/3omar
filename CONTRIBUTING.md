@@ -42,6 +42,18 @@ Le job d’audit vérifie aussi les dépendances de développement du harnais na
 
 Pour vérifier le style avant envoi, exécuter `bash .github/scripts/style-redactionnel.sh origin/main` après le commit. Pour retrouver les exécutions de la branche principale, utiliser `gh run list --workflow ci.yml --branch main`.
 
+### Contrôles exécutés sur une PR
+
+Le job de style compare le résultat de fusion à sa base. Il compte les deux chemins d’un renommage. PHPUnit vérifie les exemples de `docs/API.md` même sur une PR documentaire.
+
+| Fichiers modifiés | Contrôles attendus avant `gate` |
+|---|---|
+| Uniquement les guides racine, le Markdown de `docs/`, les PNG de `docs/ux/` ou la charte HTML | Style, PHPUnit et audit |
+| Code, tests ou autres fichiers, même avec de la documentation | Les précédents, Pint, image de production et navigateur |
+| Au moins un chemin sous `.github/` ou `docker/`, ou bien `.dockerignore`, `config/app.php`, `docs/RELEASES.md` | Tous, y compris les quatre contrôles de tags |
+
+Un diff vide, un push sur `main` et la CI quotidienne déclenchent tous les contrôles. Une erreur de lecture du diff fait échouer la CI. [Le script de sélection](.github/scripts/ci-scope.js) précise les chemins et vérifie les résultats. Tout échec, annulation ou saut imprévu bloque `gate`. Après une modification de ce script, lancer `node --test .github/scripts/ci-scope.test.js`.
+
 ## Releases
 
 Seul Daemon publie les releases via le compte machine `zakmaf-bot` dans les cas ci-dessous. Les agents de développement ne publient jamais. La release GitHub crée le tag sur le commit choisi de `main` et déclenche le [workflow de publication](.github/workflows/docker-release.yml). Ne pas pousser de tag à la main ni ajouter de déclenchement manuel. Le propriétaire ou son opérateur autorisé assure séparément le déploiement.
