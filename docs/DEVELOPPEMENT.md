@@ -81,7 +81,7 @@ docker run -d --name 3omar-browser-app --entrypoint php \
 docker run --rm -v "$PWD":/work -v 3omar_browser_node_modules:/work/node_modules -w /work \
   mcr.microsoft.com/playwright:v1.65.2-noble npm ci
 
-# 6. Lancer la suite
+# 6. Lancer la suite avec un seul worker par défaut
 ./tests/browser/run.sh tests/browser/contracts
 
 # Cibler un seul fichier ou un seul contrat
@@ -94,6 +94,11 @@ docker run --rm -v "$PWD":/work -v 3omar_browser_node_modules:/work/node_modules
 # Accepter une évolution voulue du squelette de la page
 ./tests/browser/run.sh tests/browser/contracts/result-structure.spec.js --update-snapshots
 ```
+
+Pour reproduire la répartition de la CI à l’étape 6, lancer
+`CI=true ./tests/browser/run.sh tests/browser/contracts --workers=2`.
+Les deux workers se partagent les fichiers. Dans chaque fichier, les tests
+restent séquentiels. Playwright ne relance aucun test en échec.
 
 Le tag `3omar-app:latest` est celui que l'étape 4 lance : il est construit explicitement à
 l'étape 2 et ne dépend ni du nom du dossier de clonage ni du nom d'image généré par
@@ -133,6 +138,9 @@ Fiabilité en mobile (`trajectoire-fr-mobile-390x844.png`,
 Ce dossier est vidé par Playwright au début de chaque run.
 Une montée de version de Playwright change ensemble `package.json`, `package-lock.json`,
 l'image de `tests/browser/run.sh`, celle de ce document et celle du job.
+Avant toute étape Docker, la CI vérifie cet alignement avec
+`node tests/browser/check-versions.js`. Ce contrôle fonctionne aussi en local
+avec Node.js, sans installation npm.
 
 → Matrice de vérification, captures et principes : [UX.md](UX.md)
 
