@@ -18,7 +18,7 @@ Version en ligne : [3omar.ma](https://3omar.ma)
 - **Parcours guidé** : saisie par étapes avec récapitulatif en temps réel.
 - **Profils prêts à l'emploi** : profils pédagogiques chargeables en un clic, puis librement modifiables.
 - **Comparaison de scénarios** : deux simulations côte à côte, avec écarts absolus et relatifs sur le net, l'IR, les cotisations et le coût employeur.
-- **Gain fiscal d'un projet de loi de finances** : la même simulation recalculée selon les règles en vigueur et selon l'exercice en projet, à brut constant, avec l'écart sur le net et sa décomposition entre barème et frais professionnels, présentée comme estimation tant que le texte n'est pas adopté.
+- **Écart de net à brut constant**. La comparaison estime l’effet du barème de l’IR, des frais professionnels et des charges de famille. Consultez les [hypothèses de calcul](docs/CALCUL.md#exercices-fiscaux-281) pour connaître la source et les limites de chaque exercice.
 - **Partage par lien** : une simulation ou une comparaison se retrouve et se transmet via son URL, sans base de données ; l'URL contient les valeurs saisies, encodées mais non chiffrées.
 - **Fiabilité** : la page `/fiabilite` documente chaque règle avec sa source et son niveau de confiance.
 - **Guides thématiques** : salaire net, coût employeur, CNSS et AMO, prime d'ancienneté, chacun illustré par un exemple calculé et un lien vers le simulateur prérempli.
@@ -29,14 +29,7 @@ La feuille de route est gérée dans les [issues GitHub](https://github.com/Zakm
 
 ## Démarrage rapide
 
-**Développement :**
-```bash
-cp .env.example .env && docker compose up -d --build
-docker run --rm -v "$PWD":/app -v paie_maroc_vendor:/app/vendor \
-  -w /app composer:2 composer install
-docker compose exec app php artisan key:generate
-# → http://localhost:49173
-```
+**Développement.** Suivre le [démarrage local avec Docker Compose](docs/DEVELOPPEMENT.md#lancer-lenvironnement) pour accéder au simulateur sur [localhost:49173](http://localhost:49173).
 
 **Production.** Suivre le [démarrage de l’image Docker](docs/DEPLOIEMENT.md#démarrage-rapide) pour choisir une version stable, préparer la clé une seule fois et configurer le reverse proxy.
 
