@@ -1,5 +1,52 @@
 # Releases
 
+## v3.8.0 - 2026-12-12
+
+Notes préparées le 12 décembre 2026 à Casablanca. La date de publication figure sur GitHub.
+
+### Nouveautés
+
+- La prime d’ancienneté de Salma augmente. L’accueil montre combien elle gagne en net et ce que la hausse coûte à son employeur. Vous pouvez refaire le calcul avec son bulletin fictif. #114 #383
+- Les nouvelles simulations web utilisent l’exercice 2027. Depuis une archive 2026, vous pouvez reprendre la même saisie en 2027 si elle reste valide. #349
+- À salaire égal, le détail du gain explique la part de l’écart de net liée au barème de l’IR, aux frais professionnels et aux charges de famille. #349
+
+### Améliorations
+
+- Sur mobile, vous pouvez saisir votre salaire mensuel dès l’ouverture du calculateur ou partir d’un des six exemples. #377
+- Les aperçus des liens distinguent le calculateur, les règles de paie, la page Fiabilité et l’API dans les quatre langues du site. #378
+- La documentation de l’API distingue les exercices calculables, 2026 et 2027, des années 2028 à 2031, pour lesquelles seul le barème est disponible. #351
+
+### Correctifs
+
+- Le résultat signale un coût employeur partiel quand des cotisations patronales manquent. #208
+- Sur petit écran, les tableaux des règles de paie se consultent sans décaler toute la page. L’exemple de l’AMO précise le traitement des avantages en nature. #58
+- Les lecteurs d’écran identifient la navigation, le choix de langue et les en-têtes de ligne du tableau de fiabilité. #355 #326
+- Le contrat OpenAPI précise quand le champ `type` est obligatoire pour les heures supplémentaires et les indemnités, conformément à la validation existante. #345
+- Lors du calcul du brut à partir d’un net cible, `resolution_net.iterations` indique le nombre d’itérations réellement effectuées. #353
+
+### Mise à jour de la stack
+
+- L’image de développement utilise Composer 2.11. #330
+- Les tests utilisent PHPUnit 13.5.1, Playwright 1.65.2 et `@axe-core/playwright` 4.14.1. #347 #359 #335
+- Les tests navigateur vérifient la cible locale et les versions avant de démarrer. La CI répartit les tests et audite les dépendances npm. #328 #329 #372 #341
+- Sur les PR, la CI sélectionne les contrôles selon les fichiers modifiés. Le contrôle `gate` vérifie que chaque omission est prévue. #374
+
+### Migration
+
+Aucune migration de données depuis `v3.7.3`. Les anciens liens sans exercice et les exemples des guides restent en 2026. L’API v1 conserve 2026 si `exercice` est absent ou vaut `null`. Pour reproduire une nouvelle simulation web, envoyez explicitement `"exercice": 2027` dans les deux sens du calcul. #349
+
+**Limites de la simulation 2027.** Le simulateur s’appuie sur le texte adopté du PLF n° 60-26. La vérification de sa publication au Bulletin officiel reste ouverte. Les nouvelles règles des contrats d’assurance retraite restent hors calcul. Une saisie de retraite en 2027 déclenche un avertissement. #297 #350
+
+Après la publication GitHub, vérifiez que `v3.8.0`, `v3.8`, `v3` et `latest` ont le même digest sur GHCR. Le déploiement reste manuel.
+
+```bash
+docker pull ghcr.io/zakmaf/3omar:v3.8.0
+```
+
+Recréez le conteneur avec cette image en conservant la clé `APP_KEY`. Si vous imposez `APP_VERSION`, alignez sa valeur sur `v3.8.0` ou retirez cette surcharge. Comparez le digest de l’image exécutée à celui du tag exact sur GHCR. Vérifiez l’accueil, `/api/v1/health` et l’absence de chaînes de requête et de référents dans les journaux d’accès.
+
+---
+
 ## v3.7.3 - 2026-12-11
 
 Entrée préparée le 2026-12-11 (Casablanca). Cette date n'est pas une preuve de publication. Version corrective : aucune nouvelle fonctionnalité, et aucun changement du calcul de l'IR 2027. Depuis le tag v3.7.2, seuls les correctifs #357 (qui corrige #356) et #339 (qui corrige #338) sont intégrés.
