@@ -8,7 +8,7 @@ class CalculatorHelpRendersConfigurationTest extends TestCase
 {
     public function test_calculator_help_texts_follow_the_payroll_configuration_in_every_locale(): void
     {
-        config(['payroll.amo.taux' => 0.03, 'payroll.smig.heures_legales' => 190]);
+        config(['payroll.amo.taux' => 0.03, 'payroll.amo.taux_patronal' => 0.0425, 'payroll.smig.heures_legales' => 190]);
 
         $expectedRates = [
             'fr' => '3,00',
@@ -27,18 +27,21 @@ class CalculatorHelpRendersConfigurationTest extends TestCase
             $response = $this->withSession(['locale' => $locale])->get('/calculateur');
 
             $response->assertOk();
-            $response->assertSee($expectedRates[$locale].'% (', false);
+            $response->assertSee(__('ui.calculator.amo_override_help', [
+                'rate' => $expectedRates[$locale],
+                'employer' => in_array($locale, ['en', 'ar'], true) ? '4.25' : '4,25',
+            ], $locale));
             $response->assertSee($expectedHours[$locale], false);
         }
     }
 
-    public function test_calculator_help_texts_are_unchanged_at_default_configuration(): void
+    public function test_calculator_shows_both_amo_rates_at_default_configuration(): void
     {
         $expected = [
-            'fr' => 'taux légal AMO salarié de 2,26% (Loi 65-00)',
-            'en' => 'legal employee AMO rate of 2.26% (Law 65-00)',
-            'es' => 'tasa legal AMO del empleado del 2,26% (Ley 65-00)',
-            'ar' => 'النسبة القانونية لـ AMO الخاصة بالأجير وهي 2.26% (القانون 65-00)',
+            'fr' => ['Le taux salarié standard est de 2,26 %', 'conserve 4,11 % pour l’employeur'],
+            'en' => ['standard employee rate is 2.26%', 'employer rate at 4.11%'],
+            'es' => ['tasa estándar del empleado es del 2,26 %', 'un 4,11 % para el empleador'],
+            'ar' => ['النسبة العادية للأجير هي 2.26%', 'نسبة 4.11% للمشغّل'],
         ];
         $expectedHours = [
             'fr' => 'Salaire base / 191 h',

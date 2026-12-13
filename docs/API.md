@@ -140,8 +140,9 @@ Le champ `version` reflete toujours la version de l'application actuellement dep
 | `conjoint_charge` | boolean | Conjoint a charge |
 | `cimr_taux` | number (0-100) | Taux CIMR salarie en pourcentage |
 | `cimr_taux_employeur` | number (0-100) | Taux CIMR employeur en pourcentage |
-| `amo_taux_salarie_personnalise` | boolean | Active un taux AMO salarie personnalise (derogatoire, `false` par defaut : le taux legal 2,26 % s'applique) |
-| `amo_taux_salarie` | number (0-100) | Taux AMO salarie applique quand `amo_taux_salarie_personnalise` est actif (peut etre `0`). Ignore sinon. Genere un avertissement dans `avertissements` quand actif ; n'affecte pas la part patronale AMO. Voir `docs/CALCUL.md` et issue #128 pour le contexte reglementaire. |
+| `amo_mode` | string ou null | `standard`, `sans_prelevement` ou `personnalise`. Un mode explicite prime sur l’ancien booléen. |
+| `amo_taux_salarie_personnalise` | boolean | Compatibilité sans mode ou avec mode nul. Si vrai, active le taux saisi, nul par défaut. Sinon, le taux standard reste actif. |
+| `amo_taux_salarie` | number (0-100) | Pourcentage obligatoire en mode `personnalise`. Les modes `standard` et `sans_prelevement` ignorent sa valeur. |
 | `retraite_complementaire_mensuel` | number (0-10000000) | Retraite complementaire (MAD) |
 | `rc_part_employeur` | number (0-10000000) | Part employeur retraite complementaire (MAD) |
 | `mutuelle_salarie` | number (0-10000000) | Cotisation mutuelle salarie (MAD) |
@@ -157,7 +158,7 @@ Le champ `version` reflete toujours la version de l'application actuellement dep
 | `indemnites` | array | Indemnites exonerees (max 10) |
 | `avantages_cnss` | number (0-10000000) | Avantages exclus de l'assiette CNSS et AMO mais imposables a l'IR (MAD) |
 
-Omission et valeur `null` : tous les champs de ce tableau sont facultatifs et acceptent aussi `null` explicite (`nullable: true` dans `openapi.json`, verifie contre la validation par `OpenApiContractTest`). Pour la plupart, `null` equivaut a l'omission : le moteur applique la meme valeur par defaut. Cela vaut aussi pour `heures_sup` et `indemnites` a `null`, et pour les membres `nb_heures` et `montant` a `null` (la ligne est ignoree).
+En mode `personnalise`, le taux `amo_taux_salarie` doit être présent et non nul au sens JSON (la valeur numérique 0 est admise). En dehors de cette condition, les champs du tableau sont facultatifs et acceptent aussi `null` explicite (`nullable: true` dans `openapi.json`, verifie contre la validation par `OpenApiContractTest`). Pour la plupart, `null` equivaut a l'omission : le moteur applique la meme valeur par defaut. Cela vaut aussi pour `heures_sup` et `indemnites` a `null`, et pour les membres `nb_heures` et `montant` a `null` (la ligne est ignoree).
 
 Exception : pour les champs patronaux `cimr_taux_employeur`, `rc_part_employeur`, `mutuelle_patronale`, `assurance_at_taux` et `assurance_rc_pro`, `null` signifie « inconnu », pas « absent ». Le montant correspondant n'est pas compte, l'indicateur de la reponse (`cimr_taux_employeur_inconnu`, `rc_part_employeur_inconnu`, `mutuelle_patronale_inconnue`, `assurance_at_inconnue` ou `assurance_rc_pro_inconnue`) vaut `true`, ainsi que `cout_employeur_partiel`. Omettre le champ ne leve aucun de ces indicateurs.
 
@@ -170,6 +171,12 @@ Dans les deux modes, chaque ligne de `heures_sup` ou d'`indemnites` exige `type`
 Tout autre champ est ignore par l'API, sans erreur ni avertissement. Les exemples de requete et de reponse de ce document et de `openapi.json` sont verifies contre le moteur par `tests/Feature/Api/V1/OpenApiContractTest.php`.
 
 Chaque montant est borne a 10 000 000 MAD et chaque taux a 100 (bornes techniques, pas reglementaires) : une valeur au-dela renvoie un 422 qui nomme le champ. Des valeurs toutes valides peuvent encore donner un `salaire_net` negatif (retenues superieures a la remuneration) : la reponse reste un 200 et `avertissements` le signale.
+
+### AMO sur le bulletin
+
+Les deux routes permettent de reproduire une absence de retenue avec `"amo_mode": "sans_prelevement"`. La réponse renvoie `amo_mode`, les taux appliqués en fractions (`amo_taux_salarie`, `amo_taux_patronal`) et les montants en MAD (`cotisation_amo`, `cout_amo_patronal`). Sur 10 000 MAD soumis, ce choix donne 0 et 411 MAD. Le taux patronal standard reste une hypothèse. Le message dans `avertissements` invite à vérifier les deux parts. Voir [les hypothèses de paie](CALCUL.md#amo-sur-le-bulletin).
+
+### Provenance fiscale
 
 Chaque resultat de simulation indique sa provenance fiscale, independamment de la version de l'application (`/api/v1/health`) :
 
