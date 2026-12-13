@@ -27,5 +27,5 @@ if [ "${APP_ENV}" = "local" ]; then
     php artisan config:clear --ansi 2>/dev/null || true
 fi
 
-echo "[entrypoint] Application prête — démarrage de PHP-FPM 8.4..."
+echo "[entrypoint] Application prête, lancement de la commande."
 exec "$@"
