@@ -711,7 +711,7 @@ class PayrollCalculatorService
         // =====================================================================
         // COTISATIONS PATRONALES — Coût total employeur
         // =====================================================================
-        $assietteCNSSPatronal = $assietteSociale;
+        $assietteCNSSPatronal = min($assietteSociale, config('payroll.cnss.plafond'));
         $coutCNSSPatronal = $this->r2($assietteCNSSPatronal * config('payroll.cnss.taux_patronal'));
         $coutAMOPatronal = $this->r2($assietteSociale * config('payroll.amo.taux_patronal'));
         $coutAFPatronal = $this->r2($assietteSociale * config('payroll.allocations_familiales.taux_patronal'));
