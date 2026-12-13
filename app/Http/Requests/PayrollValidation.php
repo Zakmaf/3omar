@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Rules\CategorieFraisProSupportee;
 use App\Services\ExercicesFiscaux;
+use App\Services\ModeAmo;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -31,8 +32,9 @@ class PayrollValidation
             'conjoint_charge' => 'nullable|boolean',
             'cimr_taux' => 'nullable|numeric|min:0|max:'.self::TAUX_MAX,
             'cimr_taux_employeur' => 'nullable|numeric|min:0|max:'.self::TAUX_MAX,
+            'amo_mode' => ['nullable', 'string', Rule::in(ModeAmo::cases())],
             'amo_taux_salarie_personnalise' => 'nullable|boolean',
-            'amo_taux_salarie' => 'nullable|numeric|min:0|max:'.self::TAUX_MAX,
+            'amo_taux_salarie' => 'required_if:amo_mode,personnalise|nullable|numeric|min:0|max:'.self::TAUX_MAX,
             'retraite_complementaire_mensuel' => 'nullable|numeric|min:0|max:'.self::MONTANT_MAX,
             'rc_mode' => ['nullable', 'string', Rule::in(['paie', 'paie_sans_deduction', 'hors_paie'])],
             'rc_part_employeur' => 'nullable|numeric|min:0|max:'.self::MONTANT_MAX,
@@ -173,6 +175,7 @@ class PayrollValidation
             'prime_bilan', 'prime_rendement', 'autres_primes',
             'type_frais_pro', 'nb_enfants', 'conjoint_charge',
             'cimr_taux', 'cimr_taux_employeur',
+            'amo_mode',
             'amo_taux_salarie_personnalise', 'amo_taux_salarie',
             'retraite_complementaire_mensuel', 'rc_mode', 'rc_part_employeur',
             'mutuelle_salarie', 'mutuelle_patronale',

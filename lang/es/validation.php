@@ -23,6 +23,7 @@ return [
     ],
     'numeric' => 'El campo :attribute debe ser un número.',
     'required' => 'El campo :attribute es obligatorio.',
+    'required_if' => 'El campo :attribute es obligatorio para esta opción.',
     'required_with' => 'El campo :attribute es obligatorio cuando :values está presente.',
 
     'custom' => [
@@ -47,6 +48,7 @@ return [
         'conjoint_charge' => 'cónyuge a cargo',
         'cimr_taux' => 'tasa CIMR empleado',
         'cimr_taux_employeur' => 'tasa CIMR empleador',
+        'amo_mode' => 'retención de AMO del empleado',
         'amo_taux_salarie_personnalise' => 'personalización de la tasa AMO del empleado',
         'amo_taux_salarie' => 'tasa AMO del empleado personalizada',
         'rc_mode' => 'forma de pago de la jubilación complementaria',

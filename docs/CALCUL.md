@@ -63,22 +63,21 @@ La [note DGI 737, p. 12 et 13](https://tax.gov.ma/wps/wcm/connect/e48c5c9d-ae80-
 
 Le champ `rc_part_employeur` permet de distinguer la part employeur de la cotisation bancassurance. Ce montant est ajouté au `total_patronal` sans affecter le net salarié ni l'assiette IR.
 
-## Taux AMO salarié personnalisé (option avancée, V3.2)
+## AMO sur le bulletin
 
-Par défaut, `cotisation_amo = assiette_sociale × config('payroll.amo.taux')` (2,26 %, Loi n° 65-00) : ce comportement légal ne change jamais implicitement.
+Le [barème du secteur privé publié par l’ACAPS](https://www.acaps.ma/fr/grand-public/sante/couverture-medicale-de-base-amo) a été vérifié le 13 décembre 2026. Les 4,52 % se partagent à parts égales. La majoration de 1,85 % entre déjà dans les 4,11 % de l’employeur. Voir aussi la [loi 65-00, art. 106 et 114](https://www.acaps.ma/sites/default/files/loi-65-00.pdf#page=41) et la [discussion de la #159](https://github.com/Zakmaf/3omar/issues/159#issuecomment-7660882469).
 
-Deux champs optionnels permettent de surcharger explicitement ce taux, pour reproduire un bulletin de paie réel dont le taux AMO salarié observé diffère du taux légal :
+Les deux sens du calcul utilisent la même assiette sociale sans plafond CNSS. Exemple fictif sur une assiette mensuelle de 10 000 MAD.
 
-| Champ | Type | Effet |
-|-------|------|-------|
-| `amo_taux_salarie_personnalise` | booléen, `false` par défaut | Active la dérogation. Si absent ou `false`, le taux légal s'applique et `amo_taux_salarie` est ignoré. |
-| `amo_taux_salarie` | pourcentage (0–100), `0` par défaut | Taux effectivement appliqué à l'assiette sociale quand la dérogation est active (peut être `0`). |
+| Choix du salarié | Retenue AMO | Part employeur estimée |
+|---|---:|---:|
+| Standard, par défaut | 226 MAD | 411 MAD |
+| Aucun prélèvement observé | 0 MAD | 411 MAD par hypothèse |
+| Taux saisi de 1,5 % | 150 MAD | 411 MAD par hypothèse |
 
-Quand la dérogation est active, un avertissement est systématiquement ajouté à `avertissements`, rappelant le taux légal standard et invitant à vérifier la pratique de l'employeur avec son service RH.
+Une mutuelle ne change aucun des deux taux. Le simulateur traite la prime privée séparément. Si la retenue salariale diffère du barème, il faut vérifier le régime réel auprès de l’employeur. Le modèle conserve le taux patronal standard, y compris pour une ancienne simulation à zéro. Il ne déduit aucune exonération patronale de l’absence de retenue.
 
-Cette option ne modifie **que** la part salariale : la part patronale (`cout_amo_patronal`) continue d'utiliser le taux légal `config('payroll.amo.taux_patronal')`, cette dérogation étant réservée au constat d'un écart côté salarié et non à une hypothèse sur la pratique de l'employeur.
-
-Origine : écart constaté entre 3omar et un bulletin de paie réel (AMO salariale nulle) — voir issue #128, dont la question réglementaire de fond reste ouverte, et issue #137 pour le suivi d'implémentation de cette option.
+Le régime partiel documenté et les transitions de 2027 restent à traiter dans #128. Aucun changement automatique selon le mois ne s’applique. Les lignes patronales AMO, allocations familiales et taxe de formation indiquent l’assiette sociale utilisée par le moteur. La qualification des exclusions reste à vérifier dans #158.
 
 ## Solver net → brut (V1.1)
 
@@ -188,7 +187,7 @@ Le PLF n° 60-26 (texte adopté) modifie les art. 28-III-A (déduction des cotis
 
 Texte déposé, cité (traduction française du texte initial ; la version de travail adoptée est la version arabe) : « A. – 45% pour les personnes ne relevant pas de la catégorie professionnelle visée au C ci-après, sans que cette déduction puisse excéder trente-cinq mille (35 000) dirhams ; B. – (abrogé) ; C. – ... maritime. »
 
-| Élément | 2026 (archive, inchangé) | 2027 (texte adopté) |
+| Élément | 2026 (archive) | 2027 (texte adopté) |
 |---|---|---|
 | Régime commun | 35 % jusqu'au seuil mensuel, 25 % au-delà | 45 %, sans seuil de salaire |
 | Plafond | 35 000 MAD/an, configuré mensualisé | `plafond_annuel` 35 000 MAD, seule valeur configurée |
@@ -201,7 +200,7 @@ Texte déposé, cité (traduction française du texte initial ; la version de tr
 - **Indemnités.** Inchangées en 2027 : la modification de l'art. 57-1° (indemnités de frais, folio 13) s'applique aux revenus acquis à compter du **1er janvier 2030** selon l'art. 7-IV-6 du texte adopté (folio 36 ; le texte déposé prévoyait 2031), le régime au 31/12/2026 restant applicable jusqu'au 31/12/2029. Non appliquée par le moteur ; affichée dans la trajectoire. Suivi dans #158 et #15.
 - **Nature.** Les frais professionnels réduisent l'assiette IR ; ils ne sont pas versés au salarié et n'apparaissent pas dans le net.
 - **Net vers brut et API.** Le solveur et l'API appliquent les frais professionnels de l'exercice demandé, avec la même règle de catégorie que la validation.
-- **Écart 2026 signalé, non corrigé ici.** `config('payroll.frais_pro.artiste.taux')` vaut 40 % alors que l'art. 59-I-B du CGI 2026 prévoit 35 % pour les artistes. Les valeurs 2026 ne sont pas modifiées par #282 ; l'écart relève d'une revue réglementaire distincte.
+- **Artistes en 2026 (#15, #238).** Le [CGI 2026, article 59-I-B, p. 97](https://www.finances.gov.ma/Publication/dgi/2025/CGI-2026-FR.pdf#page=97), relu le 13 décembre 2026, prévoit 35 % pour les artistes dramatiques, lyriques, cinématographiques, chorégraphiques, musiciens et chefs d’orchestre. Le profil `artiste` suppose cette éligibilité. Pour 6 000 MAD de salaire mensuel sans autre élément, le forfait vaut 2 100 MAD en 2026 et 2 700 MAD dans le scénario 2027. Un ancien lien 2026 conserve son exercice et sa catégorie, mais un nouveau calcul corrige l’ancien taux de 40 %. Le comparateur recalcule aussi cette référence.
 
 ## Gain de salaire net en janvier 2027 face à 2026 (#283)
 

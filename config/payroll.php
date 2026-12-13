@@ -15,7 +15,7 @@ $bareme2026 = [
     ['min' => 180001, 'max' => null, 'taux' => 0.37, 'deduction' => 27400],
 ];
 
-// Frais professionnels 2026 : Art. 59 I-A CGI
+// Frais professionnels 2026 : Art. 59-I-A et B CGI
 // Plafond annuel unique : 35 000 MAD/an ≈ 2 916,67 MAD/mois (LF 2023, reconduit en 2026)
 $fraisPro2026 = [
     'seuil_mensuel' => 6500,
@@ -24,7 +24,7 @@ $fraisPro2026 = [
         'haut' => ['taux' => 0.25, 'plafond' => 2916.67],
     ],
     'journaliste' => ['taux' => 0.45, 'plafond' => 2916.67],
-    'artiste' => ['taux' => 0.40, 'plafond' => 2916.67],
+    'artiste' => ['taux' => 0.35, 'plafond' => 2916.67],
 ];
 
 /*
@@ -323,7 +323,7 @@ return [
     ],
 
     // =========================================================================
-    // Frais Professionnels — Art. 59 I-A CGI
+    // Frais professionnels (art. 59-I-A et B CGI)
     // Déduits de l'assiette IR (non remboursés au salarié)
     // =========================================================================
     // Valeurs 2026 définies en tête de fichier ($fraisPro2026), référencées par

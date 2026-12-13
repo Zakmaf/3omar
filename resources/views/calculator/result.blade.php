@@ -314,7 +314,7 @@
         $chartLabels = [
             'net' => __('ui.result.chart_net'),
             'cnss' => __('ui.result.chart_cnss', ['rate' => number_format(config('payroll.cnss.taux') * 100, 2, ',', '.')]),
-            'amo' => __('ui.result.chart_amo', ['rate' => number_format(config('payroll.amo.taux') * 100, 2, ',', '.')]),
+            'amo' => __('ui.result.chart_amo', ['rate' => number_format($r['amo_taux_salarie'] * 100, 2, ',', '.')]),
             'cimr' => __('ui.result.chart_cimr'),
             'ir' => __('ui.result.chart_ir'),
             'retenues' => __('ui.result.chart_deductions'),
@@ -848,11 +848,11 @@
                             <td class="text-end px-3 py-2 fw-semibold" style="color:var(--s-cot)"><span class="num">− {{ $fmt($r['cotisation_cnss']) }}</span></td>
                         </tr>
 
-                        <tr class="row-cotis">
+                        <tr class="row-cotis" data-amo-employee="{{ $r['amo_mode'] }}">
                             <td class="px-3 py-2">
                                 {{ __('ui.result.amo_employee') }}
                                 @if($r['amo_taux_salarie_personnalise'])
-                                <span class="badge text-bg-warning-subtle text-warning-emphasis badge-legal ms-1">{{ __('ui.result.amo_custom_rate_badge') }}</span>
+                                <br><small class="result-muted">{{ __('ui.calculator.amo_'.$r['amo_mode']) }}</small>
                                 @else
                                 <span class="badge text-bg-light badge-legal ms-1">{{ $transNum('ui.result.legal_law', ['number' => '65-00']) }}</span>
                                 @endif
@@ -1085,26 +1085,30 @@
                                 <td class="text-end px-3 py-2 fw-semibold result-warn-ink"><span class="num">+ {{ $fmt($r['cout_cnss_patronal']) }}</span></td>
                             </tr>
 
-                            <tr class="row-patron">
+                            <tr class="row-patron" data-amo-employer>
                                 <td class="px-3 py-2">
                                     {{ __('ui.result.amo_employer') }}
+                                    @if($r['amo_taux_salarie_personnalise'])
+                                    <br><small class="result-muted">{{ __('ui.result.amo_standard_assumed') }}</small>
+                                    @else
                                     <span class="badge text-bg-light badge-legal ms-1">{{ $transNum('ui.result.legal_law', ['number' => '65-00']) }}</span>
+                                    @endif
                                 </td>
-                                <td class="text-end px-3 py-2 result-muted"><span class="num">{{ $fmt($r['sbi']) }}</span></td>
-                                <td class="text-end px-3 py-2 result-muted"><span class="num">{{ $pct(config('payroll.amo.taux_patronal')) }}</span></td>
+                                <td class="text-end px-3 py-2 result-muted"><span class="num">{{ $fmt($r['assiette_sociale']) }}</span></td>
+                                <td class="text-end px-3 py-2 result-muted"><span class="num">{{ $pct($r['amo_taux_patronal']) }}</span></td>
                                 <td class="text-end px-3 py-2 fw-semibold result-warn-ink"><span class="num">+ {{ $fmt($r['cout_amo_patronal']) }}</span></td>
                             </tr>
 
                             <tr class="row-patron">
                                 <td class="px-3 py-2">{{ __('ui.result.family_allowances') }}</td>
-                                <td class="text-end px-3 py-2 result-muted"><span class="num">{{ $fmt($r['sbi']) }}</span></td>
+                                <td class="text-end px-3 py-2 result-muted"><span class="num">{{ $fmt($r['assiette_sociale']) }}</span></td>
                                 <td class="text-end px-3 py-2 result-muted"><span class="num">{{ $pct(config('payroll.allocations_familiales.taux_patronal')) }}</span></td>
                                 <td class="text-end px-3 py-2 fw-semibold result-warn-ink"><span class="num">+ {{ $fmt($r['cout_af_patronal']) }}</span></td>
                             </tr>
 
                             <tr class="row-patron">
                                 <td class="px-3 py-2">{{ __('ui.result.tfp') }}</td>
-                                <td class="text-end px-3 py-2 result-muted"><span class="num">{{ $fmt($r['sbi']) }}</span></td>
+                                <td class="text-end px-3 py-2 result-muted"><span class="num">{{ $fmt($r['assiette_sociale']) }}</span></td>
                                 <td class="text-end px-3 py-2 result-muted"><span class="num">{{ $pct(config('payroll.taxe_formation.taux_patronal')) }}</span></td>
                                 <td class="text-end px-3 py-2 fw-semibold result-warn-ink"><span class="num">+ {{ $fmt($r['cout_tfp_patronal']) }}</span></td>
                             </tr>
