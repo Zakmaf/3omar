@@ -42,8 +42,12 @@ jobs:
       - name: Construire l'image de développement (docker/php/Dockerfile)
         run: docker build -f docker/php/Dockerfile -t 3omar-app:ci .
 
-      - name: Version de PHP testée
-        run: $PHP_APP -v
+      - name: Vérifier le message de démarrage et la version de PHP
+        run: |
+          journal=$(docker run --rm -e APP_ENV=testing 3omar-app:ci php -v)
+          printf '%s\n' "$journal"
+          grep -Fx '[entrypoint] Application prête, lancement de la commande.' <<< "$journal"
+          grep -E '^PHP [0-9]+\.[0-9]+\.[0-9]+ ' <<< "$journal"
 
       - name: Préparer les dossiers runtime Laravel
         run: mkdir -p bootstrap/cache storage/framework/{cache/data,sessions,views} storage/logs
