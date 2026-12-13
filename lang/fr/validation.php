@@ -23,6 +23,7 @@ return [
     ],
     'numeric' => 'Le champ :attribute doit être un nombre.',
     'required' => 'Le champ :attribute est obligatoire.',
+    'required_if' => 'Le champ :attribute est obligatoire pour ce choix.',
     'required_with' => 'Le champ :attribute est obligatoire quand :values est renseigné.',
 
     'custom' => [
@@ -47,8 +48,10 @@ return [
         'conjoint_charge' => 'conjoint à charge',
         'cimr_taux' => 'taux CIMR salarié',
         'cimr_taux_employeur' => 'taux CIMR employeur',
+        'amo_mode' => 'prélèvement AMO salarié',
         'amo_taux_salarie_personnalise' => 'personnalisation du taux AMO salarié',
         'amo_taux_salarie' => 'taux AMO salarié personnalisé',
+        'rc_mode' => 'mode de versement de la retraite complémentaire',
         'retraite_complementaire_mensuel' => 'retraite complémentaire (part salarié)',
         'rc_part_employeur' => 'retraite complémentaire (part employeur)',
         'mutuelle_salarie' => 'mutuelle (part salarié)',

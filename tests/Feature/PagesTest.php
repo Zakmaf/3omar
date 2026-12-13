@@ -122,7 +122,10 @@ class PagesTest extends TestCase
             ->assertSee('data-max-personnes="6"', false)
             ->assertSee('6 ou plus')
             ->assertSee('Conjoint à charge')
-            ->assertSee('Déduction fiscale simulée');
+            ->assertSee('name="rc_mode"', false)
+            ->assertSee('Sur ma paie, avec déduction fiscale')
+            ->assertSee('Sur ma paie, sans déduction fiscale')
+            ->assertSee('Je la verse moi-même hors paie');
     }
 
     public function test_net_to_gross_mode_returns_reconstructed_salary_and_employer_cost(): void

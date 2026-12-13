@@ -248,7 +248,36 @@ class FraisPro2027Test extends TestCase
         $artiste = $this->calcul(5000, 2026, 'artiste');
         $this->assertSame('artiste', $artiste['regime_fp']);
         $this->assertSame(config('payroll.frais_pro.artiste.taux'), $artiste['taux_fp']);
-        $this->assertSame(0.40, $artiste['taux_fp']);
+        // CGI 2026, art. 59-I-B, p. 97. Référence indépendante de la configuration.
+        $this->assertSame(0.35, $artiste['taux_fp']);
+    }
+
+    public function test_artiste_2026_montants_et_calcul_inverse_sans_changer_le_scenario_2027(): void
+    {
+        $this->assertSame(2100.0, $this->calcul(6000, 2026, 'artiste')['frais_pro']);
+        $this->assertSame(2700.0, $this->calcul(6000, 2027, 'artiste')['frais_pro']);
+
+        // 7 000 - 268,80 de CNSS - 158,20 d’AMO - 2 450 de frais = 4 123 de RNI.
+        $bulletin = $this->calcul(7000, 2026, 'artiste');
+        $this->assertSame(4123.0, $bulletin['rni']);
+        $this->assertSame(78.97, $bulletin['ir_net']);
+        $this->assertSame(6494.03, $bulletin['salaire_net']);
+
+        foreach ([2026 => 6494.03, 2027 => 6573.0] as $annee => $net) {
+            $inverse = $this->moteur->resoudreDepuisNet([
+                'net_cible' => $net, 'type_frais_pro' => 'artiste', 'exercice' => $annee,
+            ]);
+            $this->assertTrue($inverse['resolution_net']['converge']);
+            $this->assertEqualsWithDelta(7000, $inverse['input']['salaire_base'], 0.02);
+        }
+
+        // Le plafond mensuel est comparé au montant déjà arrondi au centime.
+        $egalite = $this->calcul(8333.33, 2026, 'artiste');
+        $exces = $this->calcul(8333.36, 2026, 'artiste');
+        $this->assertSame(2916.67, $egalite['frais_pro']);
+        $this->assertFalse($egalite['fp_plafonne']);
+        $this->assertSame(2916.67, $exces['frais_pro']);
+        $this->assertTrue($exces['fp_plafonne']);
     }
 
     /**

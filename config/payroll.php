@@ -15,7 +15,7 @@ $bareme2026 = [
     ['min' => 180001, 'max' => null, 'taux' => 0.37, 'deduction' => 27400],
 ];
 
-// Frais professionnels 2026 : Art. 59 I-A CGI
+// Frais professionnels 2026 : Art. 59-I-A et B CGI
 // Plafond annuel unique : 35 000 MAD/an ≈ 2 916,67 MAD/mois (LF 2023, reconduit en 2026)
 $fraisPro2026 = [
     'seuil_mensuel' => 6500,
@@ -24,7 +24,7 @@ $fraisPro2026 = [
         'haut' => ['taux' => 0.25, 'plafond' => 2916.67],
     ],
     'journaliste' => ['taux' => 0.45, 'plafond' => 2916.67],
-    'artiste' => ['taux' => 0.40, 'plafond' => 2916.67],
+    'artiste' => ['taux' => 0.35, 'plafond' => 2916.67],
 ];
 
 /*
@@ -190,9 +190,8 @@ return [
             // et l'art. 57-11° (exonération conditionnelle de la part employeur
             // des contrats collectifs), modifiés par l'art. 7-I (folios 12-13 ;
             // effet art. 7-IV-4 et 7-IV-7, folio 36), ne sont PAS modélisés.
-            // Le moteur garde le traitement historique (CIMR, art. 28-IV) et
-            // avertit dès qu'une saisie de retraite est présente. Aucune
-            // déduction via le SBI ni calcul sur un revenu global inconnu.
+            // Les modes de paiement de #209 restent communs aux deux profils.
+            // Un avertissement signale les règles spécifiques non couvertes.
             'limites_non_modelisees' => [
                 'retraite' => 'Art. 28-III-A et 57-11° CGI (art. 7-I du PLF n° 60-26 (texte adopté), folios 12-13 ; effet art. 7-IV-4 et 7-IV-7, folio 36)',
             ],
@@ -324,7 +323,7 @@ return [
     ],
 
     // =========================================================================
-    // Frais Professionnels — Art. 59 I-A CGI
+    // Frais professionnels (art. 59-I-A et B CGI)
     // Déduits de l'assiette IR (non remboursés au salarié)
     // =========================================================================
     // Valeurs 2026 définies en tête de fichier ($fraisPro2026), référencées par
@@ -407,13 +406,12 @@ return [
     ],
 
     // =========================================================================
-    // Retraite complémentaire (Bancassurance) — Art. 28-IV CGI
-    // Déduction fiscale : plafonnée à 50% du SBI annuel
-    // Peut être répartie entre salarié et employeur
+    // Assurance retraite hors CIMR, revenus exclusivement salariaux.
+    // Plafond sur le net imposable régulier avant cette déduction (#209).
     // =========================================================================
     'retraite_complementaire' => [
         'deduction_ir_max_pct' => 0.50,
-        'article' => 'Art. 28-IV CGI',
+        'article' => 'Art. 28-III-A CGI',
     ],
 
 ];

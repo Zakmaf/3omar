@@ -819,7 +819,27 @@
                         <div class="fw-semibold small mb-1">
                             <i class="bi bi-shield-check me-1" style="color:var(--s-info)" aria-hidden="true"></i>{{ __('ui.calculator.rc_section_heading') }}
                         </div>
-                        <div class="form-text mb-3">{{ __('ui.calculator.rc_section_help') }}</div>
+                        @php
+                            // Une ancienne saisie avec cotisation ne précise pas qui la verse.
+                            $rcLegacy = old('rc_mode') === null && is_numeric(old('retraite_complementaire_mensuel'))
+                                && old('retraite_complementaire_mensuel') > 0;
+                            $rcMode = old('rc_mode') ?? ($rcLegacy ? null : 'paie');
+                        @endphp
+                        <div class="mb-3">
+                            <label for="rc_mode" class="form-label fw-semibold small">{{ __('ui.calculator.rc_mode_label') }}</label>
+                            <select id="rc_mode" name="rc_mode" class="form-select @error('rc_mode') is-invalid @enderror"
+                                    aria-describedby="rc_help @error('rc_mode') rc_error @enderror"
+                                    @error('rc_mode') aria-invalid="true" @enderror>
+                                @if($rcLegacy)
+                                    <option value="" selected>{{ __('ui.calculator.rc_legacy') }}</option>
+                                @endif
+                                @foreach(['paie', 'paie_sans_deduction', 'hors_paie'] as $modeRc)
+                                    <option value="{{ $modeRc }}" @selected($rcMode === $modeRc)>{{ __('ui.calculator.rc_'.$modeRc) }}</option>
+                                @endforeach
+                            </select>
+                            @error('rc_mode')<div id="rc_error" class="invalid-feedback">{{ $message }}</div>@enderror
+                            <div class="form-text" id="rc_help">{{ __('ui.calculator.rc_section_help') }}</div>
+                        </div>
 
                         <div class="row g-3">
                             <div class="col-sm-6">
@@ -857,13 +877,48 @@
                     </div>
                 </details>
 
-                {{-- 7. Mutuelle sante + Assurances --}}
-                <details class="step-section section-card mb-3" id="step-mutuelle" data-step-section {{ old('mutuelle_salarie') || old('mutuelle_patronale') || old('assurance_at_taux') || old('assurance_rc_pro') ? 'open' : '' }}>
+                {{-- 7. AMO, mutuelle et assurances. Après erreur, conserver la saisie brute sans la convertir. --}}
+                @php
+                    $amoMode = old('amo_mode') ?? \App\Services\ModeAmo::depuisSaisie(old())->value;
+                    $amoPct = fn ($taux) => number_format($taux * 100, 2, in_array(app()->getLocale(), ['en', 'ar'], true) ? '.' : ',', '');
+                @endphp
+                <details class="step-section section-card mb-3" id="step-mutuelle" data-step-section {{ $amoMode !== 'standard' || old('mutuelle_salarie') || old('mutuelle_patronale') || old('assurance_at_taux') || old('assurance_rc_pro') ? 'open' : '' }}>
                     <summary>
                         <span class="step-label"><i class="bi bi-heart-pulse-fill me-2" style="color:var(--s-tax)" aria-hidden="true"></i>{{ __('ui.calculator.step6_title') }}</span>
                         <span class="step-pill">{{ __('ui.calculator.step_optional') }}</span>
                     </summary>
                     <div class="card-body px-4 py-3">
+
+                        <div class="mb-3" data-amo-choice>
+                            <label for="amo_mode" class="form-label fw-semibold small">{{ __('ui.calculator.amo_mode_label') }}</label>
+                            <select name="amo_mode" id="amo_mode" class="form-select @error('amo_mode') is-invalid @enderror"
+                                    aria-describedby="amo_rates amo_help @error('amo_mode') amo_error @enderror"
+                                    @error('amo_mode') aria-invalid="true" @enderror>
+                                @foreach(\App\Services\ModeAmo::cases() as $choix)
+                                    <option value="{{ $choix->value }}" @selected($amoMode === $choix->value)>{{ __('ui.calculator.amo_'.$choix->value) }}</option>
+                                @endforeach
+                            </select>
+                            @error('amo_mode')<div class="invalid-feedback" id="amo_error">{{ $message }}</div>@enderror
+                            <div class="form-text" id="amo_rates">{{ __('ui.calculator.amo_override_help', [
+                                'rate' => $amoPct(config('payroll.amo.taux')),
+                                'employer' => $amoPct(config('payroll.amo.taux_patronal')),
+                            ]) }}</div>
+                            <div class="form-text" id="amo_help">{{ __('ui.calculator.amo_override_warning') }}</div>
+                            <div id="amo_taux_salarie_wrap" class="mt-2">
+                                <label class="form-label fw-semibold small" for="amo_taux_salarie">{{ __('ui.calculator.amo_override_rate_label') }}</label>
+                                <div class="input-group input-group-sm" style="max-width: 200px;">
+                                    <input type="number" name="amo_taux_salarie" id="amo_taux_salarie"
+                                           class="form-control @error('amo_taux_salarie') is-invalid @enderror"
+                                           value="{{ old('amo_taux_salarie') }}"
+                                           @error('amo_taux_salarie') aria-invalid="true" aria-describedby="amo_rate_error" @enderror
+                                           min="0" max="100" step="any" inputmode="decimal">
+                                    <span class="input-group-text">%</span>
+                                </div>
+                                @error('amo_taux_salarie')<div class="invalid-feedback d-block" id="amo_rate_error">{{ $message }}</div>@enderror
+                            </div>
+                        </div>
+
+                        <hr class="my-3">
 
                         <div class="mb-3">
                             <label class="form-label fw-semibold small" for="mutuelle_salarie">{{ __('ui.calculator.mutual_employee_label') }}</label>
@@ -892,32 +947,6 @@
                                 <label class="form-check-label small text-muted" for="mutuelle_patronale_toggle">{{ __('ui.calculator.unknown_value_label') }}</label>
                             </div>
                             <div class="form-text">{{ __('ui.calculator.mutual_employer_help') }}</div>
-                        </div>
-
-                        <hr class="my-3">
-
-                        <div class="mb-3">
-                            <div class="form-check">
-                                <input class="form-check-input js-amo-override-toggle" type="checkbox" id="amoTauxSalariePersonnaliseToggle"
-                                       name="amo_taux_salarie_personnalise" value="1"
-                                       data-amo-override-target="amo_taux_salarie_wrap"
-                                       {{ old('amo_taux_salarie_personnalise') ? 'checked' : '' }}>
-                                <label class="form-check-label small fw-semibold" for="amoTauxSalariePersonnaliseToggle">{{ __('ui.calculator.amo_override_toggle_label') }}</label>
-                            </div>
-                            <div class="form-text">{{ __('ui.calculator.amo_override_help', ['rate' => number_format(config('payroll.amo.taux') * 100, 2, in_array(app()->getLocale(), ['en', 'ar'], true) ? '.' : ',', '')]) }}</div>
-                            <div id="amo_taux_salarie_wrap" class="mt-2" {{ old('amo_taux_salarie_personnalise') ? '' : 'hidden' }}>
-                                <div class="alert alert-warning small py-2 px-3 mb-2" role="alert">
-                                    <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>{{ __('ui.calculator.amo_override_warning') }}
-                                </div>
-                                <label class="form-label fw-semibold small" for="amo_taux_salarie">{{ __('ui.calculator.amo_override_rate_label') }}</label>
-                                <div class="input-group input-group-sm" style="max-width: 200px;">
-                                    <input type="number" name="amo_taux_salarie" id="amo_taux_salarie"
-                                           class="form-control @error('amo_taux_salarie') is-invalid @enderror"
-                                           value="{{ old('amo_taux_salarie', 0) }}"
-                                           min="0" max="100" step="0.01" placeholder="0" inputmode="decimal">
-                                    <span class="input-group-text">%</span>
-                                </div>
-                            </div>
                         </div>
 
                         <hr class="my-3">
@@ -1495,17 +1524,17 @@ document.querySelectorAll('.js-inconnu-toggle').forEach(toggle => {
     applyInconnu();
 });
 
-// ---- Toggle « Personnaliser le taux AMO salarié » (option avancée) ----
-document.querySelectorAll('.js-amo-override-toggle').forEach(toggle => {
-    const wrap = document.getElementById(toggle.dataset.amoOverrideTarget);
-
-    function applyAmoOverride() {
-        if (wrap) wrap.hidden = ! toggle.checked;
-    }
-
-    toggle.addEventListener('change', applyAmoOverride);
-    applyAmoOverride();
-});
+// Sans JavaScript, le champ reste accessible et le moteur applique le mode choisi.
+const amoMode = document.getElementById('amo_mode');
+const amoRate = document.getElementById('amo_taux_salarie');
+function afficherTauxAmo() {
+    const personnalise = amoMode.value === 'personnalise';
+    document.getElementById('amo_taux_salarie_wrap').hidden = !personnalise;
+    amoRate.disabled = !personnalise;
+    amoRate.required = personnalise;
+}
+amoMode.addEventListener('change', afficherTauxAmo);
+afficherTauxAmo();
 
 // ---- Validation cote client avant soumission ----
 const payrollForm = document.getElementById('payrollForm');

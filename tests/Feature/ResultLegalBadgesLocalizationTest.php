@@ -25,6 +25,7 @@ class ResultLegalBadgesLocalizationTest extends TestCase
         'cimr_taux' => 6,
         'cimr_taux_employeur' => 6,
         'retraite_complementaire_mensuel' => 500,
+        'rc_mode' => 'paie',
         'rc_part_employeur' => 200,
         'nb_enfants' => 2,
         'conjoint_charge' => 1,
@@ -38,9 +39,10 @@ class ResultLegalBadgesLocalizationTest extends TestCase
         'Loi 65-00',
         'Art. 28-III CGI',
         'Art. 59 CGI',
-        'Art. 28-IV CGI',
+        'Art. 28-III-A CGI',
         'Art. 73 CGI',
         'Art. 74 CGI',
+        'Art. 57-11° CGI',
     ];
 
     protected function setUp(): void
@@ -83,7 +85,7 @@ class ResultLegalBadgesLocalizationTest extends TestCase
         $this->assertSame(0, preg_match_all('/badge-legal ms-1">[^{]/', $gabarit));
     }
 
-    public function test_french_badges_are_unchanged(): void
+    public function test_french_badges_distinguish_the_employee_deduction_and_employer_share(): void
     {
         $this->assertSame(self::BADGES_FR, $this->badges('fr'));
     }
