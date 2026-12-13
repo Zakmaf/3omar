@@ -244,6 +244,10 @@
       "BrutVersNetInput": {
         "type": "object",
         "required": ["salaire_base", "type_frais_pro"],
+        "anyOf": [
+          { "not": { "required": ["amo_mode"], "properties": { "amo_mode": { "type": "string", "enum": ["personnalise"] } } } },
+          { "required": ["amo_taux_salarie"], "properties": { "amo_taux_salarie": { "type": "number" } } }
+        ],
         "properties": {
           "salaire_base": { "type": "number", "minimum": 0, "maximum": 10000000, "description": "Salaire de base mensuel brut en MAD" },
           "type_frais_pro": { "type": "string", "enum": ["commun", "journaliste", "artiste"], "description": "Categorie de frais professionnels. Elle doit etre calculable dans l'exercice demande : une categorie que le profil de l'exercice ne rattache pas a son regime renvoie un 422 sur ce champ (en 2027, commun, journaliste et artiste relevent tous du taux unique)." },
@@ -255,8 +259,9 @@
           "conjoint_charge": { "type": "boolean", "nullable": true, "description": "Conjoint a charge" },
           "cimr_taux": { "type": "number", "nullable": true, "minimum": 0, "maximum": 100, "description": "Taux CIMR salarie en pourcentage (ex: 6 pour 6%)" },
           "cimr_taux_employeur": { "type": "number", "nullable": true, "minimum": 0, "maximum": 100, "description": "Taux CIMR employeur en pourcentage. null : inconnu (cout employeur partiel), different de l'omission" },
-          "amo_taux_salarie_personnalise": { "type": "boolean", "nullable": true, "description": "Active un taux AMO salarie personnalise (derogatoire, false par defaut : le taux legal s'applique)" },
-          "amo_taux_salarie": { "type": "number", "nullable": true, "minimum": 0, "maximum": 100, "description": "Taux AMO salarie en pourcentage, applique seulement si amo_taux_salarie_personnalise est actif ; genere un avertissement" },
+          "amo_mode": { "type": "string", "nullable": true, "enum": ["standard", "sans_prelevement", "personnalise", null], "description": "Choix salarié prioritaire. Mode absent ou nul pour le comportement historique. La part employeur reste estimée au taux standard." },
+          "amo_taux_salarie_personnalise": { "type": "boolean", "nullable": true, "description": "En l’absence de mode, active le taux saisi ou zéro si omis." },
+          "amo_taux_salarie": { "type": "number", "nullable": true, "minimum": 0, "maximum": 100, "description": "Pourcentage requis en mode personnalise. Ignoré en mode standard ou sans_prelevement." },
           "retraite_complementaire_mensuel": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000, "description": "Retraite complementaire mensuelle en MAD" },
           "rc_part_employeur": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000, "description": "Part employeur retraite complementaire en MAD. null : inconnu (cout employeur partiel), different de l'omission" },
           "mutuelle_salarie": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000, "description": "Cotisation mutuelle salarie en MAD" },
@@ -308,6 +313,10 @@
       "NetVersBrutInput": {
         "type": "object",
         "required": ["net_cible", "type_frais_pro"],
+        "anyOf": [
+          { "not": { "required": ["amo_mode"], "properties": { "amo_mode": { "type": "string", "enum": ["personnalise"] } } } },
+          { "required": ["amo_taux_salarie"], "properties": { "amo_taux_salarie": { "type": "number" } } }
+        ],
         "properties": {
           "net_cible": { "type": "number", "minimum": 0.01, "maximum": 10000000, "description": "Salaire net cible en MAD" },
           "type_frais_pro": { "type": "string", "enum": ["commun", "journaliste", "artiste"] },
@@ -319,8 +328,9 @@
           "conjoint_charge": { "type": "boolean", "nullable": true },
           "cimr_taux": { "type": "number", "nullable": true, "minimum": 0, "maximum": 100 },
           "cimr_taux_employeur": { "type": "number", "nullable": true, "minimum": 0, "maximum": 100 },
-          "amo_taux_salarie_personnalise": { "type": "boolean", "nullable": true },
-          "amo_taux_salarie": { "type": "number", "nullable": true, "minimum": 0, "maximum": 100 },
+          "amo_mode": { "type": "string", "nullable": true, "enum": ["standard", "sans_prelevement", "personnalise", null], "description": "Choix salarié prioritaire. Mode absent ou nul pour le comportement historique. La part employeur reste estimée au taux standard." },
+          "amo_taux_salarie_personnalise": { "type": "boolean", "nullable": true, "description": "En l’absence de mode, active le taux saisi ou zéro si omis." },
+          "amo_taux_salarie": { "type": "number", "nullable": true, "minimum": 0, "maximum": 100, "description": "Pourcentage requis en mode personnalise. Ignoré en mode standard ou sans_prelevement." },
           "retraite_complementaire_mensuel": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000 },
           "rc_part_employeur": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000 },
           "mutuelle_salarie": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000 },
@@ -376,6 +386,10 @@
           "salaire_net": { "type": "number", "description": "Salaire net a payer" },
           "cotisation_cnss": { "type": "number" },
           "cotisation_amo": { "type": "number" },
+          "amo_mode": { "type": "string", "enum": ["standard", "sans_prelevement", "personnalise"] },
+          "amo_taux_salarie": { "type": "number", "description": "Taux salarié appliqué, en fraction" },
+          "amo_taux_patronal": { "type": "number", "description": "Taux patronal standard retenu, en fraction" },
+          "cout_amo_patronal": { "type": "number", "description": "Part patronale AMO estimée en MAD" },
           "cotisation_cimr": { "type": "number" },
           "ir_net": { "type": "number", "description": "IR net mensuel" },
           "frais_pro": { "type": "number" },

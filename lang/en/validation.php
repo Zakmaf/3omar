@@ -24,6 +24,7 @@ return [
     ],
     'numeric' => 'The :attribute field must be a number.',
     'required' => 'The :attribute field is required.',
+    'required_if' => 'The :attribute field is required for this option.',
     'required_with' => 'The :attribute field is required when :values is present.',
 
     'custom' => [
@@ -48,6 +49,7 @@ return [
         'conjoint_charge' => 'dependent spouse',
         'cimr_taux' => 'CIMR employee rate',
         'cimr_taux_employeur' => 'CIMR employer rate',
+        'amo_mode' => 'employee AMO deduction',
         'amo_taux_salarie_personnalise' => 'custom employee AMO rate option',
         'amo_taux_salarie' => 'custom employee AMO rate',
         'retraite_complementaire_mensuel' => 'supplementary pension (employee share)',

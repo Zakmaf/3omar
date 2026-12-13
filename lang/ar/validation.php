@@ -23,6 +23,7 @@ return [
     ],
     'numeric' => 'يجب أن يكون حقل :attribute رقمًا.',
     'required' => 'حقل :attribute إلزامي.',
+    'required_if' => 'الحقل :attribute مطلوب لهذا الاختيار.',
     'required_with' => 'حقل :attribute إلزامي عند إدخال :values.',
 
     'custom' => [
@@ -47,6 +48,7 @@ return [
         'conjoint_charge' => 'الزوج/الزوجة المُعال(ة)',
         'cimr_taux' => 'نسبة CIMR للأجير',
         'cimr_taux_employeur' => 'نسبة CIMR للمشغل',
+        'amo_mode' => 'اقتطاع التأمين الإجباري عن المرض للأجير',
         'amo_taux_salarie_personnalise' => 'تخصيص نسبة AMO الخاصة بالأجير',
         'amo_taux_salarie' => 'نسبة AMO مخصّصة للأجير',
         'retraite_complementaire_mensuel' => 'التقاعد التكميلي (حصة الأجير)',

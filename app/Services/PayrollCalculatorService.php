@@ -436,14 +436,16 @@ class PayrollCalculatorService
         $mutuelleSalarie = (float) ($input['mutuelle_salarie'] ?? 0);
         $retraiteComplementaireMensuel = (float) ($input['retraite_complementaire_mensuel'] ?? 0);
 
-        // Option avancée et dérogatoire : le taux légal AMO salarié (Loi 65-00) reste
-        // la valeur par défaut. Un utilisateur peut le personnaliser explicitement
-        // pour reproduire un bulletin de paie réel (voir issue #128 et #137).
+        // #159. Une retenue absente sur le bulletin ne qualifie pas le régime employeur.
+        $amoMode = ModeAmo::depuisSaisie($input);
         $amoTauxSalarieLegal = config('payroll.amo.taux');
-        $amoTauxSalariePersonnalise = ! empty($input['amo_taux_salarie_personnalise']);
-        $amoTauxSalarie = $amoTauxSalariePersonnalise
-            ? max(0.0, ((float) ($input['amo_taux_salarie'] ?? 0)) / 100)
-            : $amoTauxSalarieLegal;
+        $amoTauxSalariePersonnalise = $amoMode !== ModeAmo::Standard;
+        $amoTauxSalarie = match ($amoMode) {
+            ModeAmo::Standard => $amoTauxSalarieLegal,
+            ModeAmo::SansPrelevement => 0.0,
+            ModeAmo::Personnalise => (float) $input['amo_taux_salarie'] / 100,
+        };
+        $amoTauxPatronal = config('payroll.amo.taux_patronal');
 
         // Champs patronaux pouvant être « inconnus » (null) plutôt que 0.
         // Un drapeau _inconnu = 1 (ou une valeur null explicite) signifie « non renseigné ».
@@ -713,7 +715,7 @@ class PayrollCalculatorService
         // =====================================================================
         $assietteCNSSPatronal = min($assietteSociale, config('payroll.cnss.plafond'));
         $coutCNSSPatronal = $this->r2($assietteCNSSPatronal * config('payroll.cnss.taux_patronal'));
-        $coutAMOPatronal = $this->r2($assietteSociale * config('payroll.amo.taux_patronal'));
+        $coutAMOPatronal = $this->r2($assietteSociale * $amoTauxPatronal);
         $coutAFPatronal = $this->r2($assietteSociale * config('payroll.allocations_familiales.taux_patronal'));
         $coutTFPPatronal = $this->r2($assietteSociale * config('payroll.taxe_formation.taux_patronal'));
 
@@ -842,6 +844,8 @@ class PayrollCalculatorService
             'assiette_cnss' => $assietteCNSS,
             'cotisation_cnss' => $cotisationCNSS,
             'cotisation_amo' => $cotisationAMO,
+            'amo_mode' => $amoMode->value,
+            'amo_taux_patronal' => $amoTauxPatronal,
             'amo_taux_salarie' => $amoTauxSalarie,
             'amo_taux_salarie_legal' => $amoTauxSalarieLegal,
             'amo_taux_salarie_personnalise' => $amoTauxSalariePersonnalise,
