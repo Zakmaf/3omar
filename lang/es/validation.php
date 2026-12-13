@@ -51,6 +51,7 @@ return [
         'amo_mode' => 'retención de AMO del empleado',
         'amo_taux_salarie_personnalise' => 'personalización de la tasa AMO del empleado',
         'amo_taux_salarie' => 'tasa AMO del empleado personalizada',
+        'rc_mode' => 'forma de pago de la jubilación complementaria',
         'retraite_complementaire_mensuel' => 'jubilación complementaria (parte empleado)',
         'rc_part_employeur' => 'jubilación complementaria (parte empleador)',
         'mutuelle_salarie' => 'seguro de salud (parte empleado)',

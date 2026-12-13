@@ -672,10 +672,23 @@ class PayrollCalculatorService
         $nbMois = config('payroll.ir.nb_mois');
         $rniAnnuel = $this->r2($rni * $nbMois);
 
-        // Déduction retraite complémentaire (bancassurance) — Art. 28-IV CGI
-        $rcAnnuel = $this->r2($retraiteComplementaireMensuel * $nbMois);
-        $rcPlafond = $this->r2($sbi * $nbMois * config('payroll.retraite_complementaire.deduction_ir_max_pct'));
-        $rcDeduite = $this->r2(min($rcAnnuel, $rcPlafond));
+        // Le paiement et la déduction fiscale sont indépendants (#209).
+        // Sans mode, une ancienne simulation conserve ses montants et signale sa limite.
+        $rcMode = $input['rc_mode'] ?? null;
+        // Les nouveaux modes annualisent la mensualité effectivement payée au centime.
+        $rcMensuel = $rcMode === null ? $retraiteComplementaireMensuel : $this->r2($retraiteComplementaireMensuel);
+        $rcAnnuel = $this->r2($rcMensuel * $nbMois);
+        $rcPrelevee = match ($rcMode) {
+            'paie', 'paie_sans_deduction' => $rcMensuel,
+            'hors_paie', null => 0.0,
+            default => throw new \InvalidArgumentException('rc_mode'),
+        };
+
+        // CGI 28-III-A. Salaire stable, un seul contrat admissible.
+        // Plafonner une fois par an, avant tout arrondi du demi-salaire mensuel.
+        $rcBase = $rcMode === null ? $sbi * $nbMois : max(0.0, $rniAnnuel);
+        $rcPlafond = $this->r2($rcBase * config('payroll.retraite_complementaire.deduction_ir_max_pct'));
+        $rcDeduite = $rcMode === 'paie' || $rcMode === null ? min($rcAnnuel, $rcPlafond) : 0.0;
         $rniAnnuelNet = $this->r2(max(0.0, $rniAnnuel - $rcDeduite));
 
         $irResult = $this->appliquerBareme($rniAnnuelNet, $profil['ir_baremes']);
@@ -706,7 +719,7 @@ class PayrollCalculatorService
         // Net : toutes les retenues salariales sont prélevées sur la paie (#166).
         // Les retenues exonérées d'IR et la mutuelle salarié ont en plus réduit le RNI
         // (étape 7) ; les retenues imposées à l'IR n'agissent que sur le net.
-        $totalRetenues = $this->r2($retenuesExonereesIr + $retenuesImposeesIr + $mutuelleSalarie);
+        $totalRetenues = $this->r2($retenuesExonereesIr + $retenuesImposeesIr + $mutuelleSalarie + $rcPrelevee);
         $salaireNet = $this->r2($sbi - $cotisationCNSS - $cotisationAMO - $cotisationCIMR - $irNet + $totalIndemnites - $totalRetenues);
         $salaireBrutTotal = $this->r2($sbi + $totalIndemnites);
 
@@ -769,7 +782,13 @@ class PayrollCalculatorService
             ]), self::AVERTISSEMENT_REGLEMENTAIRE);
         }
 
-        if ($rcAnnuel > 0 && $rcAnnuel > $rcPlafond) {
+        if ($rcAnnuel > 0 && $rcMode === null) {
+            $avertir(__('ui.result.warning_rc_legacy'), self::AVERTISSEMENT_HYPOTHESE);
+        }
+        if ($rcMode === 'paie' && $rcAnnuel > 0 && ($cotisationCIMR > 0 || $totalPrimesImposables > 0 || $totalHS > 0 || $excedentIndemnites > 0 || $avantagesCnss > 0)) {
+            $avertir(__('ui.result.warning_rc_regular'), self::AVERTISSEMENT_VERIFICATION);
+        }
+        if ($rcMode === 'paie' && $rcAnnuel > $rcPlafond) {
             $avertir(__('ui.result.warning_retirement_cap', [
                 'declare' => $this->formaterMontant($rcAnnuel),
                 'plafond' => $this->formaterMontant($rcPlafond),
@@ -782,9 +801,8 @@ class PayrollCalculatorService
         }
 
         // Frontière #350 : règles de retraite du profil connues mais non
-        // modélisées (2027 : CGI 28-III-A et 57-11°). Le calcul historique est
-        // conservé tel quel ; la limite est signalée dès qu'une saisie de
-        // retraite est présente, sans aucun calcul supposé.
+        // modélisées (2027, CGI 28-III-A et 57-11°). Signaler la limite
+        // même si le mode de paiement est explicite.
         $limiteRetraite = $profil['limites_non_modelisees']['retraite'] ?? null;
         if ($limiteRetraite !== null
             && ($cimrTaux > 0 || $cimrTauxEmployeur > 0 || $retraiteComplementaireMensuel > 0 || $rcPartEmployeur > 0)) {
@@ -886,6 +904,7 @@ class PayrollCalculatorService
 
             // — IR —
             'rni_annuel' => $rniAnnuel,
+            'rc_prelevee' => $rcPrelevee,
             'rc_annuel' => $rcAnnuel,
             'rc_deduite' => $rcDeduite,
             'rni_annuel_net' => $rniAnnuelNet,

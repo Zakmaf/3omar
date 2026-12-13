@@ -72,6 +72,9 @@
 
         $overtime = fn (array $r) => array_sum(array_column($r['detail_hs'] ?? [], 'montant'));
 
+        $rcMode = fn (array $r) => $r['rc_annuel'] > 0
+            ? __('ui.calculator.rc_'.($r['input']['rc_mode'] ?? 'legacy'))
+            : null;
         $inputRows = [
             // Exercice appliqué par le moteur (#281) : absent et 2026 explicite s'affichent à l'identique.
             ['label' => 'fiscal_year', 'a' => $a['exercice'], 'b' => $b['exercice'], 'format' => 'year'],
@@ -82,6 +85,8 @@
             ['label' => 'overtime', 'a' => $overtime($a), 'b' => $overtime($b), 'format' => 'mad'],
             ['label' => 'allowances', 'a' => $a['total_indemnites'], 'b' => $b['total_indemnites'], 'format' => 'mad'],
             ['label' => 'cimr_rate', 'a' => $a['cimr_taux'] * 100, 'b' => $b['cimr_taux'] * 100, 'format' => 'pct'],
+            ['label' => 'retirement_amount', 'a' => $inputRow($a, 'retraite_complementaire_mensuel'), 'b' => $inputRow($b, 'retraite_complementaire_mensuel'), 'format' => 'mad'],
+            ['label' => 'retirement_mode', 'a' => $rcMode($a), 'b' => $rcMode($b), 'format' => 'text'],
             ['label' => 'employee_mutuelle', 'a' => $a['mutuelle_salarie'], 'b' => $b['mutuelle_salarie'], 'format' => 'mad'],
             ['label' => 'dependents', 'a' => $a['nb_personnes'], 'b' => $b['nb_personnes'], 'format' => 'count'],
             ['label' => 'pro_expenses', 'a' => $inputRow($a, 'type_frais_pro') ?? 'commun', 'b' => $inputRow($b, 'type_frais_pro') ?? 'commun', 'format' => 'category'],
