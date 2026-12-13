@@ -304,8 +304,20 @@
     <div class="alert alert-danger border-0 shadow-sm mb-4" role="alert" tabindex="-1" id="formErrors">
         <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i><strong>{{ __('ui.calculator.errors') }}</strong>
         <ul class="mb-0 mt-1">
-            @foreach ($errors->all() as $error)
-            <li>{{ $error }}</li>
+            @foreach ($errors->getMessages() as $champ => $messages)
+                @php
+                    $idChamp = preg_match('/^heures_sup\.([0-9]+)\.nb_heures$/D', $champ, $ligne)
+                        && is_array(old('heures_sup.'.$ligne[1])) ? 'heures_sup_'.$ligne[1].'_nb_heures' : null;
+                @endphp
+                @foreach ($messages as $error)
+                    <li>
+                        @if ($idChamp)
+                            <a class="alert-link" href="#{{ $idChamp }}" data-champ-erreur="{{ $idChamp }}">{{ $error }}</a>
+                        @else
+                            {{ $error }}
+                        @endif
+                    </li>
+                @endforeach
             @endforeach
         </ul>
     </div>
@@ -638,9 +650,14 @@
                                         </select>
                                     </div>
                                     <div class="col-4">
-                                        <label class="form-label small mb-1" for="heures_sup_{{ $i }}_nb_heures">{{ __('ui.calculator.hours_label') }}</label>
-                                        <input type="number" name="heures_sup[{{ $i }}][nb_heures]" id="heures_sup_{{ $i }}_nb_heures"
-                                               class="form-control form-control-sm"
+                                        @php
+                                            $cleHeures = "heures_sup.$i.nb_heures";
+                                            $idHeures = "heures_sup_{$i}_nb_heures";
+                                        @endphp
+                                        <label class="form-label small mb-1" for="{{ $idHeures }}">{{ __('ui.calculator.hours_label') }}</label>
+                                        <input type="number" name="heures_sup[{{ $i }}][nb_heures]" id="{{ $idHeures }}"
+                                               class="form-control form-control-sm @error($cleHeures) is-invalid @enderror"
+                                               @error($cleHeures) aria-invalid="true" aria-describedby="{{ $idHeures }}_erreur" @enderror
                                                value="{{ $hs['nb_heures'] ?? '' }}" min="0" step="0.5">
                                     </div>
                                     <div class="col-1">
@@ -648,6 +665,9 @@
                                             <i class="bi bi-trash" aria-hidden="true"></i>
                                         </button>
                                     </div>
+                                    @error($cleHeures)
+                                        <div id="{{ $idHeures }}_erreur" class="col-12 small text-danger-emphasis">{{ $message }}</div>
+                                    @enderror
                                 </div>
                                 @endforeach
                             @endif
@@ -1326,7 +1346,20 @@ if (hashStepIndex !== -1) {
 }
 
 const formErrors = document.getElementById('formErrors');
-if (formErrors) formErrors.focus();
+if (formErrors) {
+    formErrors.focus();
+    formErrors.querySelectorAll('[data-champ-erreur]').forEach(lien => {
+        lien.addEventListener('click', evenement => {
+            evenement.preventDefault();
+            const champ = document.getElementById(lien.dataset.champErreur);
+            const rubrique = champ?.closest('details');
+            if (!rubrique) return;
+            rubrique.open = true;
+            champ.focus();
+            champ.scrollIntoView({ block: 'center' });
+        });
+    });
+}
 
 // ---- Heures supplementaires ----
 let hsIndex = {{ old('heures_sup') ? count(old('heures_sup')) : 0 }};

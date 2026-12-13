@@ -164,6 +164,14 @@ paramètres utiles. Une page éditoriale écarte ainsi les données de simulatio
 Les tests couvrent les [anciens clients](../tests/Feature/RetourNavigationCompatibiliteTest.php)
 et [deux onglets réels](../tests/browser/contracts/retour-multi-onglets.spec.js).
 
+### Corriger une ligne d’heures supplémentaires (#324)
+
+Après un refus du serveur, le résumé reçoit le focus et relie le message au
+champ de la ligne concernée. Activer le lien ouvre la rubrique et place le
+focus sur ce champ, qui annonce le message associé. Les autres lignes
+restent inchangées. Le contrat navigateur `erreurs-heures` vérifie ce retour
+sur mobile en français et en arabe RTL.
+
 ## Lire les règles sur mobile (#58)
 
 Dans la documentation, la CNSS et l’AMO présentent la part du salarié et
