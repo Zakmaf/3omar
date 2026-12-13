@@ -12,6 +12,12 @@ La version `v3.8.0` a été préparée dans #386, mais sa publication a été ab
 - Les nouvelles simulations web utilisent l’exercice 2027. Depuis une archive 2026, vous pouvez reprendre la même saisie en 2027 si elle reste valide. #349
 - À salaire égal, le détail du gain explique la part de l’écart de net liée au barème de l’IR, aux frais professionnels et aux charges de famille. #349
 
+### Ce qui change sur le bulletin
+
+- **Retraite hors CIMR.** Le formulaire propose par défaut un prélèvement sur la paie avec déduction fiscale. Vous pouvez aussi indiquer un prélèvement sans déduction ou un versement direct hors paie. Le bulletin retire du net la totalité de la somme prélevée, même si la déduction atteint son plafond. Pour un seul contrat admissible et des revenus exclusivement salariaux stables, le simulateur limite la déduction à 50 % du salaire net imposable régulier de l’année avant cette cotisation. #209 #393
+- **AMO.** Si votre employeur ne prélève pas d’AMO, vous pouvez désormais le signaler directement. Vous pouvez aussi saisir un autre taux salarié. Le coût employeur conserve par hypothèse le taux patronal standard. Le détail affiche désormais l’assiette utilisée pour l’AMO patronale, les allocations familiales et la taxe de formation. #159 #394
+- **Artistes concernés par le forfait de 2026.** Le taux des frais professionnels passe de 40 % à 35 %. Pour 6 000 MAD bruts sans autre élément, la déduction passe de 2 400 à 2 100 MAD. Si vous reprenez une ancienne simulation de 2026, le nouveau calcul applique le taux corrigé. Le forfait unique du scénario 2027 reste inchangé. #15 #392
+
 ### Améliorations
 
 - Sur mobile, vous pouvez saisir votre salaire mensuel dès l’ouverture du calculateur ou partir d’un des six exemples. #377
@@ -39,6 +45,8 @@ La version `v3.8.0` a été préparée dans #386, mais sa publication a été ab
 ### Migration
 
 Aucune migration de données depuis `v3.7.3`. Les anciens liens sans exercice et les exemples des guides restent en 2026. L’API v1 conserve 2026 si `exercice` est absent ou vaut `null`. Pour reproduire une nouvelle simulation web, envoyez explicitement `"exercice": 2027` dans les deux sens du calcul. #349
+
+**Anciens liens et API v1.** Pour une nouvelle simulation avec cotisation retraite, renseignez [`rc_mode`](API.md#assurance-retraite-hors-cimr-209) dans les deux sens du calcul. Si le mode manque ou vaut `null`, le calcul historique conserve le plafond sur le brut imposable et ne retire rien du virement. Un avertissement le signale en présence d’une cotisation. Pour l’AMO, [`amo_mode`](API.md#amo-sur-le-bulletin) prime sur l’ancien booléen si vous précisez un mode. Sinon, les anciens paramètres continuent de fonctionner. #393 #394
 
 **Limites de la simulation 2027.** Le simulateur s’appuie sur le texte adopté du PLF n° 60-26. La vérification de sa publication au Bulletin officiel reste ouverte. Les nouvelles règles des contrats d’assurance retraite restent hors calcul. Une saisie de retraite en 2027 déclenche un avertissement. #297 #350
 
