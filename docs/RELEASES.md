@@ -1,14 +1,22 @@
 # Releases
 
-## v3.8.0 - 2026-12-12
+## v3.9.0 - 2026-12-13
 
-Notes préparées le 12 décembre 2026 à Casablanca. La date de publication figure sur GitHub.
+Notes préparées le 13 décembre 2026 à Casablanca. La date de publication figure sur GitHub.
+
+La version `v3.8.0` a été préparée dans #386, mais sa publication a été abandonnée : la PR de préparation avait été fusionnée sans l’approbation préalable requise. Aucun tag, aucune release GitHub et aucune image `v3.8.0` n’ont été publiés. `v3.9.0` reprend les changements prévus et les correctifs intégrés ensuite. La mise à jour se fait directement depuis `v3.7.3`.
 
 ### Nouveautés
 
 - La prime d’ancienneté de Salma augmente. L’accueil montre combien elle gagne en net et ce que la hausse coûte à son employeur. Vous pouvez refaire le calcul avec son bulletin fictif. #114 #383
 - Les nouvelles simulations web utilisent l’exercice 2027. Depuis une archive 2026, vous pouvez reprendre la même saisie en 2027 si elle reste valide. #349
 - À salaire égal, le détail du gain explique la part de l’écart de net liée au barème de l’IR, aux frais professionnels et aux charges de famille. #349
+
+### Ce qui change sur le bulletin
+
+- **Retraite hors CIMR.** Le formulaire propose par défaut un prélèvement sur la paie avec déduction fiscale. Vous pouvez aussi indiquer un prélèvement sans déduction ou un versement direct hors paie. Le bulletin retire du net la totalité de la somme prélevée, même si la déduction atteint son plafond. Pour un seul contrat admissible et des revenus exclusivement salariaux stables, le simulateur limite la déduction à 50 % du salaire net imposable régulier de l’année avant cette cotisation. #209 #393
+- **AMO.** Si votre employeur ne prélève pas d’AMO, vous pouvez désormais le signaler directement. Vous pouvez aussi saisir un autre taux salarié. Le coût employeur conserve par hypothèse le taux patronal standard. Le détail affiche désormais l’assiette utilisée pour l’AMO patronale, les allocations familiales et la taxe de formation. #159 #394
+- **Artistes concernés par le forfait de 2026.** Le taux des frais professionnels passe de 40 % à 35 %. Pour 6 000 MAD bruts sans autre élément, la déduction passe de 2 400 à 2 100 MAD. Si vous reprenez une ancienne simulation de 2026, le nouveau calcul applique le taux corrigé. Le forfait unique du scénario 2027 reste inchangé. #15 #392
 
 ### Améliorations
 
@@ -23,6 +31,7 @@ Notes préparées le 12 décembre 2026 à Casablanca. La date de publication fig
 - Les lecteurs d’écran identifient la navigation, le choix de langue et les en-têtes de ligne du tableau de fiabilité. #355 #326
 - Le contrat OpenAPI précise quand le champ `type` est obligatoire pour les heures supplémentaires et les indemnités, conformément à la validation existante. #345
 - Lors du calcul du brut à partir d’un net cible, `resolution_net.iterations` indique le nombre d’itérations réellement effectuées. #353
+- Après une erreur de validation des heures supplémentaires, le lien du résumé ouvre la rubrique et place le focus sur le champ de la ligne concernée. Le lecteur d’écran peut identifier ce champ et lire son erreur. #324 #389
 
 ### Mise à jour de la stack
 
@@ -30,20 +39,24 @@ Notes préparées le 12 décembre 2026 à Casablanca. La date de publication fig
 - Les tests utilisent PHPUnit 13.5.1, Playwright 1.65.2 et `@axe-core/playwright` 4.14.1. #347 #359 #335
 - Les tests navigateur vérifient la cible locale et les versions avant de démarrer. La CI répartit les tests et audite les dépendances npm. #328 #329 #372 #341
 - Sur les PR, la CI sélectionne les contrôles selon les fichiers modifiés. Le contrôle `gate` vérifie que chaque omission est prévue. #374
+- L’image de développement n’affiche plus un numéro de PHP-FPM figé au démarrage. La CI vérifie le message et affiche la version réellement installée. #371 #388
+- Les tests de paie couvrent les cotisations CNSS salariales et patronales de part et d’autre du plafond, sans changement des règles de calcul. #344 #387
 
 ### Migration
 
 Aucune migration de données depuis `v3.7.3`. Les anciens liens sans exercice et les exemples des guides restent en 2026. L’API v1 conserve 2026 si `exercice` est absent ou vaut `null`. Pour reproduire une nouvelle simulation web, envoyez explicitement `"exercice": 2027` dans les deux sens du calcul. #349
 
+**Anciens liens et API v1.** Pour une nouvelle simulation avec cotisation retraite, renseignez [`rc_mode`](API.md#assurance-retraite-hors-cimr-209) dans les deux sens du calcul. Si le mode manque ou vaut `null`, le calcul historique conserve le plafond sur le brut imposable et ne retire rien du virement. Un avertissement le signale en présence d’une cotisation. Pour l’AMO, [`amo_mode`](API.md#amo-sur-le-bulletin) prime sur l’ancien booléen si vous précisez un mode. Sinon, les anciens paramètres continuent de fonctionner. #393 #394
+
 **Limites de la simulation 2027.** Le simulateur s’appuie sur le texte adopté du PLF n° 60-26. La vérification de sa publication au Bulletin officiel reste ouverte. Les nouvelles règles des contrats d’assurance retraite restent hors calcul. Une saisie de retraite en 2027 déclenche un avertissement. #297 #350
 
-Après la publication GitHub, vérifiez que `v3.8.0`, `v3.8`, `v3` et `latest` ont le même digest sur GHCR. Le déploiement reste manuel.
+Après la publication GitHub, vérifiez que `v3.9.0`, `v3.9`, `v3` et `latest` ont le même digest sur GHCR. Le déploiement reste manuel.
 
 ```bash
-docker pull ghcr.io/zakmaf/3omar:v3.8.0
+docker pull ghcr.io/zakmaf/3omar:v3.9.0
 ```
 
-Recréez le conteneur avec cette image en conservant la clé `APP_KEY`. Si vous imposez `APP_VERSION`, alignez sa valeur sur `v3.8.0` ou retirez cette surcharge. Comparez le digest de l’image exécutée à celui du tag exact sur GHCR. Vérifiez l’accueil, `/api/v1/health` et l’absence de chaînes de requête et de référents dans les journaux d’accès.
+Recréez le conteneur avec cette image en conservant la clé `APP_KEY`. Si vous imposez `APP_VERSION`, alignez sa valeur sur `v3.9.0` ou retirez cette surcharge. Comparez le digest de l’image exécutée à celui du tag exact sur GHCR. Vérifiez l’accueil, `/api/v1/health` et l’absence de chaînes de requête et de référents dans les journaux d’accès.
 
 ---
 
