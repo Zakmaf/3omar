@@ -594,7 +594,7 @@ class PayrollCalculatorService
         // =====================================================================
         // ÉTAPE 2 — CNSS salarié (Dahir n° 1-72-184)
         // =====================================================================
-        $assietteCNSS = min($assietteSociale, config('payroll.cnss.plafond'));
+        $assietteCNSS = $assietteSociale;
         $cotisationCNSS = $this->r2($assietteCNSS * config('payroll.cnss.taux'));
 
         // =====================================================================
