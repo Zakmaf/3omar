@@ -1,8 +1,10 @@
 # Releases
 
-## v3.8.0 - 2026-12-12
+## v3.9.0 - 2026-12-13
 
-Notes préparées le 12 décembre 2026 à Casablanca. La date de publication figure sur GitHub.
+Notes préparées le 13 décembre 2026 à Casablanca. La date de publication figure sur GitHub.
+
+La version `v3.8.0` a été préparée dans #386, mais sa publication a été abandonnée : la PR de préparation avait été fusionnée sans l’approbation préalable requise. Aucun tag, aucune release GitHub et aucune image `v3.8.0` n’ont été publiés. `v3.9.0` reprend les changements prévus et les correctifs intégrés ensuite. La mise à jour se fait directement depuis `v3.7.3`.
 
 ### Nouveautés
 
@@ -23,6 +25,7 @@ Notes préparées le 12 décembre 2026 à Casablanca. La date de publication fig
 - Les lecteurs d’écran identifient la navigation, le choix de langue et les en-têtes de ligne du tableau de fiabilité. #355 #326
 - Le contrat OpenAPI précise quand le champ `type` est obligatoire pour les heures supplémentaires et les indemnités, conformément à la validation existante. #345
 - Lors du calcul du brut à partir d’un net cible, `resolution_net.iterations` indique le nombre d’itérations réellement effectuées. #353
+- Après une erreur de validation des heures supplémentaires, le lien du résumé ouvre la rubrique et place le focus sur le champ de la ligne concernée. Le lecteur d’écran peut identifier ce champ et lire son erreur. #324 #389
 
 ### Mise à jour de la stack
 
@@ -30,6 +33,8 @@ Notes préparées le 12 décembre 2026 à Casablanca. La date de publication fig
 - Les tests utilisent PHPUnit 13.5.1, Playwright 1.65.2 et `@axe-core/playwright` 4.14.1. #347 #359 #335
 - Les tests navigateur vérifient la cible locale et les versions avant de démarrer. La CI répartit les tests et audite les dépendances npm. #328 #329 #372 #341
 - Sur les PR, la CI sélectionne les contrôles selon les fichiers modifiés. Le contrôle `gate` vérifie que chaque omission est prévue. #374
+- L’image de développement n’affiche plus un numéro de PHP-FPM figé au démarrage. La CI vérifie le message et affiche la version réellement installée. #371 #388
+- Les tests de paie couvrent les cotisations CNSS salariales et patronales de part et d’autre du plafond, sans changement des règles de calcul. #344 #387
 
 ### Migration
 
@@ -37,13 +42,13 @@ Aucune migration de données depuis `v3.7.3`. Les anciens liens sans exercice et
 
 **Limites de la simulation 2027.** Le simulateur s’appuie sur le texte adopté du PLF n° 60-26. La vérification de sa publication au Bulletin officiel reste ouverte. Les nouvelles règles des contrats d’assurance retraite restent hors calcul. Une saisie de retraite en 2027 déclenche un avertissement. #297 #350
 
-Après la publication GitHub, vérifiez que `v3.8.0`, `v3.8`, `v3` et `latest` ont le même digest sur GHCR. Le déploiement reste manuel.
+Après la publication GitHub, vérifiez que `v3.9.0`, `v3.9`, `v3` et `latest` ont le même digest sur GHCR. Le déploiement reste manuel.
 
 ```bash
-docker pull ghcr.io/zakmaf/3omar:v3.8.0
+docker pull ghcr.io/zakmaf/3omar:v3.9.0
 ```
 
-Recréez le conteneur avec cette image en conservant la clé `APP_KEY`. Si vous imposez `APP_VERSION`, alignez sa valeur sur `v3.8.0` ou retirez cette surcharge. Comparez le digest de l’image exécutée à celui du tag exact sur GHCR. Vérifiez l’accueil, `/api/v1/health` et l’absence de chaînes de requête et de référents dans les journaux d’accès.
+Recréez le conteneur avec cette image en conservant la clé `APP_KEY`. Si vous imposez `APP_VERSION`, alignez sa valeur sur `v3.9.0` ou retirez cette surcharge. Comparez le digest de l’image exécutée à celui du tag exact sur GHCR. Vérifiez l’accueil, `/api/v1/health` et l’absence de chaînes de requête et de référents dans les journaux d’accès.
 
 ---
 
