@@ -173,7 +173,7 @@ Le PLF n° 60-26 (texte adopté) modifie les art. 28-III-A (déduction des cotis
 
 Texte déposé, cité (traduction française du texte initial ; la version de travail adoptée est la version arabe) : « A. – 45% pour les personnes ne relevant pas de la catégorie professionnelle visée au C ci-après, sans que cette déduction puisse excéder trente-cinq mille (35 000) dirhams ; B. – (abrogé) ; C. – ... maritime. »
 
-| Élément | 2026 (archive, inchangé) | 2027 (texte adopté) |
+| Élément | 2026 (archive) | 2027 (texte adopté) |
 |---|---|---|
 | Régime commun | 35 % jusqu'au seuil mensuel, 25 % au-delà | 45 %, sans seuil de salaire |
 | Plafond | 35 000 MAD/an, configuré mensualisé | `plafond_annuel` 35 000 MAD, seule valeur configurée |
@@ -186,7 +186,7 @@ Texte déposé, cité (traduction française du texte initial ; la version de tr
 - **Indemnités.** Inchangées en 2027 : la modification de l'art. 57-1° (indemnités de frais, folio 13) s'applique aux revenus acquis à compter du **1er janvier 2030** selon l'art. 7-IV-6 du texte adopté (folio 36 ; le texte déposé prévoyait 2031), le régime au 31/12/2026 restant applicable jusqu'au 31/12/2029. Non appliquée par le moteur ; affichée dans la trajectoire. Suivi dans #158 et #15.
 - **Nature.** Les frais professionnels réduisent l'assiette IR ; ils ne sont pas versés au salarié et n'apparaissent pas dans le net.
 - **Net vers brut et API.** Le solveur et l'API appliquent les frais professionnels de l'exercice demandé, avec la même règle de catégorie que la validation.
-- **Écart 2026 signalé, non corrigé ici.** `config('payroll.frais_pro.artiste.taux')` vaut 40 % alors que l'art. 59-I-B du CGI 2026 prévoit 35 % pour les artistes. Les valeurs 2026 ne sont pas modifiées par #282 ; l'écart relève d'une revue réglementaire distincte.
+- **Artistes en 2026 (#15, #238).** Le [CGI 2026, article 59-I-B, p. 97](https://www.finances.gov.ma/Publication/dgi/2025/CGI-2026-FR.pdf#page=97), relu le 13 décembre 2026, prévoit 35 % pour les artistes dramatiques, lyriques, cinématographiques, chorégraphiques, musiciens et chefs d’orchestre. Le profil `artiste` suppose cette éligibilité. Pour 6 000 MAD de salaire mensuel sans autre élément, le forfait vaut 2 100 MAD en 2026 et 2 700 MAD dans le scénario 2027. Un ancien lien 2026 conserve son exercice et sa catégorie, mais un nouveau calcul corrige l’ancien taux de 40 %. Le comparateur recalcule aussi cette référence.
 
 ## Gain de salaire net en janvier 2027 face à 2026 (#283)
 
