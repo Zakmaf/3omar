@@ -385,6 +385,27 @@ for (const cell of CELLS) {
     test.describe(`Exercice fiscal - ${cell.id}`, () => {
         test.use({ viewport: cell.viewport });
 
+        if (cell.capture) {
+            test('retraite sur paie : retenue et lien de reprise', async ({ page }) => {
+                await setLocale(page, cell.locale);
+                await page.goto('/calculateur', { waitUntil: 'domcontentloaded' });
+                await stabilize(page);
+                await page.locator('#salaire_base').fill('20000');
+                await page.locator('#step-cimr > summary').click();
+                await expect(page.locator('#rc_mode')).toHaveValue('paie');
+                await page.locator('#retraite_complementaire_mensuel').fill('1000');
+                await assertNoOverflow(page, 'mode de paiement');
+                await page.locator('#step-cimr').screenshot({ path: path.join(CAPTURE_DIR, cell.id + '-retraite.png') });
+                await soumettreFormulaire(page);
+                const ligne = page.locator('[data-rc-prelevee]');
+                await expect(ligne).toContainText('1 000,00');
+                await assertNoOverflow(page, 'retenue sur la paie');
+                await ligne.screenshot({ path: path.join(CAPTURE_DIR, cell.id + '-retenue.png') });
+                await page.goto('/calculateur?s=' + await payloadPartage(page));
+                await expect(page.locator('#rc_mode')).toHaveValue('paie');
+            });
+        }
+
         test('nouvelle simulation : 2027 fixe, bulletin, partage et reprise', async ({ page }) => {
             await setLocale(page, cell.locale);
             const attendu = await parametres(page);

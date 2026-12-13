@@ -8,14 +8,14 @@ Ce document décrit le comportement réellement implémenté. `config/payroll.ph
 2. **CNSS et AMO** sont calculées sur l'**assiette sociale** (SBI hors avantages CNSS exonérés). La **CIMR** comporte une part salarié et une part employeur, chacune selon son propre taux ; seule la part salarié est déduite du SNC.
 3. Le **RNI** (revenu net imposable) déduit les cotisations sociales, la mutuelle salariale, les frais professionnels et les retenues exonérées d'IR (`retenues_exonerees_ir`) du SBI.
 4. L'**IR** est calculé sur le RNI annualisé avec le barème de l'exercice, puis diminué de la réduction pour charges de famille de l'exercice (montant annuel mensualisé une seule fois, IR borné à zéro).
-5. Le **net à payer** ajoute les parts d'indemnités traitées comme exonérées et retire toutes les retenues salariales (`total_retenues`) : retenues exonérées d'IR, retenues imposées à l'IR et mutuelle salariale. La mutuelle salariale et les retenues exonérées d'IR réduisent aussi l'assiette IR, sans être agrégées aux cotisations sociales CNSS/AMO/CIMR.
+5. Le **net à payer** ajoute les parts d'indemnités traitées comme exonérées et retire toutes les retenues salariales (`total_retenues`) : retenues exonérées d'IR, retenues imposées à l’IR, mutuelle salariale et retraite prélevée sur paie. La mutuelle salariale et les retenues exonérées d'IR réduisent aussi l'assiette IR, sans être agrégées aux cotisations sociales CNSS/AMO/CIMR.
 6. Le **coût total employeur** additionne le salaire brut total versé (indemnités comprises) et les charges patronales (CNSS, AMO, AF, TFP, mutuelle patronale, CIMR part employeur, retraite complémentaire part employeur, assurance accident du travail `SBI × assurance_at_taux`, assurance RC professionnelle `assurance_rc_pro`).
 
 ## Hypothèses explicites
 
 - Les montants sont mensualisés sur 12 mois.
 - Une nouvelle simulation web est calculée sous l'exercice 2027 (PLF n° 60-26, texte adopté ; publication au Bulletin officiel non vérifiée) ; un lien sans exercice reste une archive 2026. Seules les règles d'IR changent en 2027 ; cotisations sociales, SMIG, indemnités et règles hors IR restent les paramètres 2026, par hypothèse (voir « Exercices fiscaux »).
-- La retraite complémentaire (bancassurance) réduit uniquement l'assiette IR simulée ; elle n'est pas retirée du net à payer.
+- La retraite hors CIMR distingue le prélèvement effectif et la déduction fiscale selon le mode de paiement.
 - Les indemnités configurées sont traitées comme exonérées dans leurs plafonds. Leur éligibilité CNSS et IR réelle dépend de la nature, des justificatifs et de la situation contractuelle.
 - Les déclarations d'une même indemnité sont agrégées avant application d'un plafond unique.
 - Les frais professionnels utilisent le SBI et le plafond mensuel configuré.
@@ -34,7 +34,7 @@ Deux taux indépendants sont saisis, chacun librement entre 0 et 100 % (borne te
 | `cimr_taux` | `SBI × cimr_taux` | Part salarié : déduite du SNC et de l'assiette IR, retirée du net à payer |
 | `cimr_taux_employeur` | `SBI × cimr_taux_employeur` | Part employeur : intégrée au `total_patronal` et au `cout_total_employeur`, sans effet sur le net salarié |
 
-Un avertissement est émis pour chaque taux qui dépasse `config('payroll.cimr.taux_max')` (actuellement 50 %, Art. 28-III CGI). Aucun avertissement n'est émis sous un plancher : la fourchette réglementaire des taux CIMR reste à valider (#165 question 2, #15).
+Un avertissement est émis pour chaque taux qui dépasse `config('payroll.cimr.taux_max')` (actuellement 50 %, seuil d’alerte technique distinct du plafond de déduction fiscale). Aucun avertissement n'est émis sous un plancher : la fourchette réglementaire des taux CIMR reste à valider (#165 question 2, #15).
 
 ## Avantages CNSS exonérés (V1.2)
 
@@ -44,7 +44,22 @@ Les primes de scolarité, des Aïd et autres avantages configurés dans `config(
 - **Exclus** de l'assiette sociale : CNSS et AMO sont calculées sur `assiette_sociale = SBI − total_avantages_cnss_exoneres`.
 - Les cotisations patronales (CNSS, AMO, AF, TFP) utilisent également cette assiette réduite.
 
-## Retraite complémentaire — Part employeur (V1.2)
+## Assurance retraite hors CIMR
+
+Le [CGI 2026, art. 28-III-A](https://www.finances.gov.ma/Publication/dgi/2025/CGI-2026-FR.pdf#page=62), relu le 13 décembre 2026, vise notamment les contrats admissibles d’au moins huit ans auprès d’un assureur établi au Maroc, avec prestations à partir de 45 ans révolus. Pour #209, le scénario suppose un revenu exclusivement salarial stable et **un contrat admissible**. Le simulateur ne vérifie pas le contrat, les justificatifs ni la déclaration annuelle.
+
+| Mode | Virement mensuel | Déduction de la base annuelle de l’IR |
+|---|---|---|
+| `paie` (formulaire neuf) | Retenue intégrale, une fois | Minimum entre versement annualisé et 50 % du salaire net imposable régulier avant cette assurance, borné à zéro |
+| `paie_sans_deduction` | Retenue intégrale | Aucune |
+| `hors_paie` | Aucun prélèvement | Aucune sur le bulletin |
+| Mode absent ou nul (compatibilité v1 et anciens liens) | Aucun prélèvement | Ancien plafond sur le brut imposable. Avertissement pour toute cotisation positive. Sélectionner un mode pour recalculer. |
+
+L’[article 59-II-A du CGI](https://www.finances.gov.ma/Publication/dgi/2025/CGI-2026-FR.pdf#page=98) précise les conditions de retenue et de versement par l’employeur pour les organismes qu’il vise. Les trois modes explicites annualisent la mensualité arrondie au centime. Pour les deux sens du calcul, le montant annuel `rc_deduite` reste distinct de la retenue mensuelle `rc_prelevee`, incluse une fois dans `total_retenues`. Le champ `rni` reste le net imposable mensuel avant cette déduction. Exemple fictif, 26 136,53 MAD réguliers × 12 × 50 % donnent **156 819,18 MAD** de plafond, sans arrondir chaque demi-mensualité. La retenue de 14 000 MAD reste intégrale au-delà du plafond.
+
+La [note DGI 737, p. 12 et 13](https://tax.gov.ma/wps/wcm/connect/e48c5c9d-ae80-4b30-a1b3-80af7ec09be1/NC%2B737%2BLF%2B2026.pdf?MOD=AJPERES#page=12) décrit certains contrats collectifs CIMR. Le simulateur ne sait pas qualifier le contrat ni agréger plusieurs contrats admissibles au plafond. Il signale les combinaisons avec la CIMR salariale ou des éléments potentiellement irréguliers. Vérifier le cumul et la base régulière dans #15. Les nouveautés 2027 restent hors périmètre (#350).
+
+### Part employeur
 
 Le champ `rc_part_employeur` permet de distinguer la part employeur de la cotisation bancassurance. Ce montant est ajouté au `total_patronal` sans affecter le net salarié ni l'assiette IR.
 
@@ -162,9 +177,9 @@ Tableau accessible : légende, en-têtes de colonnes et de lignes, zone défilan
 
 Le PLF n° 60-26 (texte adopté) modifie les art. 28-III-A (déduction des cotisations aux contrats d'assurance retraite : parts individuelle et collective, limites et cumul) et 57-11° (exonération conditionnelle de la part employeur des contrats collectifs), folios 12-13, effets art. 7-IV-4 et 7-IV-7 (folio 36). **Ces règles ne sont pas modélisées dans ce lot ; #350 reste ouvert.**
 
-- Le moteur garde le traitement historique (CIMR en déduction du SNC, retraite complémentaire art. 28-IV plafonnée à 50 % du SBI annuel) pour les deux exercices ; le calcul 2026 de #209 n'est pas réécrit.
+- Les modes de paiement et la base retenue pour la simulation décrits en #209 sont communs aux deux exercices. Les changements propres aux contrats individuels ou collectifs de 2027 restent hors périmètre.
 - En 2027, dès qu'une saisie de retraite est présente (CIMR salarié ou employeur, retraite complémentaire salarié ou employeur), le résultat porte l'avertissement `ui.result.warning_retirement_rules_not_modelled` avec la référence lue dans le profil (`limites_non_modelisees.retraite`). Le formulaire 2027, la page de gain et la page Fiabilité affichent la même limite.
-- Le texte 2027 n'autorise pas une déduction via le SBI ni un calcul sur un revenu global inconnu, et le 57-11° n'exonère pas tout versement patronal non qualifié : aucune de ces approximations n'est faite. Aucune ancienne entrée n'est reclassée automatiquement.
+- Les anciennes saisies sans mode de paiement gardent leur plafond historique sur le SBI avec un avertissement. Cette compatibilité ne décrit pas la règle 2027. Le simulateur ne qualifie pas les versements patronaux et ne calcule pas la déduction sur le revenu global.
 - Interfaces à adapter par #350 : saisie distinguant assurance retraite et CIMR, parts individuelle et collective (`PayrollValidation`, formulaire, API, OpenAPI) ; paramètres de limites dans le profil 2027 ; étape supplémentaire dans `PayrollCalculatorService::ETAPES_DECOMPOSITION` et `GainFiscal2027::ORDRE` si la règle change entre exercices ; retrait de l'avertissement une fois la règle modélisée.
 
 ## Frais professionnels 2027 (#282)

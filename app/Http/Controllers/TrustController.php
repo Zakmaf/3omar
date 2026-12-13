@@ -157,9 +157,11 @@ class TrustController extends Controller
             [
                 'rule' => __('ui.trust.matrix_rows.complementary_retirement.rule'),
                 'taux' => __('ui.trust.matrix_rows.complementary_retirement.value'),
-                'plafond' => __('ui.trust.matrix_rows.complementary_retirement.ceiling'),
-                'source' => 'Art. 28-IV CGI',
-                'derniere_verification' => '2025-09',
+                'plafond' => __('ui.trust.matrix_rows.complementary_retirement.ceiling', [
+                    'pct' => config('payroll.retraite_complementaire.deduction_ir_max_pct') * 100,
+                ]),
+                'source' => config('payroll.retraite_complementaire.article'),
+                'derniere_verification' => '2026-12',
                 'confiance' => 'medium',
                 'couverture' => 'partial',
             ],

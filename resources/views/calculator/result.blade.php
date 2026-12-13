@@ -915,11 +915,13 @@
                             <td class="px-3 py-2">
                                 {{ __('ui.result.rc_ir_deduction') }}
                                 <br><small class="result-muted"><span class="num">{{ $fmt($r['rc_annuel'], 0) }}</span> {{ __('ui.result.unit_mad_year_label') }}{{ $r['rc_annuel'] > $r['rc_deduite'] ? ' - '.__('ui.result.rc_capped') : '' }}</small>
-                                <span class="badge text-bg-light badge-legal ms-1">{{ $transNum('ui.result.legal_cgi', ['article' => '28-IV']) }}</span>
+                                @if(($r['input']['rc_mode'] ?? null) === 'paie')
+                                    <span class="badge text-bg-light badge-legal ms-1">{{ $transNum('ui.result.legal_cgi', ['article' => '28-III-A']) }}</span>
+                                @endif
                             </td>
                             <td class="text-end px-3 py-2 result-muted">-</td>
                             <td class="text-end px-3 py-2 result-muted">{{ __('ui.result.annual') }}</td>
-                            <td class="text-end px-3 py-2 result-muted fst-italic"><span class="num">− {{ $fmt($r['rc_deduite'] / 12) }}</span></td>
+                            <td class="text-end px-3 py-2 result-muted fst-italic"><span class="num">− {{ $fmt($r['rc_deduite'] / config('payroll.ir.nb_mois')) }}</span></td>
                         </tr>
                         @endif
 
@@ -934,7 +936,7 @@
 
                         <tr class="table-light">
                             <td class="px-3 py-2 fw-semibold" colspan="3">{{ $transNum('ui.result.rni_label', ['annual' => $fmt($r['rni_annuel_net'])]) }}</td>
-                            <td class="text-end px-3 py-2 fw-semibold"><span class="num">{{ $fmt($r['rni']) }}</span></td>
+                            <td class="text-end px-3 py-2 fw-semibold"><span class="num">{{ $fmt($r['rni_annuel_net'] / config('payroll.ir.nb_mois')) }}</span></td>
                         </tr>
 
                         {{-- IR --}}
@@ -944,7 +946,7 @@
                                 <br><small class="result-muted"><span class="num">{{ $marginalRate }}% × {{ $fmt($r['rni_annuel_net'], 0) }}</span> − <span class="num">{{ $fmt($r['tranche_ir']['deduction'], 0) }}</span> = {{ $money($r['ir_annuel_brut'], 'ui.result.unit_mad_year_label') }}</small>
                                 <span class="badge text-bg-light badge-legal ms-1">{{ $transNum('ui.result.legal_cgi', ['article' => '73']) }}</span>
                             </td>
-                            <td class="text-end px-3 py-2 result-muted"><span class="num">{{ $fmt($r['rni']) }}</span></td>
+                            <td class="text-end px-3 py-2 result-muted"><span class="num">{{ $fmt($r['rni_annuel_net'] / config('payroll.ir.nb_mois')) }}</span></td>
                             <td class="text-end px-3 py-2 result-muted"><span class="num">{{ $marginalRate }}%</span></td>
                             <td class="text-end px-3 py-2 fw-semibold" style="color:var(--s-tax)"><span class="num">{{ $fmt($r['ir_mensuel_brut']) }}</span></td>
                         </tr>
@@ -990,6 +992,24 @@
                         @endforeach
 
                         {{-- Retenues diverses --}}
+                        @if(($r['input']['rc_mode'] ?? null) === 'hors_paie' && $r['rc_annuel'] > 0)
+                        <tr class="result-muted" data-rc-hors-paie>
+                            <td class="px-3 py-2" colspan="3">
+                                {{ __('ui.calculator.rc_section_heading') }}
+                                <br><small>{{ __('ui.calculator.rc_hors_paie') }} ({{ $money($r['rc_annuel'], 'ui.result.unit_mad_year_label') }})</small>
+                            </td>
+                            <td class="text-end px-3 py-2">-</td>
+                        </tr>
+                        @endif
+                        @if($r['rc_prelevee'] > 0)
+                        <tr class="row-retenue" data-rc-prelevee>
+                            <td class="px-3 py-2">{{ __('ui.result.rc_withheld') }}</td>
+                            <td class="text-end px-3 py-2 result-muted">-</td>
+                            <td class="text-end px-3 py-2 result-muted">-</td>
+                            <td class="text-end px-3 py-2 fw-semibold" style="color:var(--s-tax)"><span class="num">− {{ $fmt($r['rc_prelevee']) }}</span></td>
+                        </tr>
+                        @endif
+
                         @if($r['mutuelle_salarie'] > 0)
                         <tr class="row-retenue">
                             <td class="px-3 py-2">{{ __('ui.result.mutual_employee') }}</td>
@@ -1114,7 +1134,7 @@
                             <tr class="row-patron">
                                 <td class="px-3 py-2">
                                     {{ __('ui.result.rc_employer') }}
-                                    <span class="badge text-bg-light badge-legal ms-1">{{ $transNum('ui.result.legal_cgi', ['article' => '28-IV']) }}</span>
+                                    <span class="badge text-bg-light badge-legal ms-1">{{ $transNum('ui.result.legal_cgi', ['article' => '57-11°']) }}</span>
                                 </td>
                                 <td class="text-end px-3 py-2 result-muted">-</td>
                                 <td class="text-end px-3 py-2 result-muted">-</td>

@@ -819,7 +819,27 @@
                         <div class="fw-semibold small mb-1">
                             <i class="bi bi-shield-check me-1" style="color:var(--s-info)" aria-hidden="true"></i>{{ __('ui.calculator.rc_section_heading') }}
                         </div>
-                        <div class="form-text mb-3">{{ __('ui.calculator.rc_section_help') }}</div>
+                        @php
+                            // Une ancienne saisie avec cotisation ne précise pas qui la verse.
+                            $rcLegacy = old('rc_mode') === null && is_numeric(old('retraite_complementaire_mensuel'))
+                                && old('retraite_complementaire_mensuel') > 0;
+                            $rcMode = old('rc_mode') ?? ($rcLegacy ? null : 'paie');
+                        @endphp
+                        <div class="mb-3">
+                            <label for="rc_mode" class="form-label fw-semibold small">{{ __('ui.calculator.rc_mode_label') }}</label>
+                            <select id="rc_mode" name="rc_mode" class="form-select @error('rc_mode') is-invalid @enderror"
+                                    aria-describedby="rc_help @error('rc_mode') rc_error @enderror"
+                                    @error('rc_mode') aria-invalid="true" @enderror>
+                                @if($rcLegacy)
+                                    <option value="" selected>{{ __('ui.calculator.rc_legacy') }}</option>
+                                @endif
+                                @foreach(['paie', 'paie_sans_deduction', 'hors_paie'] as $modeRc)
+                                    <option value="{{ $modeRc }}" @selected($rcMode === $modeRc)>{{ __('ui.calculator.rc_'.$modeRc) }}</option>
+                                @endforeach
+                            </select>
+                            @error('rc_mode')<div id="rc_error" class="invalid-feedback">{{ $message }}</div>@enderror
+                            <div class="form-text" id="rc_help">{{ __('ui.calculator.rc_section_help') }}</div>
+                        </div>
 
                         <div class="row g-3">
                             <div class="col-sm-6">

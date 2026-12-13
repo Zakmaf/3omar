@@ -44,6 +44,7 @@ class AvertissementsCategoriesTest extends TestCase
         'nb_enfants' => 7,
         'conjoint_charge' => 1,
         'retraite_complementaire_mensuel' => 2000,
+        'rc_mode' => 'paie',
         'mutuelle_patronale_inconnu' => 1,
         'retenues_imposees_ir' => 50000,
         'indemnites' => [['type' => 'transport', 'montant' => 800]],
@@ -60,15 +61,15 @@ class AvertissementsCategoriesTest extends TestCase
         $resultat = $this->moteur()->calculer(self::SAISIE_TOUS_AVERTISSEMENTS);
 
         $this->assertSame(
-            [self::R, self::H, self::R, self::R, self::R, self::R, self::R, self::H, self::V],
+            [self::R, self::H, self::R, self::R, self::R, self::R, self::V, self::R, self::H, self::V],
             $resultat[self::CLE],
-            'Indemnite, AMO, SMIG, CIMR salarie, CIMR employeur, charges de famille, retraite, cout partiel, net negatif.'
+            'Indemnite, AMO, SMIG, CIMR salarie, CIMR employeur, charges de famille, cumul, retraite, cout partiel, net negatif.'
         );
         $this->assertCount(count($resultat['avertissements']), $resultat[self::CLE]);
         $this->assertTrue(array_is_list($resultat[self::CLE]));
 
         // Alignement : le message de coût partiel porte la catégorie hypothèse.
-        $this->assertSame(__('ui.result.warning_partial_employer_cost'), $resultat['avertissements'][7]);
+        $this->assertSame(__('ui.result.warning_partial_employer_cost'), $resultat['avertissements'][8]);
     }
 
     public function test_fiscal_year_cap_and_retirement_limit_keep_their_categories(): void

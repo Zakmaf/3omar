@@ -18,7 +18,7 @@ Aucune authentification requise. L'API est publique.
 - `exercice: 2026` est equivalent pour le calcul. Pour calculer sous le profil 2027, envoyer `"exercice": 2027` explicitement dans les deux sens. Le champ de reponse `exercice` indique le profil applique.
 - 2028 a 2031 : declares (trajectoire du bareme seule), non calculables : 422 sur `exercice`.
 - Statut 2027 : `adopte`. Source : PLF n° 60-26 (texte adopte). Deux faits distincts : le [PDF](https://www.chambredesrepresentants.ma/sites/default/files/loi/Projet_loi_Lec_2_60.26_2.pdf) (sha256 `94a03c84e617210ce7950e253c897c2de8001a855ebe6a8ddfe76ac03b4bd88f`) est la copie conforme du texte approuve par la Chambre des conseillers le 3 decembre 2026 puis transmis (`date_texte_transmis` 2026-12-03) ; le vote final en deuxieme lecture par la Chambre des representants a eu lieu le 7 decembre 2026 (`date_adoption` 2026-12-07), etabli par le [communique officiel du ministere](https://www.finances.gov.ma/fr/pages/detail-actualite.aspx?fiche=7909) (`url_adoption`). Le [rapport de commission](https://www.chambredesrepresentants.ma/sites/default/files/RapportL2-PLF2027.pdf) (`url_rapport_adoption`, folios 7 et 9-11) documente le vote en commission sur le texte transmis. Publication au Bulletin officiel non verifiee : aucun numero ni date de BO n'est retenu (`bulletin_officiel` null, ce n'est pas une absence constatee ni une activation legale) ; controle suivi par #297. Seules les regles d'IR (bareme, frais professionnels, charges de famille) changent ; cotisations sociales, SMIG et indemnites restent les parametres 2026, par hypothese.
-- Limite (frontiere #350) : les regles 2027 des contrats d'assurance retraite (CGI 28-III-A et 57-11°) ne sont pas modelisees. Toute saisie de retraite en 2027 ajoute un avertissement dans `avertissements` ; le calcul garde le traitement historique.
+- Limite (frontiere #350) : les regles 2027 des contrats d'assurance retraite (CGI 28-III-A et 57-11°) ne sont pas modelisees. Toute saisie de retraite en 2027 ajoute un avertissement dans `avertissements` ; les modes de paiement décrits ci-dessous reprennent les hypothèses 2026.
 - Le chemin `/api/v1` reste identique ; aucune migration du defaut API.
 
 Les clients qui omettent `exercice` n'ont rien a changer. Pour rejouer un net cible sous un profil choisi, envoyer l'exercice d'origine explicitement. Les anciens liens web sans annee restent en 2026.
@@ -142,6 +142,7 @@ Le champ `version` reflete toujours la version de l'application actuellement dep
 | `cimr_taux_employeur` | number (0-100) | Taux CIMR employeur en pourcentage |
 | `amo_taux_salarie_personnalise` | boolean | Active un taux AMO salarie personnalise (derogatoire, `false` par defaut : le taux legal 2,26 % s'applique) |
 | `amo_taux_salarie` | number (0-100) | Taux AMO salarie applique quand `amo_taux_salarie_personnalise` est actif (peut etre `0`). Ignore sinon. Genere un avertissement dans `avertissements` quand actif ; n'affecte pas la part patronale AMO. Voir `docs/CALCUL.md` et issue #128 pour le contexte reglementaire. |
+| `rc_mode` | string ou null | `paie` prélève la totalité et applique la déduction admissible. `paie_sans_deduction` prélève sans avantage fiscal. `hors_paie` ne modifie ni la paie ni son IR. Absent ou null conserve le calcul historique. |
 | `retraite_complementaire_mensuel` | number (0-10000000) | Retraite complementaire (MAD) |
 | `rc_part_employeur` | number (0-10000000) | Part employeur retraite complementaire (MAD) |
 | `mutuelle_salarie` | number (0-10000000) | Cotisation mutuelle salarie (MAD) |
@@ -178,6 +179,12 @@ Chaque resultat de simulation indique sa provenance fiscale, independamment de l
 - `charges_famille` : reduction mensuelle pour charges de famille, calculee sur l'annee puis mensualisee une seule fois et imputee sur l'IR borne a zero. 2027 : 700 MAD/an par personne, plafond 4 200 (2 personnes : 116,67 ; 6 ou 7 : 350,00). 2026 : 600 et 3 600 (100,00 ; 300,00).
 
 Le detail des frais professionnels est expose sous forme de donnees, pas de phrase : `regime_fp` (`commun_bas`, `commun_haut`, `journaliste` ou `artiste` en 2026 ; `commun_unique` en 2027, taux unique sans seuil applique a toutes les categories rattachees), `taux_fp` (fraction, par exemple `0.35`), `plafond_fp` (plafond mensuel applique ; en 2027, plafond annuel de 35 000 MAD divise par 12 et arrondi au centime) et `fp_plafonne` (vrai uniquement si le montant, assiette x `taux_fp` arrondi au centime avant plafonnement, depasse strictement `plafond_fp` ; `frais_pro` est alors egal a `plafond_fp`. A l'egalite exacte, `fp_plafonne` est faux). Le client construit le libelle dans sa langue.
+
+### Assurance retraite hors CIMR (#209)
+
+Sur les deux routes, préciser `rc_mode` pour toute nouvelle saisie. Les modes explicites arrondissent la mensualité au centime avant annualisation. Le résultat sépare la cotisation déclarée sur l’année (`rc_annuel`), la déduction fiscale annuelle (`rc_deduite`) et le prélèvement mensuel (`rc_prelevee`, déjà compris dans `total_retenues`). Exemple fictif 2026, avec 20 000 MAD de base, catégorie `commun` et 1 000 MAD par mois. Le net vaut 14 878,40 en mode `paie`, 14 508,40 en `paie_sans_deduction` et 15 508,40 en `hors_paie`.
+
+Une ancienne requête sans mode conserve ses montants (15 878,40 dans cet exemple). Le calcul historique déduit fiscalement dans la limite de la moitié du brut imposable sans retenir le versement. Un avertissement le signale en présence d’une cotisation. Voir les conditions et limites dans [le guide de calcul](CALCUL.md#assurance-retraite-hors-cimr).
 
 ## Limitation de debit (rate limiting)
 

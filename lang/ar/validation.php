@@ -49,6 +49,7 @@ return [
         'cimr_taux_employeur' => 'نسبة CIMR للمشغل',
         'amo_taux_salarie_personnalise' => 'تخصيص نسبة AMO الخاصة بالأجير',
         'amo_taux_salarie' => 'نسبة AMO مخصّصة للأجير',
+        'rc_mode' => 'طريقة دفع اشتراك التقاعد التكميلي',
         'retraite_complementaire_mensuel' => 'التقاعد التكميلي (حصة الأجير)',
         'rc_part_employeur' => 'التقاعد التكميلي (حصة المشغل)',
         'mutuelle_salarie' => 'التعاضدية (حصة الأجير)',
