@@ -67,7 +67,8 @@ echo "Application  : ${BROWSER_BASE_URL} (conteneur ${APP_CONTAINER})"
 echo "Navigateur   : ${PLAYWRIGHT_IMAGE}"
 echo
 
-# 5. Suite navigateur, binaire local epingle (jamais un telechargement npx).
+# 5. Vérifier les paquets dans le volume réellement utilisé, puis lancer le
+#    binaire local dans le même conteneur (jamais de téléchargement npx).
 exec docker run --rm --init --network host \
     --label owner=3omar-browser \
     -e BROWSER_BASE_URL="${BROWSER_BASE_URL}" \
@@ -77,4 +78,8 @@ exec docker run --rm --init --network host \
     -v "${NODE_MODULES_VOLUME}":/work/node_modules \
     -w /work \
     "${PLAYWRIGHT_IMAGE}" \
-    ./node_modules/.bin/playwright test --config=tests/browser/playwright.config.js "$@"
+    bash -c '
+        node tests/browser/check-installed-versions.js "$1" || exit $?
+        shift
+        exec ./node_modules/.bin/playwright test --config=tests/browser/playwright.config.js "$@"
+    ' run-playwright "${NODE_MODULES_VOLUME}" "$@"
