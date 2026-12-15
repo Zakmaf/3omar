@@ -13,6 +13,11 @@ LANCEUR="${REPO_ROOT}/tests/browser/run.sh"
 
 T="$(mktemp -d)"
 nettoyer() {
+    rm -f "${T}/work/package-lock.json" "${T}/work/tests/browser/check-installed-versions.js" \
+        "${T}/work/node_modules/.bin/playwright" \
+        "${T}/work/node_modules/"{@playwright/test,playwright,playwright-core}/package.json
+    rmdir "${T}/work/node_modules/"{.bin,@playwright/test,@playwright,playwright,playwright-core} \
+        "${T}/work/node_modules" "${T}/work/tests/browser" "${T}/work/tests" "${T}/work"
     rm -f "${T}/bin/docker" "${T}/bin/curl" \
         "${T}/j/runner" "${T}/j/curl" "${T}/j/inattendu" "${T}/j/stderr"
     rmdir "${T}/bin" "${T}/j" "${T}/autre-checkout" "${T}"
@@ -31,7 +36,24 @@ case "$*" in
     "inspect -f {{.State.Running}} $id"|"inspect -f {{.State.Running}} $nom") echo true ;;
     "inspect -f $montage_f $id"|"inspect -f $montage_f $nom") printf '%s\n' "${FAUX_MONTAGE}" ;;
     "port $id 8000/tcp") echo "127.0.0.1:${FAUX_PORT}" ;;
-    "run "*) echo "$*" >> "${FAUX_J}/runner" ;;
+    "run "*)
+        shift
+        volume=''
+        while [ "$#" -gt 0 ]; do
+            case "$1" in
+                -v) case "$2" in *:/work/node_modules) volume="${2%:*}" ;; esac; shift 2 ;;
+                --rm|--init) shift ;;
+                --label|--network|-e|-w) shift 2 ;;
+                *) shift; break ;; # image Playwright
+            esac
+        done
+        if [ "${volume}" != "${FAUX_VOLUME}" ]; then
+            echo "volume inattendu : ${volume}" >> "${FAUX_J}/inattendu"
+            exit 97
+        fi
+        cd "${FAUX_TRAVAIL}" || exit 97
+        "$@"
+        ;;
     *)
         echo "$*" >> "${FAUX_J}/inattendu"
         echo "doublure docker : appel inattendu : $*" >&2
@@ -50,6 +72,38 @@ chmod +x "${T}/bin/docker" "${T}/bin/curl"
 
 echecs=0
 
+# Le Docker simule execute la vraie commande du conteneur, avec un verrou
+# copie, trois manifestes de paquets et un faux binaire sans navigateur.
+mkdir -p "${T}/work/tests/browser" "${T}/work/node_modules/"{.bin,@playwright/test,playwright,playwright-core}
+cp "${REPO_ROOT}/package-lock.json" "${T}/work/"
+if [ -f "${REPO_ROOT}/tests/browser/check-installed-versions.js" ]; then
+    cp "${REPO_ROOT}/tests/browser/check-installed-versions.js" "${T}/work/tests/browser/"
+fi
+cat > "${T}/work/node_modules/.bin/playwright" <<'DOUBLURE'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >> "${FAUX_J}/runner"
+DOUBLURE
+chmod +x "${T}/work/node_modules/.bin/playwright"
+
+paquets_simules() {
+    (cd "${T}/work" && node - "$1" <<'NODE'
+const fs = require('node:fs');
+const { packages } = require('./package-lock.json');
+const mode = process.argv[2];
+for (const name of ['@playwright/test', 'playwright', 'playwright-core']) {
+    const dir = `node_modules/${name}`;
+    const manifest = `${dir}/package.json`;
+    if (mode === `absent:${name}`) {
+        fs.rmSync(manifest, { force: true });
+        continue;
+    }
+    const version = mode === `ancien:${name}` ? '0.0.0' : packages[dir].version;
+    fs.writeFileSync(manifest, JSON.stringify({ version }));
+}
+NODE
+    )
+}
+
 lignes() { if [ -f "$1" ]; then wc -l < "$1" | tr -d ' '; else echo 0; fi; }
 
 # verifier <cas> <assertion> <obtenu> <attendu>
@@ -62,10 +116,13 @@ verifier() {
 # cas <nom> <url, vide = defaut> <port publie> <montage> <http> <code> <runner> <requetes http>
 cas() {
     local nom="$1" url="$2" port="$3" montage="$4" http="$5" code refus=absent avant="${echecs}"
+    local mode="${9:-conforme}" volume="${10:-3omar_browser_node_modules}"
+    paquets_simules "${mode}"
     rm -f "${T}/j/runner" "${T}/j/curl" "${T}/j/inattendu" "${T}/j/stderr"
 
     set +e
-    env -u APP_CONTAINER -u BROWSER_BASE_URL ${url:+"BROWSER_BASE_URL=${url}"} \
+    env -u APP_CONTAINER -u BROWSER_BASE_URL -u PLAYWRIGHT_IMAGE ${url:+"BROWSER_BASE_URL=${url}"} \
+        NODE_MODULES_VOLUME="${volume}" FAUX_VOLUME="${volume}" FAUX_TRAVAIL="${T}/work" \
         PATH="${T}/bin:${PATH}" FAUX_J="${T}/j" \
         FAUX_MONTAGE="${montage}" FAUX_PORT="${port}" FAUX_HTTP="${http}" \
         bash "${LANCEUR}" tests/browser/contracts > /dev/null 2> "${T}/j/stderr" < /dev/null
@@ -76,9 +133,22 @@ cas() {
     verifier "${nom}" code_de_sortie "${code}" "$6"
     verifier "${nom}" lancements_runner "$(lignes "${T}/j/runner")" "$7"
     verifier "${nom}" requetes_http "$(lignes "${T}/j/curl")" "$8"
+    if [ "$7" = 1 ]; then
+        local transmission=absente
+        grep -qxF 'test --config=tests/browser/playwright.config.js tests/browser/contracts' "${T}/j/runner" && transmission=presente
+        verifier "${nom}" arguments_transmis "${transmission}" presente
+    fi
     if [ "$7" = 0 ]; then
         grep -q '^ERREUR: ' "${T}/j/stderr" && refus=present
         verifier "${nom}" refus_explicite "${refus}" present
+        if [ "${mode}" != conforme ]; then
+            local diagnostic=absent
+            if grep -qF "${volume}" "${T}/j/stderr" && grep -qF "${mode#*:}" "${T}/j/stderr" \
+                && grep -qF 'npm ci' "${T}/j/stderr"; then
+                diagnostic=present
+            fi
+            verifier "${nom}" diagnostic_dependances "${diagnostic}" present
+        fi
     fi
 
     if [ "${echecs}" = "${avant}" ]; then
@@ -97,8 +167,13 @@ cas autre_instance_port_defaut   ""                        49333 "${REPO_ROOT}" 
 cas autre_checkout               ""                        49222 "${T}/autre-checkout"  200  1    0      0
 cas http_503                     ""                        49222 "${REPO_ROOT}"         503  1    0      1
 
+cas volume_personnalise          "" 49222 "${REPO_ROOT}" 200 0 1 1 conforme volume-local
+cas playwright_core_ancien       "" 49222 "${REPO_ROOT}" 200 1 0 1 ancien:playwright-core volume-ancien
+cas playwright_absent            "" 49222 "${REPO_ROOT}" 200 1 0 1 absent:playwright volume-incomplet
+cas playwright_test_ancien       "" 49222 "${REPO_ROOT}" 200 1 0 1 ancien:@playwright/test volume-ancien
+
 if [ "${echecs}" -ne 0 ]; then
-    echo "6 cas, ${echecs} assertion(s) en echec." >&2
+    echo "10 cas, ${echecs} assertion(s) en echec." >&2
     exit 1
 fi
-echo "6 cas, toutes les assertions passent."
+echo "10 cas, toutes les assertions passent."
