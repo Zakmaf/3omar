@@ -2,6 +2,8 @@
 
 Ce document décrit le comportement réellement implémenté. `config/payroll.php` reste la source des paramètres chiffrés ; toute évolution réglementaire doit être validée avant modification.
 
+La [revue des hypothèses de paie 2026](PAIE_2026.md) relie chaque règle suivie aux sources, aux tests et à ce qui reste à faire confirmer.
+
 ## Séquence brut → net
 
 1. Le **SBI** (salaire brut imposable) additionne salaire de base, primes imposables, ancienneté, heures supplémentaires, excédents d'indemnités dépassant leur plafond exonéré et avantages CNSS exonérés (imposables IR mais exclus de l'assiette CNSS/AMO).
@@ -38,11 +40,11 @@ Un avertissement est émis pour chaque taux qui dépasse `config('payroll.cimr.t
 
 ## Avantages CNSS exonérés (V1.2)
 
-Les primes de scolarité, des Aïd et autres avantages configurés dans `config('payroll.avantages_cnss_exoneres')` sont :
+Pour le total déclaré via `avantages_cnss` (sans choix de nature ni contrôle des plafonds légaux), le simulateur applique les hypothèses suivantes :
 
 - **Inclus** dans le SBI (soumis à l'IR).
 - **Exclus** de l'assiette sociale : CNSS et AMO sont calculées sur `assiette_sociale = SBI − total_avantages_cnss_exoneres`.
-- Les cotisations patronales (CNSS, AMO, AF, TFP) utilisent également cette assiette réduite.
+- Les cotisations patronales (CNSS, AMO, AF, TFP) utilisent également cette assiette réduite dans le moteur. Cela ne vaut pas équivalence juridique des assiettes, notamment pour la TFP.
 
 ## Assurance retraite hors CIMR
 

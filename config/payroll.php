@@ -281,7 +281,8 @@ return [
 
     // =========================================================================
     // CNSS — Dahir n° 1-72-184 du 27 juillet 1972
-    // Plafond mensuel de l'assiette : 6 000 MAD
+    // Plafond mensuel de 6 000 MAD pour le court et le long terme.
+    // Sources et réserves pour les assiettes patronales : docs/PAIE_2026.md.
     // =========================================================================
     'cnss' => [
         'taux' => 0.0448,   // Salarié (CT 0,52% + LT 3,96%)
@@ -313,9 +314,9 @@ return [
     ],
 
     // =========================================================================
-    // CIMR — Art. 28-III CGI
-    // Taux librement choisi, 100 % deductible IR (part salarie)
-    // Toujours en repartition partagee (salarie + employeur)
+    // CIMR : le simulateur applique les deux taux saisis au SBI et déduit
+    // la part salariale. Seuil technique, pas un plafond fiscal.
+    // Contrat, assiette et déductibilité à confirmer : docs/PAIE_2026.md.
     // =========================================================================
     'cimr' => [
         'taux_min' => 0,
@@ -345,7 +346,8 @@ return [
 
     // =========================================================================
     // Charges de famille : Art. 74 CGI (archive 2026 : 600 MAD/an par personne,
-    // plafond 3 600 MAD/an, exprimés ici par mois). Référencée par
+    // plafond 3 600 MAD/an, exprimés ici par mois). Source et réserves
+    // sur l’admissibilité et le mois d’effet : docs/PAIE_2026.md. Référencée par
     // exercices.2026.charges_famille ; 2027 porte ses montants annuels propres.
     // =========================================================================
     'charges_famille' => [
@@ -374,7 +376,8 @@ return [
 
     // =========================================================================
     // Indemnités traitées comme exonérées par le simulateur
-    // Hypothèses à valider selon la nature de l'indemnité et la situation réelle.
+    // Plafonds de simulation distincts des règles d’exonération IR et sociale.
+    // Sources, conditions et écarts par rubrique : docs/PAIE_2026.md.
     // `par_jour => true` : le plafond est journalier (× jours travaillés du mois)
     // =========================================================================
     'jours_travailles_defaut' => 26,
