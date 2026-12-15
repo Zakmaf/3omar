@@ -1239,10 +1239,10 @@
 
         <div class="result-wrap" style="gap:var(--res-gap)">
             {{-- Reprendre, partager et comparer la simulation (#50, #47) --}}
-            @if (! empty($share_payload))
             @php
-                $shareUrl = route('calculator.index', ['s' => $share_payload]);
+                $shareUrl = ! empty($share_payload) ? route('calculator.index', ['s' => $share_payload]) : null;
             @endphp
+            @if ($shareUrl !== null)
             <div class="section-card p-3 p-md-4" style="flex:3 1 28rem" data-result-block="share">
                 <h3 id="share-title" class="h6 fw-bold mb-1">
                     <i class="bi bi-share me-2" style="color:var(--g-500)" aria-hidden="true"></i>{{ __('ui.result.share_title') }}
@@ -1270,9 +1270,15 @@
             @endif
 
             <nav class="d-flex flex-column gap-2" style="flex:2 1 18rem" aria-labelledby="next-actions-title" data-result-block="links">
-                <a href="{{ route('calculator.index') }}" class="section-card d-flex align-items-center gap-3 p-3 text-decoration-none" style="color:var(--ink)">
-                    <i class="bi bi-arrow-repeat fs-4 flex-shrink-0" style="color:var(--g-500)" aria-hidden="true"></i>
+                @if ($shareUrl !== null)
+                <a href="{{ $shareUrl }}" class="section-card d-flex align-items-center gap-3 p-3 text-decoration-none" style="color:var(--ink)">
+                    <i class="bi bi-pencil fs-4 flex-shrink-0" style="color:var(--g-500)" aria-hidden="true"></i>
                     <span class="small fw-semibold">{{ __('ui.result.action_simulate_again') }}</span>
+                </a>
+                @endif
+                <a href="{{ route('calculator.index') }}" class="section-card d-flex align-items-center gap-3 p-3 text-decoration-none" style="color:var(--ink)">
+                    <i class="bi bi-plus-circle fs-4 flex-shrink-0" style="color:var(--g-500)" aria-hidden="true"></i>
+                    <span class="small fw-semibold">{{ __('ui.result.action_new_simulation') }}</span>
                 </a>
                 <a href="{{ route('documentation') }}" class="section-card d-flex align-items-center gap-3 p-3 text-decoration-none" style="color:var(--ink)">
                     <i class="bi bi-journal-text fs-4 flex-shrink-0" style="color:var(--s-info)" aria-hidden="true"></i>

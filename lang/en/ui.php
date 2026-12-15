@@ -347,6 +347,7 @@ return [
         'takeaways_title' => 'Key takeaways',
         'next_actions_title' => 'What next?',
         'action_simulate_again' => 'Edit my simulation',
+        'action_new_simulation' => 'New simulation',
         'action_see_rules' => 'Understand the calculation rules',
         'action_trust' => 'Simulator reliability and limits',
         'action_api' => 'Access the REST API',
