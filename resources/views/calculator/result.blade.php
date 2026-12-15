@@ -292,7 +292,7 @@
             : null;
         $fmt = fn ($amount, $decimals = 2) => number_format($amount, $decimals, ',', ' ');
         $pct = fn ($rate) => number_format($rate * 100, 2, ',', '.').'%';
-        $trimPct = fn ($rate) => rtrim(rtrim(number_format($rate * 100, 2, ',', ' '), '0'), ',').'%';
+        $trimPct = fn ($rate, $decimals = 2) => rtrim(rtrim(number_format($rate * 100, $decimals, ',', ' '), '0'), ',').'%';
         // Montant insécable suivi de son unité : le nombre ne se coupe jamais,
         // l'unité peut passer à la ligne si la largeur manque.
         $money = fn ($amount, $unitKey = 'ui.result.unit_mad_month_label', $sign = '') => new \Illuminate\Support\HtmlString(
@@ -1150,7 +1150,7 @@
                             <tr class="row-patron">
                                 <td class="px-3 py-2">{{ __('ui.result.assurance_at_line') }}</td>
                                 <td class="text-end px-3 py-2 result-muted"><span class="num">{{ ($r['assurance_at_inconnue'] ?? false) ? '-' : $fmt($r['sbi']) }}</span></td>
-                                <td class="text-end px-3 py-2 result-muted"><span class="num">{{ ($r['assurance_at_inconnue'] ?? false) ? '-' : $trimPct($r['assurance_at_taux'] ?? 0) }}</span></td>
+                                <td class="text-end px-3 py-2 result-muted"><span class="num">{{ ($r['assurance_at_inconnue'] ?? false) ? '-' : $trimPct($r['assurance_at_taux'] ?? 0, 3) }}</span></td>
                                 <td class="text-end px-3 py-2 fw-semibold result-warn-ink"><span class="num">{{ ($r['assurance_at_inconnue'] ?? false) ? __('ui.result.not_provided') : '+ '.$fmt($r['assurance_at']) }}</span></td>
                             </tr>
                             @endif
