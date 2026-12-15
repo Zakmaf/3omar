@@ -402,6 +402,7 @@ return [
         'takeaways_title' => 'Puntos clave',
         'next_actions_title' => '¿Qué hacer después?',
         'action_simulate_again' => 'Modificar mi simulación',
+        'action_new_simulation' => 'Nueva simulación',
         'action_see_rules' => 'Entender las reglas de cálculo',
         'action_trust' => 'Fiabilidad y límites del simulador',
         'action_api' => 'Acceder a la API REST',
