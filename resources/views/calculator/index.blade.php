@@ -962,7 +962,7 @@
                                     <input type="number" name="assurance_at_taux" id="assurance_at_taux"
                                            class="form-control @error('assurance_at_taux') is-invalid @enderror"
                                            value="{{ old('assurance_at_taux', 0) }}"
-                                           min="0" max="100" step="0.01" placeholder="0" inputmode="decimal">
+                                           min="0" max="100" step="0.001" placeholder="0" inputmode="decimal">
                                     <span class="input-group-text">%</span>
                                 </div>
                                 <input type="hidden" name="assurance_at_taux_inconnu" id="assurance_at_taux_inconnu" value="{{ old('assurance_at_taux_inconnu') ? 1 : 0 }}">

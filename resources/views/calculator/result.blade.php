@@ -292,7 +292,7 @@
             : null;
         $fmt = fn ($amount, $decimals = 2) => number_format($amount, $decimals, ',', ' ');
         $pct = fn ($rate) => number_format($rate * 100, 2, ',', '.').'%';
-        $trimPct = fn ($rate) => rtrim(rtrim(number_format($rate * 100, 2, ',', ' '), '0'), ',').'%';
+        $trimPct = fn ($rate, $decimals = 2) => rtrim(rtrim(number_format($rate * 100, $decimals, ',', ' '), '0'), ',').'%';
         // Montant insécable suivi de son unité : le nombre ne se coupe jamais,
         // l'unité peut passer à la ligne si la largeur manque.
         $money = fn ($amount, $unitKey = 'ui.result.unit_mad_month_label', $sign = '') => new \Illuminate\Support\HtmlString(
@@ -1150,7 +1150,7 @@
                             <tr class="row-patron">
                                 <td class="px-3 py-2">{{ __('ui.result.assurance_at_line') }}</td>
                                 <td class="text-end px-3 py-2 result-muted"><span class="num">{{ ($r['assurance_at_inconnue'] ?? false) ? '-' : $fmt($r['sbi']) }}</span></td>
-                                <td class="text-end px-3 py-2 result-muted"><span class="num">{{ ($r['assurance_at_inconnue'] ?? false) ? '-' : $trimPct($r['assurance_at_taux'] ?? 0) }}</span></td>
+                                <td class="text-end px-3 py-2 result-muted"><span class="num">{{ ($r['assurance_at_inconnue'] ?? false) ? '-' : $trimPct($r['assurance_at_taux'] ?? 0, 3) }}</span></td>
                                 <td class="text-end px-3 py-2 fw-semibold result-warn-ink"><span class="num">{{ ($r['assurance_at_inconnue'] ?? false) ? __('ui.result.not_provided') : '+ '.$fmt($r['assurance_at']) }}</span></td>
                             </tr>
                             @endif
@@ -1239,10 +1239,10 @@
 
         <div class="result-wrap" style="gap:var(--res-gap)">
             {{-- Reprendre, partager et comparer la simulation (#50, #47) --}}
-            @if (! empty($share_payload))
             @php
-                $shareUrl = route('calculator.index', ['s' => $share_payload]);
+                $shareUrl = ! empty($share_payload) ? route('calculator.index', ['s' => $share_payload]) : null;
             @endphp
+            @if ($shareUrl !== null)
             <div class="section-card p-3 p-md-4" style="flex:3 1 28rem" data-result-block="share">
                 <h3 id="share-title" class="h6 fw-bold mb-1">
                     <i class="bi bi-share me-2" style="color:var(--g-500)" aria-hidden="true"></i>{{ __('ui.result.share_title') }}
@@ -1270,9 +1270,15 @@
             @endif
 
             <nav class="d-flex flex-column gap-2" style="flex:2 1 18rem" aria-labelledby="next-actions-title" data-result-block="links">
-                <a href="{{ route('calculator.index') }}" class="section-card d-flex align-items-center gap-3 p-3 text-decoration-none" style="color:var(--ink)">
-                    <i class="bi bi-arrow-repeat fs-4 flex-shrink-0" style="color:var(--g-500)" aria-hidden="true"></i>
+                @if ($shareUrl !== null)
+                <a href="{{ $shareUrl }}" class="section-card d-flex align-items-center gap-3 p-3 text-decoration-none" style="color:var(--ink)">
+                    <i class="bi bi-pencil fs-4 flex-shrink-0" style="color:var(--g-500)" aria-hidden="true"></i>
                     <span class="small fw-semibold">{{ __('ui.result.action_simulate_again') }}</span>
+                </a>
+                @endif
+                <a href="{{ route('calculator.index') }}" class="section-card d-flex align-items-center gap-3 p-3 text-decoration-none" style="color:var(--ink)">
+                    <i class="bi bi-plus-circle fs-4 flex-shrink-0" style="color:var(--g-500)" aria-hidden="true"></i>
+                    <span class="small fw-semibold">{{ __('ui.result.action_new_simulation') }}</span>
                 </a>
                 <a href="{{ route('documentation') }}" class="section-card d-flex align-items-center gap-3 p-3 text-decoration-none" style="color:var(--ink)">
                     <i class="bi bi-journal-text fs-4 flex-shrink-0" style="color:var(--s-info)" aria-hidden="true"></i>

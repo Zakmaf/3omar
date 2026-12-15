@@ -409,6 +409,7 @@ return [
         'takeaways_title' => 'النقاط الرئيسية',
         'next_actions_title' => 'ماذا بعد؟',
         'action_simulate_again' => 'تعديل المحاكاة',
+        'action_new_simulation' => 'محاكاة جديدة',
         'action_see_rules' => 'فهم قواعد الحساب',
         'action_trust' => 'موثوقية المحاكي وحدوده',
         'action_api' => 'الوصول إلى REST API',
