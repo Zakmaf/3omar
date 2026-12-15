@@ -9,7 +9,7 @@ Ce document décrit le comportement réellement implémenté. `config/payroll.ph
 3. Le **RNI** (revenu net imposable) déduit les cotisations sociales, la mutuelle salariale, les frais professionnels et les retenues exonérées d'IR (`retenues_exonerees_ir`) du SBI.
 4. L'**IR** est calculé sur le RNI annualisé avec le barème de l'exercice, puis diminué de la réduction pour charges de famille de l'exercice (montant annuel mensualisé une seule fois, IR borné à zéro).
 5. Le **net à payer** ajoute les parts d'indemnités traitées comme exonérées et retire toutes les retenues salariales (`total_retenues`) : retenues exonérées d'IR, retenues imposées à l’IR, mutuelle salariale et retraite prélevée sur paie. La mutuelle salariale et les retenues exonérées d'IR réduisent aussi l'assiette IR, sans être agrégées aux cotisations sociales CNSS/AMO/CIMR.
-6. Le **coût total employeur** additionne le salaire brut total versé (indemnités comprises) et les charges patronales (CNSS, AMO, AF, TFP, mutuelle patronale, CIMR part employeur, retraite complémentaire part employeur, assurance accident du travail `SBI × assurance_at_taux`, assurance RC professionnelle `assurance_rc_pro`).
+6. Le **coût total employeur** additionne le salaire brut total versé (indemnités comprises) et les charges patronales (CNSS, AMO, AF, TFP, mutuelle patronale, CIMR part employeur, retraite complémentaire part employeur, assurance accident du travail `SBI × assurance_at_taux`, assurance RC professionnelle `assurance_rc_pro`). Le formulaire accepte les taux d’assurance accident du travail à trois décimales de point de pourcentage (par exemple `0,347 %`). Le taux est transmis sans arrondi préalable ; seul le montant de la cotisation est arrondi au centime.
 
 ## Hypothèses explicites
 
