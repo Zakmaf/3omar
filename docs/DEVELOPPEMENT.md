@@ -121,8 +121,11 @@ distincts au démarrage. Indiquer au lanceur les valeurs correspondantes dans
 `tests/browser/run.sh` refuse de démarrer tant qu'il n'a pas vérifié que le conteneur
 applicatif monte bien **ce** dépôt : un contrat de mise en page exécuté contre une autre
 copie du code ne prouve rien. Les versions de Playwright et d'axe sont figées par
-`package-lock.json` et l'image Playwright est épinglée : aucune version n'est téléchargée
-implicitement.
+`package-lock.json` et l'image Playwright est épinglée. Avant de lancer le navigateur,
+le script compare les versions de `@playwright/test`, `playwright` et `playwright-core`
+installées dans le volume à celles du verrou. Si un paquet manque ou ne correspond pas,
+relancer le `npm ci` de l'étape 5 sur le volume indiqué (`NODE_MODULES_VOLUME` si
+personnalisé). Le lanceur ne réinstalle rien implicitement.
 
 Le job CI `Tests navigateur` rejoue ces étapes sur les PR qui dépassent le
 [périmètre documentaire](../CONTRIBUTING.md#contrôles-exécutés-sur-une-pr),
