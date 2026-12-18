@@ -8,8 +8,9 @@ const { LOCALE_DIRECTION, openResultPage, stabilize } = require('../helpers/simu
  *
  * Sur écran large, le type, la saisie et la suppression d'une ligne gardent le
  * même bas : l'aide du plafond d'une indemnité ne décale aucun champ. Sur écran
- * étroit, la saisie reste lisible et la suppression reste dans la carte. Les
- * deux chemins sont mesurés : lignes restituées par le serveur depuis le lien
+ * étroit, la saisie reste lisible et la suppression reste dans la carte. L'aide
+ * décrit le type et le montant de sa ligne pour les lecteurs d'écran. Les deux
+ * chemins sont vérifiés : lignes restituées par le serveur depuis le lien
  * « Modifier » et lignes ajoutées par le bouton.
  *
  * Captures relues dans tests/browser/.output/preuves-assistant/lignes-repetables/
@@ -20,6 +21,8 @@ const LARGEURS = [1280, 768, 390, 360, 320];
 const CAPTURES = [1280, 390];
 // Point de rupture md de Bootstrap : en dessous, les champs d'une ligne s'empilent.
 const LARGE = 768;
+// Début de l'aide, clé ui.calculator.ceiling_simulated.
+const PLAFOND = { fr: /^Plafond simulé/, en: /^Simulated ceiling/, ar: /^السقف المحاكى/, es: /^Tope simulado/ };
 const COMPOSANTS = [
     { nom: 'indemnités', rubrique: '#step-indemnites', ligne: '#indemniteContainer .ind-row', ajout: '#addIndemnite', valeur: '12500.50' },
     { nom: 'heures supplémentaires', rubrique: '#step-heures-sup', ligne: '#hsContainer .hs-row', ajout: '#addHS', valeur: '744.5' },
@@ -79,6 +82,10 @@ for (const locale of ['fr', 'en', 'ar', 'es']) {
         }
         // Une indemnité au plafond proportionnel, dont l'aide est la plus longue.
         await page.locator('#indemniteContainer .ind-row').last().locator('select').selectOption('representation');
+        for (const ligne of await page.locator('#indemniteContainer .ind-row').all()) {
+            await expect(ligne.locator('select')).toHaveAccessibleDescription(PLAFOND[locale]);
+            await expect(ligne.locator('input[type="number"]')).toHaveAccessibleDescription(PLAFOND[locale]);
+        }
 
         for (const largeur of LARGEURS) {
             await page.setViewportSize({ width: largeur, height: largeur >= LARGE ? 900 : 844 });
