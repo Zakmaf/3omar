@@ -174,6 +174,21 @@ focus sur ce champ, qui annonce le message associé. Les autres lignes
 restent inchangées. Le contrat navigateur `erreurs-heures` vérifie ce retour
 sur mobile en français et en arabe RTL.
 
+## Lignes répétables du formulaire (#57)
+
+Sur écran large, une ligne d’indemnité garde le type, le montant et la
+suppression sur le même bas. L’aide du plafond s’affiche dessous, sur toute
+la largeur, et décrit le type et le montant pour les lecteurs d’écran. Sous
+768 px, le type occupe toute la largeur, puis le montant et la suppression
+partagent une ligne. Les lignes d’heures supplémentaires suivent la même grille.
+
+Le contrat navigateur `lignes-repetables` mesure les lignes restituées par le
+lien « Modifier » et celles ajoutées par le bouton, à 320, 360, 390, 768 et
+1 280 px dans les quatre langues. Il vérifie l’alignement, la position de
+l’aide, la lisibilité d’un montant de huit caractères, la suppression dans sa
+carte et la description accessible. Ses captures sont publiées dans
+l’artefact CI `preuves-assistant`.
+
 ## Lire les règles sur mobile (#58)
 
 Dans la documentation, la CNSS et l’AMO présentent la part du salarié et
