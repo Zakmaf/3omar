@@ -24,9 +24,11 @@ concurrency:
 # qui embarque la meme version de PHP que l'image de production : la version
 # testee suit le Dockerfile, sans liste a maintenir ici (#229). Les dependances
 # sont installees par l'image composer, comme dans docs/DEVELOPPEMENT.md.
+# Le tag de COMPOSER suit celui des deux Dockerfiles. Dependabot ne le met pas
+# a jour : l'aligner a la main avec leurs montees de version (#371).
 env:
   PHP_APP: docker run --rm -v ${{ github.workspace }}:/var/www/html -w /var/www/html --entrypoint php 3omar-app:ci
-  COMPOSER: docker run --rm -v ${{ github.workspace }}:/app -w /app composer:2.10 composer
+  COMPOSER: docker run --rm -v ${{ github.workspace }}:/app -w /app composer:2.11 composer
 
 jobs:
   tests:
