@@ -1,7 +1,8 @@
 # =========================================================================
 # Stage 1 — Installer les dépendances Composer (image légère)
 # =========================================================================
-FROM composer:2.10 AS composer-stage
+# Même tag que docker/php/Dockerfile et la variable COMPOSER de ci.yml (#371).
+FROM composer:2.11 AS composer-stage
 
 WORKDIR /app
 
