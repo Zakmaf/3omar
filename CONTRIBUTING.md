@@ -40,6 +40,8 @@ Le job d’audit vérifie aussi les dépendances de développement du harnais na
 
 `gate` est le seul contrôle requis par `protect-main`. Garder ce nom et intégrer tout nouveau contrôle obligatoire dans ses dépendances. Préserver les actions épinglées par SHA et les permissions minimales. Tester la version PHP livrée. Les images de développement et de production ont des rôles distincts. Vérifier ensemble les changements de version qui les concernent toutes deux.
 
+Les deux Dockerfiles et la variable `COMPOSER` de la CI utilisent le même tag d’image Composer. Dependabot propose une PR par Dockerfile et ignore cette variable. Lors d’une montée de version, aligner les trois dans la même PR. Les commandes locales, que reprend le job navigateur, gardent le tag flottant `composer:2` (#192).
+
 Pour vérifier le style avant envoi, exécuter `bash .github/scripts/style-redactionnel.sh origin/main` après le commit. Pour retrouver les exécutions de la branche principale, utiliser `gh run list --workflow ci.yml --branch main`.
 
 ### Contrôles exécutés sur une PR
