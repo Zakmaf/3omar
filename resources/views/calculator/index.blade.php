@@ -640,8 +640,8 @@
                         <div id="hsContainer">
                             @if(old('heures_sup'))
                                 @foreach(old('heures_sup') as $i => $hs)
-                                <div class="hs-row row g-2 mb-2 align-items-end">
-                                    <div class="col-7">
+                                <div class="hs-row row g-2 mb-3 align-items-end">
+                                    <div class="col-12 col-md-7">
                                         <label class="form-label small mb-1" for="heures_sup_{{ $i }}_type">{{ __('ui.calculator.type_label') }}</label>
                                         <select name="heures_sup[{{ $i }}][type]" id="heures_sup_{{ $i }}_type" class="form-select form-select-sm">
                                             @foreach($hs_labels as $key => $label)
@@ -649,7 +649,7 @@
                                             @endforeach
                                         </select>
                                     </div>
-                                    <div class="col-4">
+                                    <div class="col col-md-4">
                                         @php
                                             $cleHeures = "heures_sup.$i.nb_heures";
                                             $idHeures = "heures_sup_{$i}_nb_heures";
@@ -660,7 +660,7 @@
                                                @error($cleHeures) aria-invalid="true" aria-describedby="{{ $idHeures }}_erreur" @enderror
                                                value="{{ $hs['nb_heures'] ?? '' }}" min="0" step="0.5">
                                     </div>
-                                    <div class="col-1">
+                                    <div class="col-auto col-md-1">
                                         <button type="button" class="btn btn-sm btn-outline-danger remove-row" title="{{ __('ui.calculator.remove') }}" aria-label="{{ __('ui.calculator.remove_overtime_aria') }}">
                                             <i class="bi bi-trash" aria-hidden="true"></i>
                                         </button>
@@ -706,10 +706,11 @@
                         <div id="indemniteContainer">
                             @if(old('indemnites'))
                                 @foreach(old('indemnites') as $i => $ind)
-                                <div class="ind-row row g-2 mb-2 align-items-end">
-                                    <div class="col-7">
+                                <div class="ind-row row g-2 mb-3 align-items-end">
+                                    <div class="col-12 col-md-7">
                                         <label class="form-label small mb-1" for="indemnites_{{ $i }}_type">{{ __('ui.calculator.allowance_type_label') }}</label>
-                                        <select name="indemnites[{{ $i }}][type]" id="indemnites_{{ $i }}_type" class="form-select form-select-sm ind-type-select">
+                                        <select name="indemnites[{{ $i }}][type]" id="indemnites_{{ $i }}_type" class="form-select form-select-sm ind-type-select"
+                                                aria-describedby="indemnites_{{ $i }}_plafond">
                                             @foreach($indemnites_config as $key => $cfg)
                                             <option value="{{ $key }}" {{ ($ind['type'] ?? '') === $key ? 'selected' : '' }}
                                                     data-plafond="{{ $cfg['base_salaire'] ? ($cfg['pct'] * 100).'% du SB' : number_format($cfg['montant'], !empty($cfg['par_jour']) ? 2 : 0, ',', ' ').' MAD/'.(!empty($cfg['par_jour']) ? 'jour travaille' : 'mois') }}">
@@ -717,21 +718,24 @@
                                             </option>
                                             @endforeach
                                         </select>
-                                        <div class="form-text ind-plafond-hint"></div>
                                     </div>
-                                    <div class="col-4">
+                                    <div class="col col-md-4">
                                         <label class="form-label small mb-1" for="indemnites_{{ $i }}_montant">{{ __('ui.calculator.allowance_amount_label') }}</label>
                                         <div class="input-group input-group-sm">
                                             <input type="number" name="indemnites[{{ $i }}][montant]" id="indemnites_{{ $i }}_montant"
-                                                   class="form-control form-control-sm"
+                                                   class="form-control form-control-sm" aria-describedby="indemnites_{{ $i }}_plafond"
                                                    value="{{ $ind['montant'] ?? '' }}" min="0" step="0.01">
                                             <span class="input-group-text">{{ __('ui.result.unit_mad_month_label') }}</span>
                                         </div>
                                     </div>
-                                    <div class="col-1">
+                                    <div class="col-auto col-md-1">
                                         <button type="button" class="btn btn-sm btn-outline-danger remove-row" aria-label="{{ __('ui.calculator.remove_allowance_aria') }}">
                                             <i class="bi bi-trash" aria-hidden="true"></i>
                                         </button>
+                                    </div>
+                                    {{-- Sous les champs alignés en bas : l'aide ne les décale plus (#57). --}}
+                                    <div class="col-12">
+                                        <div class="form-text mt-0 ind-plafond-hint" id="indemnites_{{ $i }}_plafond"></div>
                                     </div>
                                 </div>
                                 @endforeach
@@ -1402,17 +1406,17 @@ function buildHsOptions(selectedType) {
 document.getElementById('addHS').addEventListener('click', () => {
     const i = hsIndex++;
     const row = document.createElement('div');
-    row.className = 'hs-row row g-2 mb-2 align-items-end';
+    row.className = 'hs-row row g-2 mb-3 align-items-end';
     row.innerHTML = `
-        <div class="col-7">
+        <div class="col-12 col-md-7">
             <label class="form-label small mb-1" for="heures_sup_${i}_type">${TRANS_TYPE}</label>
             <select name="heures_sup[${i}][type]" id="heures_sup_${i}_type" class="form-select form-select-sm">${buildHsOptions('semaine_diurne')}</select>
         </div>
-        <div class="col-4">
+        <div class="col col-md-4">
             <label class="form-label small mb-1" for="heures_sup_${i}_nb_heures">${TRANS_HOURS}</label>
             <input type="number" name="heures_sup[${i}][nb_heures]" id="heures_sup_${i}_nb_heures" class="form-control form-control-sm" value="" min="0" step="0.5" placeholder="0">
         </div>
-        <div class="col-1">
+        <div class="col-auto col-md-1">
             <button type="button" class="btn btn-sm btn-outline-danger remove-row" title="${TRANS_REMOVE}" aria-label="${TRANS_REMOVE_OVERTIME}"><i class="bi bi-trash" aria-hidden="true"></i></button>
         </div>`;
     document.getElementById('hsContainer').appendChild(row);
@@ -1451,22 +1455,24 @@ function getPlafondHint(select) {
 
 function createIndRow(i, selectedType) {
     const row = document.createElement('div');
-    row.className = 'ind-row row g-2 mb-2 align-items-end';
+    row.className = 'ind-row row g-2 mb-3 align-items-end';
     row.innerHTML = `
-        <div class="col-7">
+        <div class="col-12 col-md-7">
             <label class="form-label small mb-1" for="indemnites_${i}_type">${TRANS_ALLOWANCE_TYPE}</label>
-            <select name="indemnites[${i}][type]" id="indemnites_${i}_type" class="form-select form-select-sm ind-type-select">${buildIndOptions(selectedType || Object.keys(INDEMNITES_CONFIG)[0])}</select>
-            <div class="form-text ind-plafond-hint"></div>
+            <select name="indemnites[${i}][type]" id="indemnites_${i}_type" class="form-select form-select-sm ind-type-select" aria-describedby="indemnites_${i}_plafond">${buildIndOptions(selectedType || Object.keys(INDEMNITES_CONFIG)[0])}</select>
         </div>
-        <div class="col-4">
+        <div class="col col-md-4">
             <label class="form-label small mb-1" for="indemnites_${i}_montant">${TRANS_ALLOWANCE_AMOUNT}</label>
             <div class="input-group input-group-sm">
-                <input type="number" name="indemnites[${i}][montant]" id="indemnites_${i}_montant" class="form-control form-control-sm" value="" min="0" step="0.01" placeholder="0">
+                <input type="number" name="indemnites[${i}][montant]" id="indemnites_${i}_montant" class="form-control form-control-sm" aria-describedby="indemnites_${i}_plafond" value="" min="0" step="0.01" placeholder="0">
                 <span class="input-group-text">{{ __('ui.result.unit_mad_month_label') }}</span>
             </div>
         </div>
-        <div class="col-1">
+        <div class="col-auto col-md-1">
             <button type="button" class="btn btn-sm btn-outline-danger remove-row" aria-label="${TRANS_REMOVE_ALLOWANCE}"><i class="bi bi-trash" aria-hidden="true"></i></button>
+        </div>
+        <div class="col-12">
+            <div class="form-text mt-0 ind-plafond-hint" id="indemnites_${i}_plafond"></div>
         </div>`;
     const sel = row.querySelector('.ind-type-select');
     const hint = row.querySelector('.ind-plafond-hint');
@@ -1494,7 +1500,7 @@ function updateIndemnitePlaceholder() {
 
 // Hints sur les lignes existantes (rechargement apres erreur)
 document.querySelectorAll('.ind-type-select').forEach(sel => {
-    const hint = sel.closest('.col-7').querySelector('.ind-plafond-hint');
+    const hint = sel.closest('.ind-row').querySelector('.ind-plafond-hint');
     if (hint) hint.textContent = getPlafondHint(sel);
     sel.addEventListener('change', () => { if (hint) hint.textContent = getPlafondHint(sel); });
 });
