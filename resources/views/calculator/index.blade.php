@@ -1394,8 +1394,21 @@ if (formErrors) {
     });
 }
 
+// Après un refus serveur, les lignes restituées gardent leurs clés, qui peuvent
+// avoir des trous (0 et 2 si la ligne 1 a été supprimée). Une nouvelle ligne
+// part de la plus grande clé restituée : repartir du nombre de lignes reprendrait
+// une clé existante et le serveur ne garderait qu'une des deux lignes (#57).
+function prochaineCle(conteneur, rubrique) {
+    const motif = new RegExp(`^${rubrique}\\[(\\d+)\\]`);
+    const cles = [...document.querySelectorAll(`#${conteneur} [name^="${rubrique}["]`)]
+        .map(champ => motif.exec(champ.name))
+        .filter(Boolean)
+        .map(correspondance => Number(correspondance[1]));
+    return cles.length ? Math.max(...cles) + 1 : 0;
+}
+
 // ---- Heures supplementaires ----
-let hsIndex = {{ old('heures_sup') ? count(old('heures_sup')) : 0 }};
+let hsIndex = prochaineCle('hsContainer', 'heures_sup');
 
 function buildHsOptions(selectedType) {
     return Object.entries(HS_LABELS).map(([k, v]) =>
@@ -1435,7 +1448,7 @@ function updateHsPlaceholder() {
 }
 
 // ---- Indemnites ----
-let indIndex = {{ old('indemnites') ? count(old('indemnites')) : 0 }};
+let indIndex = prochaineCle('indemniteContainer', 'indemnites');
 
 function buildIndOptions(selectedType) {
     return Object.entries(INDEMNITES_CONFIG).map(([k, cfg]) => {
