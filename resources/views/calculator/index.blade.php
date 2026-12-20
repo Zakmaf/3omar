@@ -712,8 +712,7 @@
                                         <select name="indemnites[{{ $i }}][type]" id="indemnites_{{ $i }}_type" class="form-select form-select-sm ind-type-select"
                                                 aria-describedby="indemnites_{{ $i }}_plafond">
                                             @foreach($indemnites_config as $key => $cfg)
-                                            <option value="{{ $key }}" {{ ($ind['type'] ?? '') === $key ? 'selected' : '' }}
-                                                    data-plafond="{{ $cfg['base_salaire'] ? ($cfg['pct'] * 100).'% du SB' : number_format($cfg['montant'], !empty($cfg['par_jour']) ? 2 : 0, ',', ' ').' MAD/'.(!empty($cfg['par_jour']) ? 'jour travaille' : 'mois') }}">
+                                            <option value="{{ $key }}" {{ ($ind['type'] ?? '') === $key ? 'selected' : '' }}>
                                                 {{ $cfg['label'] }}
                                             </option>
                                             @endforeach
@@ -1118,6 +1117,10 @@ const TRANS_ALLOWANCE_AMOUNT = @json(__('ui.calculator.allowance_amount_label'))
 const TRANS_REMOVE_ALLOWANCE = @json(__('ui.calculator.remove_allowance_aria'));
 const TRANS_OR_MORE = @json(__('ui.calculator.children_or_more'));
 const TRANS_CEILING_SIMULATED = @json(__('ui.calculator.ceiling_simulated'));
+// Mêmes formulations que le tableau des indemnités de la documentation (#17).
+const TRANS_CEILING_PCT_OF_BASE = @json(__('ui.documentation.pct_of_base'));
+const TRANS_CEILING_PER_WORKING_DAY = @json(__('ui.documentation.per_working_day'));
+const TRANS_CEILING_PER_MONTH = @json(__('ui.documentation.per_month'));
 const TRANS_WIZARD_MODE_GROSS = @json(__('ui.calculator.wizard_mode_gross'));
 const TRANS_WIZARD_MODE_NET = @json(__('ui.calculator.wizard_mode_net'));
 const TRANS_SUMMARY = @json($transSummary);
@@ -1438,19 +1441,25 @@ function updateHsPlaceholder() {
 let indIndex = {{ old('indemnites') ? count(old('indemnites')) : 0 }};
 
 function buildIndOptions(selectedType) {
-    return Object.entries(INDEMNITES_CONFIG).map(([k, cfg]) => {
-        const plafondTxt = cfg.base_salaire
-            ? `${(cfg.pct * 100).toFixed(0)}% du salaire de base`
-            : cfg.par_jour
-                ? `${cfg.montant.toLocaleString(INTL_LOCALE)} MAD/jour travaille`
-                : `${cfg.montant.toLocaleString(INTL_LOCALE)} MAD/mois`;
-        return `<option value="${k}" ${k === selectedType ? 'selected' : ''} data-plafond="${plafondTxt}">${cfg.label}</option>`;
-    }).join('');
+    return Object.entries(INDEMNITES_CONFIG).map(([k, cfg]) =>
+        `<option value="${k}" ${k === selectedType ? 'selected' : ''}>${cfg.label}</option>`
+    ).join('');
+}
+
+// Plafond d'une indemnité dans la langue active, nombres compris. Les lignes
+// restituées par le serveur et les lignes ajoutées ici partagent ce texte (#17).
+function textePlafond(cfg) {
+    const nombre = valeur => valeur.toLocaleString(INTL_LOCALE, { maximumFractionDigits: 2 });
+    if (cfg.base_salaire) {
+        return TRANS_CEILING_PCT_OF_BASE.replace(':pct', nombre(cfg.pct * 100));
+    }
+    return (cfg.par_jour ? TRANS_CEILING_PER_WORKING_DAY : TRANS_CEILING_PER_MONTH)
+        .replace(':amount', nombre(cfg.montant));
 }
 
 function getPlafondHint(select) {
-    const opt = select.options[select.selectedIndex];
-    return opt ? `${TRANS_CEILING_SIMULATED} ${opt.dataset.plafond}` : '';
+    const cfg = INDEMNITES_CONFIG[select.value];
+    return cfg ? `${TRANS_CEILING_SIMULATED} ${textePlafond(cfg)}` : '';
 }
 
 function createIndRow(i, selectedType) {
