@@ -9,9 +9,9 @@ const { LOCALE_DIRECTION, openResultPage, stabilize } = require('../helpers/simu
  * Sur écran large, le type, la saisie et la suppression d'une ligne gardent le
  * même bas : l'aide du plafond d'une indemnité ne décale aucun champ. Sur écran
  * étroit, la saisie reste lisible et la suppression reste dans la carte. L'aide
- * décrit le type et le montant de sa ligne pour les lecteurs d'écran. Les deux
- * chemins sont vérifiés : lignes restituées par le serveur depuis le lien
- * « Modifier » et lignes ajoutées par le bouton.
+ * décrit le type et le montant de sa ligne pour les lecteurs d'écran, dans la
+ * langue active (#17). Les deux chemins sont vérifiés : lignes restituées par
+ * le serveur depuis le lien « Modifier » et lignes ajoutées par le bouton.
  *
  * Captures relues dans tests/browser/.output/preuves-assistant/lignes-repetables/
  * (artefact CI preuves-assistant).
@@ -23,6 +23,15 @@ const CAPTURES = [1280, 390];
 const LARGE = 768;
 // Début de l'aide, clé ui.calculator.ceiling_simulated.
 const PLAFOND = { fr: /^Plafond simulé/, en: /^Simulated ceiling/, ar: /^السقف المحاكى/, es: /^Tope simulado/ };
+// Aide complète des trois indemnités du contrat, dans l'ordre : transport et
+// panier restitués, représentation ajoutée. Mêmes formulations que le tableau
+// de la documentation, nombres au format de la langue (#17).
+const AIDES = {
+    fr: ['Plafond simulé : 500 MAD/mois', 'Plafond simulé : 35,84 MAD/jour travaillé', 'Plafond simulé : 10% du salaire de base'],
+    en: ['Simulated ceiling: 500 MAD/month', 'Simulated ceiling: 35.84 MAD/working day', 'Simulated ceiling: 10% of base salary'],
+    ar: ['السقف المحاكى : 500 درهم/شهر', 'السقف المحاكى : 35,84 درهم/يوم عمل', 'السقف المحاكى : 10% من الأجر الأساسي'],
+    es: ['Tope simulado: 500 MAD/mes', 'Tope simulado: 35,84 MAD/día trabajado', 'Tope simulado: 10% del salario base'],
+};
 const COMPOSANTS = [
     { nom: 'indemnités', rubrique: '#step-indemnites', ligne: '#indemniteContainer .ind-row', ajout: '#addIndemnite', valeur: '12500.50' },
     { nom: 'heures supplémentaires', rubrique: '#step-heures-sup', ligne: '#hsContainer .hs-row', ajout: '#addHS', valeur: '744.5' },
@@ -86,6 +95,8 @@ for (const locale of ['fr', 'en', 'ar', 'es']) {
             await expect(ligne.locator('select')).toHaveAccessibleDescription(PLAFOND[locale]);
             await expect(ligne.locator('input[type="number"]')).toHaveAccessibleDescription(PLAFOND[locale]);
         }
+        await expect.soft(page.locator('#indemniteContainer .ind-plafond-hint'), 'aide du plafond dans la langue active')
+            .toHaveText(AIDES[locale]);
 
         for (const largeur of LARGEURS) {
             await page.setViewportSize({ width: largeur, height: largeur >= LARGE ? 900 : 844 });
