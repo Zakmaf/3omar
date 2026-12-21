@@ -210,6 +210,7 @@ class CalculatorController extends Controller
             $request->all(),
             PayrollValidation::webRules($mode),
             PayrollValidation::webMessages(),
+            PayrollValidation::webAttributes($request->all()),
         );
 
         // Négociation standard du framework : 422 JSON pour un client JSON ou

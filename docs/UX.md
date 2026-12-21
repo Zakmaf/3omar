@@ -197,6 +197,11 @@ un nom de champ et le serveur n’en garde qu’une. Le contrat `erreurs-heures`
 vérifie que chaque libellé, aide et erreur désigne un champ de sa propre
 ligne, puis que les lignes restituées et ajoutée sont toutes envoyées.
 
+Le message d’erreur numérote la ligne selon sa position à l’écran, pas
+selon sa clé : avec les clés 0 et 2, la seconde ligne est annoncée « ligne 2 »
+dans le résumé et sous le champ. Le test `NumeroLigneErreursTest` le vérifie
+dans les quatre langues, et `erreurs-heures` dans le navigateur.
+
 ## Lire les règles sur mobile (#58)
 
 Dans la documentation, la CNSS et l’AMO présentent la part du salarié et

@@ -116,6 +116,9 @@ test.describe('Lignes répétables ajoutées après un refus serveur', () => {
         expect((await refus).status()).toBe(302);
         await page.waitForURL('**/calculateur');
         await expect(page.locator('#formErrors li')).toHaveCount(1);
+        // Le message désigne la deuxième ligne visible, malgré sa clé 2 (#57).
+        await expect(page.locator('#formErrors li')).toContainText(/ligne 2\b/);
+        await expect(heures.locator('#heures_sup_2_nb_heures_erreur')).toContainText(/ligne 2\b/);
 
         // Les lignes restituées gardent leurs clés, donc leurs erreurs.
         await expect(heures.locator('.hs-row')).toHaveCount(2);

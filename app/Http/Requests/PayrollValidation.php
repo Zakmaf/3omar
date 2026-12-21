@@ -154,6 +154,37 @@ class PayrollValidation
     }
 
     /**
+     * Noms lisibles des champs de ligne du formulaire web (#57). Le numéro suit
+     * l'ordre des lignes envoyées, donc l'affichage, et non leur clé : après une
+     * suppression, les clés 0 et 2 restent telles quelles pour que chaque erreur
+     * reste rattachée à sa ligne, mais la seconde est annoncée « ligne 2 ».
+     */
+    public static function webAttributes(array $input): array
+    {
+        $libelles = trans('validation.attributes');
+        if (! is_array($libelles)) {
+            return [];
+        }
+
+        $attributes = [];
+        foreach (['heures_sup' => ['type', 'nb_heures'], 'indemnites' => ['type', 'montant']] as $rubrique => $champs) {
+            if (! is_array($input[$rubrique] ?? null)) {
+                continue;
+            }
+            foreach (array_keys($input[$rubrique]) as $rang => $cle) {
+                foreach ($champs as $champ) {
+                    $modele = $libelles["{$rubrique}.*.{$champ}"] ?? null;
+                    if (is_string($modele)) {
+                        $attributes["{$rubrique}.{$cle}.{$champ}"] = str_replace(':position', (string) ($rang + 1), $modele);
+                    }
+                }
+            }
+        }
+
+        return $attributes;
+    }
+
+    /**
      * Noms de champs des messages de l'API (#187) : la clé JSON du contrat, index
      * compris (heures_sup.0.type), plutôt que le libellé lisible du formulaire web.
      */
