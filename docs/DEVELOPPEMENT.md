@@ -79,7 +79,7 @@ docker run -d --name 3omar-browser-app --entrypoint php \
 
 # 5. Installer les dépendances npm épinglées dans un volume dédié
 docker run --rm -v "$PWD":/work -v 3omar_browser_node_modules:/work/node_modules -w /work \
-  mcr.microsoft.com/playwright:v1.65.2-noble npm ci
+  mcr.microsoft.com/playwright:v1.66.1-noble npm ci
 
 # 6. Lancer la suite avec un seul worker par défaut
 ./tests/browser/run.sh tests/browser/contracts
