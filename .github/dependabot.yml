@@ -37,7 +37,9 @@ updates:
     labels:
       - dependencies
 
-  # Images de base Docker (dev + release)
+  # Images de base Docker (dev + release). Une seule PR par image pour les deux
+  # Dockerfiles (#407). Le regroupement ne couvre que les montées de version, et
+  # la variable COMPOSER de ci.yml reste à aligner dans la même PR.
   - package-ecosystem: docker
     directories:
       - "/docker/php"
@@ -50,3 +52,8 @@ updates:
     labels:
       - dependencies
       - docker
+    groups:
+      images-docker:
+        group-by: dependency-name
+        patterns:
+          - "*"
