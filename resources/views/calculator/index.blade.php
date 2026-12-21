@@ -631,11 +631,6 @@
                         <span class="step-pill">{{ __('ui.calculator.step_optional') }}</span>
                     </summary>
                     <div class="card-body px-4 py-3">
-                        <div class="d-flex justify-content-end mb-3">
-                        <button type="button" class="btn btn-sm" id="addHS" style="border:1px solid var(--s-info);color:var(--s-info)">
-                            <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>{{ __('ui.calculator.add') }}
-                        </button>
-                        </div>
                         <div class="form-text mb-3">{{ __('ui.calculator.overtime_help', ['hours' => config('payroll.smig.heures_legales')]) }}</div>
                         <div id="hsContainer">
                             @if(old('heures_sup'))
@@ -672,9 +667,13 @@
                                 @endforeach
                             @endif
                         </div>
-                        <p class="text-muted small mb-0" id="hsPlaceholder" {{ old('heures_sup') ? 'style=display:none' : '' }}>
+                        <p class="text-muted small mb-2" id="hsPlaceholder" {{ old('heures_sup') ? 'style=display:none' : '' }}>
                             <i class="bi bi-info-circle me-1" aria-hidden="true"></i>{{ __('ui.calculator.overtime_placeholder') }}
                         </p>
+                        {{-- Seul bouton d'ajout, sous la liste : il suit le message vide et une nouvelle ligne apparaît juste au-dessus (#57). --}}
+                        <button type="button" class="btn btn-sm" id="addHS" style="border:1px solid var(--s-info);color:var(--s-info)">
+                            <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>{{ __('ui.calculator.add_overtime') }}
+                        </button>
                     </div>
                 </details>
 
@@ -685,11 +684,6 @@
                         <span class="step-pill">{{ __('ui.calculator.step_optional') }}</span>
                     </summary>
                     <div class="card-body px-4 py-3">
-                        <div class="d-flex justify-content-end mb-3">
-                        <button type="button" class="btn btn-sm" id="addIndemnite" style="border:1px solid var(--s-succ);color:var(--s-succ)">
-                            <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>{{ __('ui.calculator.add') }}
-                        </button>
-                        </div>
                         <div class="form-text mb-3">{{ __('ui.calculator.allowance_help') }}</div>
                         <div class="row g-2 mb-3 align-items-end">
                             <div class="col-7">
@@ -740,9 +734,12 @@
                                 @endforeach
                             @endif
                         </div>
-                        <p class="text-muted small mb-0" id="indemnitePlaceholder" {{ old('indemnites') ? 'style=display:none' : '' }}>
+                        <p class="text-muted small mb-2" id="indemnitePlaceholder" {{ old('indemnites') ? 'style=display:none' : '' }}>
                             <i class="bi bi-info-circle me-1" aria-hidden="true"></i>{{ __('ui.calculator.allowance_placeholder') }}
                         </p>
+                        <button type="button" class="btn btn-sm" id="addIndemnite" style="border:1px solid var(--s-succ);color:var(--s-succ)">
+                            <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>{{ __('ui.calculator.add_allowance') }}
+                        </button>
                     </div>
                 </details>
 
@@ -1441,8 +1438,12 @@ document.getElementById('addHS').addEventListener('click', () => {
         row.remove();
         updateHsPlaceholder();
         updateWizardState();
+        // Le bouton d'ajout suit la liste : il reprend le focus de la ligne supprimée (#57).
+        document.getElementById('addHS').focus();
     });
     updateWizardState();
+    // La nouvelle ligne apparaît au-dessus du bouton : le focus passe à son type.
+    row.querySelector('select').focus();
 });
 
 function updateHsPlaceholder() {
@@ -1504,15 +1505,18 @@ function createIndRow(i, selectedType) {
         row.remove();
         updateIndemnitePlaceholder();
         updateWizardState();
+        document.getElementById('addIndemnite').focus();
     });
     return row;
 }
 
 document.getElementById('addIndemnite').addEventListener('click', () => {
     const i = indIndex++;
-    document.getElementById('indemniteContainer').appendChild(createIndRow(i, null));
+    const row = createIndRow(i, null);
+    document.getElementById('indemniteContainer').appendChild(row);
     document.getElementById('indemnitePlaceholder').style.display = 'none';
     updateWizardState();
+    row.querySelector('select').focus();
 });
 
 function updateIndemnitePlaceholder() {
@@ -1531,7 +1535,10 @@ document.querySelectorAll('.ind-type-select').forEach(sel => {
 document.querySelectorAll('.remove-row').forEach(btn => {
     btn.addEventListener('click', () => {
         const row = btn.closest('.hs-row, .ind-row');
-        if (row) { row.remove(); updateHsPlaceholder(); updateIndemnitePlaceholder(); updateWizardState(); }
+        if (!row) return;
+        const ajout = document.getElementById(row.classList.contains('hs-row') ? 'addHS' : 'addIndemnite');
+        row.remove(); updateHsPlaceholder(); updateIndemnitePlaceholder(); updateWizardState();
+        ajout.focus();
     });
 });
 

@@ -182,6 +182,12 @@ la largeur, et décrit le type et le montant pour les lecteurs d’écran. Sous
 768 px, le type occupe toute la largeur, puis le montant et la suppression
 partagent une ligne. Les lignes d’heures supplémentaires suivent la même grille.
 
+Chaque rubrique a un seul bouton d’ajout, nommé d’après elle et placé sous la
+liste. Dans l’état vide, il suit directement le message, et une nouvelle ligne
+apparaît juste au-dessus de lui. L’ajout place le focus sur le type de la
+nouvelle ligne, la suppression le rend au bouton d’ajout. Le contrat
+`ajout-lignes` le vérifie dans les quatre langues, ligne restituée comprise.
+
 Le contrat navigateur `lignes-repetables` mesure les lignes restituées par le
 lien « Modifier » et celles ajoutées par le bouton, à 320, 360, 390, 768 et
 1 280 px dans les quatre langues. Il vérifie l’alignement, la position de
