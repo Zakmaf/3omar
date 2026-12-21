@@ -86,13 +86,13 @@ function lignesTransmises(corps, rubrique) {
 }
 
 test.describe('Lignes répétables ajoutées après un refus serveur', () => {
-    test('une ligne ajoutée prend une clé libre et chaque ligne est transmise', async ({ page }) => {
+    test('le refus nomme la ligne affichée, puis chaque ligne est transmise', async ({ page }) => {
         await setLocale(page, 'fr');
         await page.goto('/calculateur', { waitUntil: 'domcontentloaded' });
         await page.locator('#salaire_base').fill('10000');
 
-        // Trois lignes par rubrique, puis suppression de la ligne du milieu :
-        // le serveur restitue les clés 0 et 2.
+        // Trois lignes par rubrique, puis suppression de la ligne du milieu : le
+        // formulaire envoie les clés 0 et 2, que le serveur renumérote 0 et 1.
         const heures = page.locator('#step-heures-sup');
         await heures.locator('summary').click();
         for (let n = 0; n < 3; n++) await heures.locator('#addHS').click();
@@ -117,14 +117,16 @@ test.describe('Lignes répétables ajoutées après un refus serveur', () => {
         await page.waitForURL('**/calculateur');
         await expect(page.locator('#formErrors li')).toHaveCount(1);
 
-        // Les lignes restituées gardent leurs clés, donc leurs erreurs.
+        // L'erreur porte sur la deuxième ligne affichée et la nomme ainsi (#57).
+        await expect(page.locator('#formErrors li')).toContainText('(ligne 2)');
         await expect(heures.locator('.hs-row')).toHaveCount(2);
         await expect(heures.locator('#heures_sup_0_nb_heures')).toHaveValue('2');
-        await expect(heures.locator('#heures_sup_2_nb_heures')).toHaveValue('745');
-        await expect(heures.locator('#heures_sup_2_nb_heures')).toHaveAttribute('aria-describedby', 'heures_sup_2_nb_heures_erreur');
+        await expect(heures.locator('#heures_sup_1_nb_heures')).toHaveValue('745');
+        await expect(heures.locator('#heures_sup_1_nb_heures')).toHaveAttribute('aria-describedby', 'heures_sup_1_nb_heures_erreur');
+        await expect(heures.locator('#heures_sup_1_nb_heures_erreur')).toContainText('(ligne 2)');
         await expect(indemnites.locator('.ind-row')).toHaveCount(2);
         await expect(indemnites.locator('#indemnites_0_montant')).toHaveValue('100');
-        await expect(indemnites.locator('#indemnites_2_montant')).toHaveValue('60');
+        await expect(indemnites.locator('#indemnites_1_montant')).toHaveValue('60');
 
         await heures.locator('#addHS').click();
         await indemnites.locator('#addIndemnite').click();
@@ -171,15 +173,16 @@ test.describe('Lignes répétables ajoutées après un refus serveur', () => {
         const corps = new URLSearchParams((await envoi).postData() ?? '');
         expect((await resultat).status()).toBe(200);
 
-        const lignesHeures = lignesTransmises(corps, 'heures_sup');
-        expect(lignesHeures['0']).toEqual({ type: ['semaine_diurne'], nb_heures: ['2'] });
-        expect(lignesHeures['2']).toEqual({ type: ['semaine_diurne'], nb_heures: ['4'] });
-        expect(Object.values(lignesHeures).map((ligne) => ligne.nb_heures).sort()).toEqual([['2'], ['4'], ['5']]);
-
-        const lignesIndemnites = lignesTransmises(corps, 'indemnites');
-        expect(lignesIndemnites['0']).toEqual({ type: ['transport'], montant: ['100'] });
-        expect(lignesIndemnites['2']).toEqual({ type: ['outillage'], montant: ['60'] });
-        expect(Object.values(lignesIndemnites).map((ligne) => `${ligne.type}:${ligne.montant}`).sort())
-            .toEqual(['outillage:60', 'transport:100', 'vestimentaire:70']);
+        // Lignes restituées puis ajoutée, dans l'ordre affiché, chacune une fois.
+        expect(lignesTransmises(corps, 'heures_sup')).toEqual({
+            0: { type: ['semaine_diurne'], nb_heures: ['2'] },
+            1: { type: ['semaine_diurne'], nb_heures: ['4'] },
+            2: { type: ['semaine_diurne'], nb_heures: ['5'] },
+        });
+        expect(lignesTransmises(corps, 'indemnites')).toEqual({
+            0: { type: ['transport'], montant: ['100'] },
+            1: { type: ['outillage'], montant: ['60'] },
+            2: { type: ['vestimentaire'], montant: ['70'] },
+        });
     });
 });
