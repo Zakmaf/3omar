@@ -189,6 +189,14 @@ l’aide, la lisibilité d’un montant de huit caractères, la suppression dans
 carte et la description accessible. Ses captures sont publiées dans
 l’artefact CI `preuves-assistant`.
 
+Après un refus du serveur, les lignes restituées gardent leurs clés, même
+avec un trou laissé par une ligne supprimée : chaque erreur reste sur sa
+ligne. Une ligne ajoutée ensuite prend la clé qui suit la plus grande clé
+restituée, jamais celle d’une ligne existante. Sinon, deux lignes partagent
+un nom de champ et le serveur n’en garde qu’une. Le contrat `erreurs-heures`
+vérifie que chaque libellé, aide et erreur désigne un champ de sa propre
+ligne, puis que les lignes restituées et ajoutée sont toutes envoyées.
+
 ## Lire les règles sur mobile (#58)
 
 Dans la documentation, la CNSS et l’AMO présentent la part du salarié et
