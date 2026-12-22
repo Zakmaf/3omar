@@ -24,6 +24,8 @@ Notes préparées le 22 décembre 2026 à Casablanca. La date de publication fig
 
 - Le correctif #410 a résolu les 27 avis publics relevés par l’audit Composer du verrou de production. Cette version livre les six composants Symfony concernés en 8.2.2 et Guzzle en 8.8.1, avec PSR-7 en 3.7.0. Les avis ne prouvent pas que l’ancienne application était exploitable. #406 #410 #414
 
+- CommonMark passe à 2.11.1 pour corriger l’avis `PKSA-pfdn-kcbw-n4m7` dans le verrou de production. #425 #426
+
 ### Mise à jour de la stack
 
 - Le build de production et les jobs PHP de la CI utilisent Composer 2.11, comme le build de développement. PHP reste en 8.5.13. Dependabot regroupe les mises à jour qui touchent les deux Dockerfiles. #405 #407 #418
