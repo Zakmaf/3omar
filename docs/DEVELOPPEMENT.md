@@ -96,8 +96,9 @@ docker run --rm -v "$PWD":/work -v 3omar_browser_node_modules:/work/node_modules
 ```
 
 Pour reproduire la répartition de la CI à l’étape 6, lancer
-`CI=true ./tests/browser/run.sh tests/browser/contracts --workers=2`.
-Les deux workers se partagent les fichiers. Dans chaque fichier, les tests
+`CI=true ./tests/browser/run.sh tests/browser/contracts --workers=2 --shard=1/2`,
+puis la même commande avec `--shard=2/2`. La CI exécute ces deux parties sur deux
+machines. Dans chaque partie, deux workers se partagent les fichiers. Dans chaque fichier, les tests
 restent séquentiels. Playwright ne relance aucun test en échec.
 
 Le tag `3omar-app:latest` est celui que l'étape 4 lance : il est construit explicitement à
@@ -127,11 +128,12 @@ installées dans le volume à celles du verrou. Si un paquet manque ou ne corres
 relancer le `npm ci` de l'étape 5 sur le volume indiqué (`NODE_MODULES_VOLUME` si
 personnalisé). Le lanceur ne réinstalle rien implicitement.
 
-Le job CI `Tests navigateur` rejoue ces étapes sur les PR qui dépassent le
+Les deux jobs CI `Tests navigateur` rejouent ces étapes sur les PR qui dépassent le
 [périmètre documentaire](../CONTRIBUTING.md#contrôles-exécutés-sur-une-pr),
-à chaque push sur `main` et chaque jour. Il construit l’image de développement
+à chaque push sur `main` et chaque jour. Chacun construit l’image de développement
 `3omar-app:latest` avec `docker/php/Dockerfile`.
 En cas d'échec, le rapport HTML et les traces sont publiés en artefact `rapport-navigateur`.
+Chaque partie suffixe ses artefacts par son numéro, par exemple `preuves-exercice-1`.
 Le contrat `exercice-parcours.spec.js` écrit ses captures de preuve dans
 `tests/browser/.output/preuves-exercice/`, publiées à chaque exécution en artefact
 `preuves-exercice` (7 jours), dont la carte confidentialité de la page Fiabilité

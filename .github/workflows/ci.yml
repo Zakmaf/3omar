@@ -571,9 +571,16 @@ jobs:
   browser:
     needs: style
     if: needs.style.outputs.scope != 'docs'
-    name: Tests navigateur
+    name: Tests navigateur (${{ matrix.partie }}/2)
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Deux machines, chacune avec la moitié des tests : ce job fixe la durée de
+    # la CI. Ajouter des workers sur une seule machine n'accélère rien (#427).
+    # Chaque partie publie ses propres artefacts, suffixés par son numéro.
+    strategy:
+      fail-fast: false
+      matrix:
+        partie: [1, 2]
     steps:
       - name: Récupérer le code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -628,7 +635,7 @@ jobs:
       - name: Lancer les contrats navigateur
         env:
           CI: 'true'
-        run: ./tests/browser/run.sh tests/browser/contracts --workers=2
+        run: ./tests/browser/run.sh tests/browser/contracts --workers=2 --shard=${{ matrix.partie }}/2
 
       - name: Journal du serveur PHP en cas d'échec
         if: failure()
@@ -638,7 +645,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: rapport-navigateur
+          name: rapport-navigateur-${{ matrix.partie }}
           path: |
             tests/browser/.report
             tests/browser/.output
@@ -653,7 +660,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: preuves-exercice
+          name: preuves-exercice-${{ matrix.partie }}
           path: tests/browser/.output/preuves-exercice
           retention-days: 7
           if-no-files-found: ignore
@@ -664,7 +671,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.1
         with:
-          name: preuves-navigation
+          name: preuves-navigation-${{ matrix.partie }}
           path: tests/browser/.output/preuves-navigation
           retention-days: 7
           if-no-files-found: ignore
@@ -676,7 +683,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: preuves-assistant
+          name: preuves-assistant-${{ matrix.partie }}
           path: tests/browser/.output/preuves-assistant
           retention-days: 7
           if-no-files-found: ignore
@@ -689,7 +696,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: preuves-cout-employeur
+          name: preuves-cout-employeur-${{ matrix.partie }}
           path: tests/browser/.output/preuves-cout-employeur
           retention-days: 7
           if-no-files-found: ignore
