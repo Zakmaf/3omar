@@ -140,9 +140,9 @@ Le contrat `trajectoire-ir.spec.js` y ajoute la trajectoire des barèmes de la p
 Fiabilité en mobile (`trajectoire-fr-mobile-390x844.png`,
 `trajectoire-ar-rtl-mobile-390x844.png`, #349).
 Ce dossier est vidé par Playwright au début de chaque run.
-Une montée de version de Playwright change ensemble `package.json`, `package-lock.json`,
-l'image de `tests/browser/run.sh`, celle de ce document et celle du job.
-Avant toute étape Docker, la CI vérifie cet alignement avec
+Une montée de version de Playwright change seulement `package.json` et `package-lock.json`.
+`tests/browser/image-playwright.sh` en déduit l’image Docker pour le lanceur, ce guide et la CI.
+Avant toute étape Docker, la CI vérifie la cohérence des versions avec
 `node tests/browser/check-versions.js`. Ce contrôle fonctionne aussi en local
 avec Node.js, sans installation npm.
 
