@@ -92,8 +92,6 @@ jobs:
             APP_VERSION=${{ github.event.release.tag_name }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
 
       # Relit le registre après le push : tags publiés sur le digest poussé,
       # tags protégés inchangés. Un échec rend le run rouge ; l'image est déjà
