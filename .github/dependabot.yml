@@ -1,6 +1,7 @@
 version: 2
 updates:
-  # Dépendances PHP
+  # Dépendances PHP. Une seule PR pour les outils de développement, absents de
+  # l'image de production (#415, #416). Laravel garde sa propre PR.
   - package-ecosystem: composer
     directory: "/"
     schedule:
@@ -11,6 +12,11 @@ updates:
       prefix: "chore(deps)"
     labels:
       - dependencies
+    groups:
+      outils-php:
+        patterns:
+          - "laravel/pint"
+          - "phpunit/phpunit"
 
   # Actions GitHub utilisées dans les workflows
   - package-ecosystem: github-actions
