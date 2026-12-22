@@ -566,8 +566,8 @@ jobs:
         run: docker rm -f 3omar-registre-protege || true
 
   # Contrats navigateur Playwright + axe (tests/browser/contracts), avec les étapes
-  # de docs/DEVELOPPEMENT.md, section "Tests navigateur". Garder l'image Playwright
-  # alignée sur tests/browser/run.sh et sur la version de package-lock.json.
+  # de docs/DEVELOPPEMENT.md, section "Tests navigateur". L'image Playwright
+  # suit la version de package.json (tests/browser/image-playwright.sh).
   browser:
     needs: style
     if: needs.style.outputs.scope != 'docs'
@@ -630,7 +630,7 @@ jobs:
       - name: Installer les dépendances npm épinglées dans un volume dédié
         run: |
           docker run --rm -v "$PWD":/work -v 3omar_browser_node_modules:/work/node_modules -w /work \
-            mcr.microsoft.com/playwright:v1.66.1-noble npm ci --no-audit --no-fund
+            "$(tests/browser/image-playwright.sh)" npm ci --no-audit --no-fund
 
       - name: Lancer les contrats navigateur
         env:
@@ -731,7 +731,7 @@ jobs:
         run: node .github/scripts/ci-scope.js | tee -a "$GITHUB_OUTPUT"
         shell: bash
 
-      # Le guide donne aussi la version de l'image Playwright (#372).
+      # Le guide ne doit pas figer de version de l'image Playwright (#397).
       - name: Vérifier les versions documentées quand le navigateur est omis
         if: steps.plan.outputs.scope == 'docs' && hashFiles('tests/browser/check-versions.js') != ''
         run: node tests/browser/check-versions.js

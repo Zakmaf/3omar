@@ -11,7 +11,7 @@
 #   BROWSER_BASE_URL       URL de l'application               (defaut http://127.0.0.1:49222)
 #                          forme exigee http://127.0.0.1:<port>, port publie par
 #                          APP_CONTAINER pour son 8000/tcp
-#   PLAYWRIGHT_IMAGE       image Playwright epinglee
+#   PLAYWRIGHT_IMAGE       image Playwright (defaut : version de package.json)
 #   NODE_MODULES_VOLUME    volume docker des dependances npm
 #   CAPTURE_DIR            sortie des captures, chemin vu depuis le conteneur (/work/...)
 #
@@ -21,7 +21,7 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 APP_CONTAINER="${APP_CONTAINER:-3omar-browser-app}"
 BROWSER_BASE_URL="${BROWSER_BASE_URL:-http://127.0.0.1:49222}"
-PLAYWRIGHT_IMAGE="${PLAYWRIGHT_IMAGE:-mcr.microsoft.com/playwright:v1.66.1-noble}"
+PLAYWRIGHT_IMAGE="${PLAYWRIGHT_IMAGE:-$("${REPO_ROOT}/tests/browser/image-playwright.sh")}"
 NODE_MODULES_VOLUME="${NODE_MODULES_VOLUME:-3omar_browser_node_modules}"
 
 fail() { echo "ERREUR: $*" >&2; exit 1; }

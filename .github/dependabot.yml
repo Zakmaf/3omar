@@ -24,8 +24,8 @@ updates:
       - dependencies
       - ci
 
-  # Dépendances npm des tests navigateur (Playwright, axe). Garder la version de
-  # @playwright/test alignée sur l'image Playwright de tests/browser/run.sh et ci.yml.
+  # Dépendances npm des tests navigateur (Playwright, axe). L'image Docker
+  # Playwright suit la version de @playwright/test, sans alignement manuel (#397).
   - package-ecosystem: npm
     directory: "/"
     schedule:
