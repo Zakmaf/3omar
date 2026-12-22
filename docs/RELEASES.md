@@ -1,5 +1,23 @@
 # Releases
 
+## v3.10.1 - 2026-12-22
+
+### Sécurité
+
+- Les images de production et de développement passent à [PHP 8.5.14](https://www.php.net/ChangeLog-8.php#8.5.14), qui corrige 15 failles de sécurité dans PHP (#432).
+
+### Migration
+
+Mise à jour directe depuis `v3.10.0`, sans migration de données ni changement du contrat de l’API. Cette version ne modifie pas les règles de paie.
+
+```bash
+docker pull ghcr.io/zakmaf/3omar:v3.10.1
+```
+
+Recréez le conteneur avec cette image : un redémarrage seul conserve l’ancienne. Gardez votre `APP_KEY`. Si `APP_VERSION` est imposée au démarrage, alignez sa valeur sur `v3.10.1` ou retirez la surcharge. Comparez le digest du conteneur à celui du tag exact et vérifiez l’accueil, `/api/v1/health` et l’absence de chaînes de requête et de référents dans les journaux d’accès.
+
+---
+
 ## v3.10.0 - 2026-12-22
 
 Notes préparées le 22 décembre 2026 à Casablanca. La date de publication figure sur GitHub.
