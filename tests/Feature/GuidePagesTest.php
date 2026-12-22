@@ -38,17 +38,15 @@ class GuidePagesTest extends TestCase
         $guide = GuideService::GUIDES[$slug];
         $html = $this->get('/'.$slug)->assertOk()->getContent();
 
-        // Guides éditoriaux 2026 (#349) : le bouton rouvre l'exemple comme
-        // archive 2026 explicite (?s=), jamais une simulation 2027 aux montants
-        // différents de l'exemple.
+        // Le bouton rouvre l'exemple avec le même exercice, donc les mêmes montants.
         $codec = app(SimulationCodec::class);
-        $input = app(SimulationProfileService::class)->find($guide['profil'])['input'] + ['exercice' => 2026];
+        $input = app(SimulationProfileService::class)->find($guide['profil'])['input'] + ['exercice' => 2027];
         $cta = e(route('calculator.index', ['s' => $codec->encode(array_merge(['mode' => 'gross_to_net'], $input))]));
         $this->assertGreaterThanOrEqual(2, substr_count($html, 'href="'.$cta.'"'));
 
         $prefill = $this->get(route('calculator.index', ['s' => $codec->encode(array_merge(['mode' => 'gross_to_net'], $input))]))->assertOk()->getContent();
-        $this->assertStringContainsString('data-exercice-formulaire="2026"', $prefill, 'Le bouton rouvre l\'archive 2026.');
-        $this->assertStringContainsString('data-exercice-archive-banner', $prefill);
+        $this->assertStringContainsString('data-exercice-formulaire="2027"', $prefill);
+        $this->assertStringNotContainsString('data-simulation-recalculee', $prefill);
 
         foreach ($guide['docs'] as $anchor) {
             $this->assertStringContainsString(route('documentation').'#'.$anchor, $html);
@@ -111,7 +109,7 @@ class GuidePagesTest extends TestCase
         $this->withSession(['locale' => 'ar'])->get('/calcul-salaire-net-maroc')
             ->assertOk()
             ->assertSee('dir="rtl"', false)
-            ->assertSee('احسب أجرك الصافي بالمغرب سنة 2026');
+            ->assertSee('احسب أجرك الصافي بالمغرب سنة 2027');
     }
 
     public function test_footer_links_every_guide(): void

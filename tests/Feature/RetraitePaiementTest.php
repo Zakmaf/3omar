@@ -16,11 +16,11 @@ class RetraitePaiementTest extends TestCase
     public function test_les_deux_routes_api_distinguent_prelevement_et_deduction(): void
     {
         foreach ([
-            ['paie', 1000, 12000, 14878.40],
-            ['hors_paie', 0, 0, 15508.40],
-            ['paie_sans_deduction', 1000, 0, 14508.40],
+            ['paie', 1000, 12000, 15378.40],
+            ['hors_paie', 0, 0, 16008.40],
+            ['paie_sans_deduction', 1000, 0, 15008.40],
         ] as [$mode, $retenue, $deduction, $net]) {
-            $input = self::CAS + ['rc_mode' => $mode, 'exercice' => 2026];
+            $input = self::CAS + ['rc_mode' => $mode, 'exercice' => 2027];
             $this->postJson('/api/v1/simuler/brut-vers-net', $input + ['salaire_base' => 20000])
                 ->assertOk()
                 ->assertJsonPath('rc_prelevee', $retenue)
@@ -36,14 +36,14 @@ class RetraitePaiementTest extends TestCase
         }
     }
 
-    public function test_anciens_clients_et_liens_conservent_le_net_et_signalent_le_mode_manquant(): void
+    public function test_anciens_clients_et_liens_signalent_le_mode_manquant(): void
     {
         $input = self::CAS + ['salaire_base' => 20000];
         foreach ([$input, $input + ['rc_mode' => null]] as $archive) {
             $reponse = $this->postJson('/api/v1/simuler/brut-vers-net', $archive)
                 ->assertOk()
-                ->assertJsonPath('exercice', 2026)
-                ->assertJsonPath('salaire_net', 15878.4)
+                ->assertJsonPath('exercice', 2027)
+                ->assertJsonPath('salaire_net', 16378.4)
                 ->assertJsonPath('rc_prelevee', 0);
             $this->assertContains(__('ui.result.warning_rc_legacy', [], 'en'), $reponse->json('avertissements'));
         }
@@ -73,8 +73,8 @@ class RetraitePaiementTest extends TestCase
         $this->withSession(['locale' => 'fr']);
         $codec = app(SimulationCodec::class);
         $liens = [];
-        foreach (['paie' => 14878.40, 'hors_paie' => 15508.40, 'paie_sans_deduction' => 14508.40] as $mode => $net) {
-            $saisie = self::CAS + ['salaire_base' => 20000, 'rc_mode' => $mode, 'exercice' => 2026];
+        foreach (['paie' => 15378.40, 'hors_paie' => 16008.40, 'paie_sans_deduction' => 15008.40] as $mode => $net) {
+            $saisie = self::CAS + ['salaire_base' => 20000, 'rc_mode' => $mode, 'exercice' => 2027];
             $page = $this->post('/calculateur/calculer', $saisie)->assertOk();
             $this->assertSame($net, $page->viewData('r')['salaire_net']);
             $this->assertSame($mode !== 'hors_paie', str_contains($page->getContent(), 'data-rc-prelevee'));

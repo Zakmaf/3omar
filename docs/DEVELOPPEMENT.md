@@ -184,7 +184,7 @@ docker/
 
 Dans [la configuration](../config/payroll.php), rattacher le barème IR, les frais professionnels et les charges de famille au profil `exercices.<année>` avec leur source. Un barème seul ne permet pas de calculer un bulletin. Les [profils fiscaux](CALCUL.md#exercices-fiscaux-281) précisent le statut du texte et les vérifications encore attendues.
 
-Vérifier les limites et les arrondis dans [les tests unitaires](../tests/Unit/), puis contrôler les deux sens de calcul. Distinguer le [formulaire neuf et les liens historiques](../tests/Feature/Exercice2027DefautWebTest.php) de [l’API v1](API.md#exercice-fiscal-applique-349). Le formulaire utilise `exercice_nouvelles_simulations`. Les anciens liens et les requêtes v1 sans exercice conservent `exercice_defaut`.
+Vérifier les limites et les arrondis dans [les tests unitaires](../tests/Unit/), puis contrôler les deux sens de calcul. Vérifier l’[exercice par défaut et le recalcul des anciens liens](../tests/Feature/ExerciceParDefautWebTest.php) ainsi que [l’API v1](API.md#exercice-fiscal-applique). Pour ouvrir un nouvel exercice, ajouter son profil complet, changer `exercice_defaut` puis retirer l’ancien : ses liens partagés sont alors recalculés avec un avis.
 
 → Formules et hypothèses détaillées : [CALCUL.md](CALCUL.md)  
 → Conventions de traduction : [I18N.md](I18N.md)

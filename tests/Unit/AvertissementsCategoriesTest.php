@@ -61,9 +61,9 @@ class AvertissementsCategoriesTest extends TestCase
         $resultat = $this->moteur()->calculer(self::SAISIE_TOUS_AVERTISSEMENTS);
 
         $this->assertSame(
-            [self::R, self::H, self::R, self::R, self::R, self::R, self::V, self::R, self::H, self::V],
+            [self::R, self::H, self::R, self::R, self::R, self::R, self::V, self::R, self::H, self::V, self::V],
             $resultat[self::CLE],
-            'Indemnite, AMO, SMIG, CIMR salarie, CIMR employeur, charges de famille, cumul, retraite, cout partiel, net negatif.'
+            'Indemnite, AMO, SMIG, CIMR salarie, CIMR employeur, charges de famille, cumul, retraite, cout partiel, regles de retraite, net negatif.'
         );
         $this->assertCount(count($resultat['avertissements']), $resultat[self::CLE]);
         $this->assertTrue(array_is_list($resultat[self::CLE]));
@@ -84,22 +84,18 @@ class AvertissementsCategoriesTest extends TestCase
             'retenues_imposees_ir' => 50000,
         ];
 
-        $historique = $this->moteur()->calculer($saisie + ['exercice' => 2026]);
-        $nouveau = $this->moteur()->calculer($saisie + ['exercice' => 2027]);
+        $resultat = $this->moteur()->calculer($saisie + ['exercice' => 2027]);
 
-        $this->assertSame([self::R, self::H, self::V], $historique[self::CLE]);
-        $this->assertSame([self::R, self::H, self::V, self::V], $nouveau[self::CLE]);
-        $this->assertCount(count($historique[self::CLE]), $historique['avertissements']);
-        $this->assertCount(count($nouveau[self::CLE]), $nouveau['avertissements']);
+        $this->assertSame([self::R, self::H, self::V, self::V], $resultat[self::CLE]);
+        $this->assertCount(count($resultat[self::CLE]), $resultat['avertissements']);
 
-        $this->assertStringContainsString('300,00', $historique['avertissements'][0]);
-        $this->assertStringContainsString('350,00', $nouveau['avertissements'][0]);
-        $this->assertSame(__('ui.result.warning_partial_employer_cost'), $nouveau['avertissements'][1]);
+        $this->assertStringContainsString('350,00', $resultat['avertissements'][0]);
+        $this->assertSame(__('ui.result.warning_partial_employer_cost'), $resultat['avertissements'][1]);
         $this->assertSame(__('ui.result.warning_retirement_rules_not_modelled', [
             'exercice' => '2027',
             'reference' => config('payroll.exercices.2027.limites_non_modelisees.retraite'),
-        ]), $nouveau['avertissements'][2]);
-        $this->assertStringContainsString('Net à payer négatif', $nouveau['avertissements'][3]);
+        ]), $resultat['avertissements'][2]);
+        $this->assertStringContainsString('Net à payer négatif', $resultat['avertissements'][3]);
     }
 
     public function test_classification_does_not_depend_on_the_locale(): void

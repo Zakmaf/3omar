@@ -123,7 +123,7 @@ class ResultPageTest extends TestCase
     public function test_payslip_detail_withholds_retenues_exonerees_ir_from_the_displayed_net(): void
     {
         $this->post('/calculateur/calculer', [
-            'exercice' => 2026,
+            'exercice' => 2027,
             'salaire_base' => 10000,
             'type_frais_pro' => 'commun',
             'retenues_exonerees_ir' => 1000,
@@ -132,11 +132,11 @@ class ResultPageTest extends TestCase
                 "Retenues exonérées d'IR (déd. avant IR)",
                 '− 1 000,00',
                 'IR net retenu',
-                '− 367,71',
+                '− 58,85',
                 "Retenues exonérées d'IR (prélevées sur la paie)",
                 '− 1 000,00',
                 'NET À PAYER',
-                '8 137,49',
+                '8 446,35',
             ]);
     }
 }

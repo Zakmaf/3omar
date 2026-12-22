@@ -11,13 +11,12 @@ use Tests\TestCase;
  * Catégories de frais professionnels de l'exercice 2027 (issue #282) aux
  * portes publiques web : formulaire (POST /calculateur/calculer), lien partagé
  * (codec, reprise /calculateur?s=) et comparaison (/calculateur/comparer).
- * L'API et le moteur sont couverts par FraisPro2027ApiTest et FraisPro2027Test.
+ * L'API et le moteur sont couverts par FraisPro2027ApiTest et FraisProfessionnelsTest.
  *
  * - Profil réel : les trois catégories sont rattachées au taux unique.
  * - Profil complet volontairement restreint (artiste retiré de `categories`) :
  *   artiste est refusé partout sur le seul champ type_frais_pro, les catégories
- *   rattachées restent acceptées, et 2026 n'est pas affecté. Aucun repli
- *   silencieux vers un autre régime.
+ *   rattachées restent acceptées. Aucun repli silencieux.
  */
 class FraisPro2027CategoriesWebTest extends TestCase
 {
@@ -110,7 +109,7 @@ class FraisPro2027CategoriesWebTest extends TestCase
         $this->assertSame(['type_frais_pro'], $erreurs, 'Seul type_frais_pro est en erreur.');
     }
 
-    public function test_profil_restreint_le_formulaire_accepte_les_categories_rattachees_et_2026(): void
+    public function test_profil_restreint_le_formulaire_accepte_les_categories_rattachees(): void
     {
         $this->restreindreSansArtiste();
 
@@ -122,14 +121,6 @@ class FraisPro2027CategoriesWebTest extends TestCase
 
             $this->assertSame('commun_unique', $r['regime_fp'], $categorie);
         }
-
-        $r2026 = $this->post('/calculateur/calculer', self::SAISIE + ['type_frais_pro' => 'artiste', 'exercice' => '2026'])
-            ->assertOk()
-            ->assertSessionHasNoErrors()
-            ->viewData('r');
-
-        $this->assertSame('artiste', $r2026['regime_fp'], '2026 garde sa catégorie artiste.');
-        $this->assertSame(2026, $r2026['exercice']);
     }
 
     public function test_profil_restreint_le_lien_partage_refuse_la_categorie_non_rattachee(): void
@@ -138,11 +129,9 @@ class FraisPro2027CategoriesWebTest extends TestCase
 
         $artiste2027 = $this->codec->encode(self::SAISIE + ['type_frais_pro' => 'artiste', 'exercice' => 2027]);
         $journaliste2027 = $this->codec->encode(self::SAISIE + ['type_frais_pro' => 'journaliste', 'exercice' => 2027]);
-        $artiste2026 = $this->codec->encode(self::SAISIE + ['type_frais_pro' => 'artiste', 'exercice' => 2026]);
 
         $this->assertNull($this->codec->decode($artiste2027), 'Catégorie non rattachée : lien refusé, jamais recalculé autrement.');
         $this->assertNotNull($this->codec->decode($journaliste2027), 'Catégorie rattachée : lien accepté.');
-        $this->assertNotNull($this->codec->decode($artiste2026), '2026 : artiste reste transportable.');
 
         // Reprise publique : le lien refusé est signalé, rien n'est restauré ;
         // le lien d'une catégorie rattachée est restauré.
@@ -155,10 +144,10 @@ class FraisPro2027CategoriesWebTest extends TestCase
         $this->assertTrue($accepte->viewData('simulation_restored'), 'Catégorie rattachée : saisie restaurée.');
 
         // Comparaison publique : un scénario refusé invalide la comparaison.
-        $this->get('/calculateur/comparer?a='.$artiste2026.'&b='.$artiste2027)
+        $this->get('/calculateur/comparer?a='.$journaliste2027.'&b='.$artiste2027)
             ->assertRedirect(route('calculator.index'))
             ->assertSessionHas('calculator_notice', 'ui.calculator.comparison_invalid_notice');
 
-        $this->get('/calculateur/comparer?a='.$artiste2026.'&b='.$journaliste2027)->assertOk();
+        $this->get('/calculateur/comparer?a='.$journaliste2027.'&b='.$journaliste2027)->assertOk();
     }
 }

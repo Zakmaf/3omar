@@ -147,31 +147,17 @@ class CalculateurReferentTest extends TestCase
     }
 
     // ------------------------------------------------------------------
-    // Page de gain 2027 (rouge masqué au HEAD sans la route)
+    // Ancienne page de comparaison entre exercices, redirigée (#297)
     // ------------------------------------------------------------------
 
-    /**
-     * @return array<string, array{array|null, int}>
-     */
-    public static function requetesGain2027(): array
+    public function test_l_ancienne_page_de_comparaison_ne_transmet_aucun_referent(): void
     {
-        return [
-            'page brut 2026' => [['mode' => 'gross_to_net', 'salaire_base' => 20000, 'type_frais_pro' => 'commun'], 200],
-            'page net cible 2026' => [['mode' => 'net_to_gross', 'net_cible' => 12000, 'type_frais_pro' => 'commun'], 200],
-            'refus net cible 2027' => [['mode' => 'net_to_gross', 'net_cible' => 12000, 'type_frais_pro' => 'commun', 'exercice' => 2027], 302],
-            'payload invalide' => [null, 302],
-        ];
-    }
+        foreach (['invalide', $this->payload(['mode' => 'gross_to_net', 'salaire_base' => 20000, 'type_frais_pro' => 'commun'])] as $s) {
+            $response = $this->get('/calculateur/gain-2027?s='.$s)->assertStatus(302);
 
-    #[DataProvider('requetesGain2027')]
-    public function test_la_page_de_gain_ne_transmet_aucun_referent(?array $saisie, int $statut): void
-    {
-        $s = $saisie === null ? 'invalide' : $this->payload($saisie);
-
-        $response = $this->get('/calculateur/gain-2027?s='.$s)->assertStatus($statut);
-        $this->assertTrue(request()->routeIs('calculator.gain2027'), 'Prémisse : route calculator.gain2027.');
-
-        $this->assertPolitique($response, 'no-referrer', 'gain 2027');
+            $this->assertTrue(request()->routeIs('calculator.gain2027'), 'Prémisse : route calculator.gain2027.');
+            $this->assertPolitique($response, 'no-referrer', 'gain 2027');
+        }
     }
 
     // ------------------------------------------------------------------
@@ -275,17 +261,6 @@ class CalculateurReferentTest extends TestCase
         );
 
         $this->get((string) $response->headers->get('Location'))->assertOk()->assertSee('lang="en"', false);
-    }
-
-    public function test_le_changement_de_langue_depuis_la_page_de_gain_revient_a_la_meme_url(): void
-    {
-        $url = '/calculateur/gain-2027?s='.$this->payload(['mode' => 'gross_to_net', 'salaire_base' => 20000, 'type_frais_pro' => 'commun']);
-        $this->get($url)->assertOk();
-
-        $response = $this->get('/lang/ar')->assertRedirect();
-
-        $this->assertSame($this->cheminEtRequete($url), $this->cheminEtRequete((string) $response->headers->get('Location')));
-        $this->get((string) $response->headers->get('Location'))->assertOk()->assertSee('dir="rtl"', false);
     }
 
     /**

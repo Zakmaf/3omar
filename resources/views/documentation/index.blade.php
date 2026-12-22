@@ -185,7 +185,7 @@
             <div class="card section-card mb-4" id="impot">
                 <div class="card-header px-2 px-sm-4 py-3 d-flex align-items-center gap-2">
                     <span class="badge rounded-circle p-2" style="background:var(--s-tax)"><i class="bi bi-percent" aria-hidden="true"></i></span>
-                    <span>{{ __('ui.documentation.ir_schedule_title', ['year' => 2026]) }}</span>
+                    <span>{{ __('ui.documentation.ir_schedule_title', ['year' => $payroll['year']]) }}</span>
                 </div>
                 <div class="card-body px-2 px-sm-4 py-3">
                     <p class="text-muted mb-3">
@@ -230,34 +230,19 @@
             <div class="card section-card mb-4">
                 <div class="card-header px-2 px-sm-4 py-3 d-flex align-items-center gap-2">
                     <span class="badge rounded-circle p-2" style="background:var(--s-warn)"><i class="bi bi-briefcase" aria-hidden="true"></i></span>
-                    <span>{{ __('ui.documentation.pro_fees_title') }}</span>
+                    <span>{{ __('ui.documentation.pro_fees_title', ['year' => $payroll['year']]) }}</span>
                 </div>
                 <div class="card-body px-2 px-sm-4 py-3">
-                    <p class="text-muted mb-3">{!! __('ui.documentation.pro_fees_intro', ['threshold' => number_format($payroll['frais_pro']['seuil_mensuel'], 0, ',', ' ')]) !!}</p>
+                    <p class="text-muted mb-3">{{ __('ui.documentation.pro_fees_intro') }}</p>
                     <table class="table table-sm">
                         <thead class="table-light">
                             <tr><th>{{ __('ui.documentation.col_category') }}</th><th class="text-center">{{ __('ui.documentation.col_rate') }}</th><th class="text-end">{{ __('ui.documentation.col_monthly_ceiling') }}</th></tr>
                         </thead>
                         <tbody>
                             <tr>
-                                <td>{{ __('ui.documentation.common_low', ['threshold' => number_format($payroll['frais_pro']['seuil_mensuel'], 0, ',', ' ')]) }}</td>
-                                <td class="text-center fw-bold">{{ round($payroll['frais_pro']['commun']['bas']['taux'] * 100) }}%</td>
-                                <td class="text-end">{{ number_format($payroll['frais_pro']['commun']['bas']['plafond'], 2, ',', ' ') }} MAD</td>
-                            </tr>
-                            <tr>
-                                <td>{{ __('ui.documentation.common_high', ['threshold' => number_format($payroll['frais_pro']['seuil_mensuel'], 0, ',', ' ')]) }}</td>
-                                <td class="text-center fw-bold">{{ round($payroll['frais_pro']['commun']['haut']['taux'] * 100) }}%</td>
-                                <td class="text-end">{{ number_format($payroll['frais_pro']['commun']['haut']['plafond'], 2, ',', ' ') }} MAD</td>
-                            </tr>
-                            <tr>
-                                <td>{{ __('ui.documentation.journalist') }}</td>
-                                <td class="text-center fw-bold">{{ round($payroll['frais_pro']['journaliste']['taux'] * 100) }}%</td>
-                                <td class="text-end">{{ number_format($payroll['frais_pro']['journaliste']['plafond'], 2, ',', ' ') }} MAD</td>
-                            </tr>
-                            <tr>
-                                <td>{{ __('ui.documentation.artist') }}</td>
-                                <td class="text-center fw-bold">{{ round($payroll['frais_pro']['artiste']['taux'] * 100) }}%</td>
-                                <td class="text-end">{{ number_format($payroll['frais_pro']['artiste']['plafond'], 2, ',', ' ') }} MAD</td>
+                                <td>{{ __('ui.documentation.all_categories') }}</td>
+                                <td class="text-center fw-bold">{{ round($payroll['frais_pro']['taux'] * 100) }}%</td>
+                                <td class="text-end">{{ number_format($plafond_frais_pro, 2, ',', ' ') }} MAD</td>
                             </tr>
                         </tbody>
                     </table>
@@ -386,13 +371,13 @@
             <div class="card section-card mb-4">
                 <div class="card-header px-2 px-sm-4 py-3 d-flex align-items-center gap-2">
                     <span class="badge rounded-circle p-2" style="background:var(--s-info)"><i class="bi bi-clock-history" aria-hidden="true"></i></span>
-                    <span>{{ __('ui.documentation.smig_title', ['year' => 2026]) }}</span>
+                    <span>{{ __('ui.documentation.smig_title') }}</span>
                 </div>
                 <div class="card-body px-2 px-sm-4 py-3">
                     <p class="text-muted mb-3">{{ __('ui.documentation.reference') }} <code>{{ __('ui.documentation.smig_ref') }}</code> · <code>{{ __('ui.documentation.overtime_ref') }}</code></p>
                     <table class="table table-sm mb-4">
                         <tbody>
-                            <tr><td>{{ __('ui.documentation.smig_hourly', ['year' => 2026]) }}</td><td class="fw-bold">{{ number_format($payroll['smig']['horaire'], 2, ',', ' ') }} MAD/h</td></tr>
+                            <tr><td>{{ __('ui.documentation.smig_hourly') }}</td><td class="fw-bold">{{ number_format($payroll['smig']['horaire'], 2, ',', ' ') }} MAD/h</td></tr>
                             <tr><td>{{ __('ui.documentation.smig_monthly', ['hours' => $payroll['smig']['heures_legales']]) }}</td><td class="fw-bold">{{ __('ui.documentation.per_month', ['amount' => number_format($payroll['smig']['mensuel'], 2, ',', ' ')]) }}</td></tr>
                             <tr><td>{{ __('ui.documentation.legal_hours') }}</td><td class="fw-bold">{{ $payroll['smig']['heures_legales'] }} {{ __('ui.documentation.hours_unit') }}</td></tr>
                         </tbody>
@@ -430,13 +415,13 @@
                 <div class="card-body px-2 px-sm-4 py-3">
                     <ul class="list-unstyled mb-0">
                         @foreach([
-                            ['titre' => __('ui.documentation.ref_cgi', ['year' => 2026]), 'desc' => __('ui.documentation.ref_cgi_articles')],
+                            ['titre' => __('ui.documentation.ref_cgi'), 'desc' => __('ui.documentation.ref_cgi_articles')],
                             ['titre' => __('ui.documentation.ref_labor'),                 'desc' => __('ui.documentation.ref_labor_articles')],
                             ['titre' => __('ui.documentation.ref_dahir'),                 'desc' => __('ui.documentation.ref_dahir_desc')],
                             ['titre' => __('ui.documentation.ref_amo'),                   'desc' => __('ui.documentation.ref_amo_desc')],
                             ['titre' => __('ui.documentation.ref_arrete'),                'desc' => __('ui.documentation.ref_arrete_desc')],
                             ['titre' => __('ui.documentation.ref_smig'),                  'desc' => __('ui.documentation.ref_smig_desc')],
-                            ['titre' => __('ui.documentation.ref_ldf'),                   'desc' => __('ui.documentation.ref_ldf_desc')],
+                            ['titre' => __('ui.documentation.ref_ldf'),                   'desc' => __('ui.documentation.ref_ldf_desc', ['year' => $payroll['year']])],
                         ] as $ref)
                         <li class="mb-3 pb-3 border-bottom">
                             <div class="fw-semibold small">{{ $ref['titre'] }}</div>

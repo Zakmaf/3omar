@@ -88,7 +88,7 @@
                     </div>
                 </div>
                 <ul class="mb-0 mt-3" style="color:var(--ink-2)">
-                    @foreach (__('ui.trust.limits_list') as $limit)
+                    @foreach (__('ui.trust.limits_list', ['exercice' => app(\App\Services\ExercicesFiscaux::class)->defaut()]) as $limit)
                     <li class="mb-2">{{ $limit }}</li>
                     @endforeach
                 </ul>
@@ -175,7 +175,7 @@
                 {{-- Exercices fiscaux déclarés : profil en vigueur et projets datés (#281) --}}
                 <div class="px-4 px-lg-5 pb-4 pb-lg-5" id="trust-fiscal-years">
                     <h3 class="h6 fw-bold mb-1" style="font-family:var(--f-display)">{{ __('ui.fiscal_year.trust_title') }}</h3>
-                    <p class="small mb-3" style="color:var(--ink-2)">{{ __('ui.fiscal_year.trust_intro', ['nouvel' => app(\App\Services\ExercicesFiscaux::class)->nouvellesSimulations(), 'archive' => app(\App\Services\ExercicesFiscaux::class)->defaut()]) }}</p>
+                    <p class="small mb-3" style="color:var(--ink-2)">{{ __('ui.fiscal_year.trust_intro', ['exercice' => app(\App\Services\ExercicesFiscaux::class)->defaut()]) }}</p>
                     <ul class="list-unstyled row g-2 mb-0">
                         @foreach ($exercices as $profil)
                         <li class="col-md-6">

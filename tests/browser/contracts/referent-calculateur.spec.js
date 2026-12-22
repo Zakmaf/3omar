@@ -11,7 +11,7 @@ const { setLocale, stabilize } = require('../helpers/simulation');
  * charge, la verrait dans document.referrer. Contrat verifie par de
  * VRAIS clics sur les liens internes (jamais page.goto vers la cible, qui
  * n'emet aucun referent et masquerait le defaut) :
- * - depuis /calculateur?s=<payload> ou /calculateur/gain-2027?s=<payload>, un
+ * - depuis /calculateur?s=<payload>, un
  *   clic sur le lien Documentation de la navigation donne un
  *   document.referrer vide ;
  * - depuis une page editoriale, la politique strict-origin-when-cross-origin
@@ -21,9 +21,7 @@ const { setLocale, stabilize } = require('../helpers/simulation');
  *   meme URL, payload compris, formulaire toujours prerempli.
  *
  * Le payload vient du lien de partage d'un vrai resultat (formulaire soumis),
- * jamais d'une fixture. Statut attendu sur le HEAD distant : ROUGE pour le
- * formulaire partage (referent complet) ; le cas gain-2027 est masque tant que
- * la route est absente.
+ * jamais d'une fixture.
  */
 
 const SALAIRE = '12345';
@@ -71,19 +69,6 @@ test.describe('Referent depuis le calculateur', () => {
         await cliquerDocumentation(page);
         const referent = await page.evaluate(() => document.referrer);
         expect(referent, 'aucun referent, donc aucun payload, apres le calculateur').toBe('');
-    });
-
-    test('page de gain puis clic vers la documentation : aucun referent', async ({ page }) => {
-        await setLocale(page, 'fr');
-        const partage = await urlPartagee(page);
-        const s = new URL(partage, 'http://localhost').searchParams.get('s');
-
-        await page.goto(`/calculateur/gain-2027?s=${s}`, { waitUntil: 'domcontentloaded' });
-        await page.locator('[data-gain2027-page]').waitFor({ state: 'visible' });
-        await stabilize(page);
-
-        await cliquerDocumentation(page);
-        expect(await page.evaluate(() => document.referrer), 'aucun referent apres la page de gain').toBe('');
     });
 
     test('hors calculateur, le referent de meme origine est conserve', async ({ page }) => {

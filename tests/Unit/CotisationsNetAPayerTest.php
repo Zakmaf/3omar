@@ -39,7 +39,7 @@ class CotisationsNetAPayerTest extends TestCase
             'assurance retraite prélevée et déduite' => ['retraite_complementaire_mensuel' => self::COTISATION, 'rc_mode' => 'paie'],
             'assurance retraite prélevée sans déduction' => ['retraite_complementaire_mensuel' => self::COTISATION, 'rc_mode' => 'paie_sans_deduction'],
         ];
-        foreach ([2026, 2027] as $exercice) {
+        foreach ([2027] as $exercice) {
             foreach ($cas as $nom => $cotisation) {
                 yield "{$nom}, {$exercice}" => [$exercice, $cotisation];
             }
@@ -54,7 +54,7 @@ class CotisationsNetAPayerTest extends TestCase
             'assurance RC professionnelle' => ['assurance_rc_pro' => self::COTISATION],
             'assurance retraite employeur' => ['rc_part_employeur' => self::COTISATION],
         ];
-        foreach ([2026, 2027] as $exercice) {
+        foreach ([2027] as $exercice) {
             foreach ($cas as $nom => $charge) {
                 yield "{$nom}, {$exercice}" => [$exercice, $charge];
             }
@@ -107,7 +107,7 @@ class CotisationsNetAPayerTest extends TestCase
 
     public function test_une_assurance_retraite_payee_hors_paie_n_est_pas_prelevee(): void
     {
-        foreach ([2026, 2027] as $exercice) {
+        foreach ([2027] as $exercice) {
             $horsPaie = ['salaire_base' => 12000, 'retraite_complementaire_mensuel' => self::COTISATION, 'rc_mode' => 'hors_paie'];
             $sans = $this->calculateur->calculer($this->saisie($exercice, ['salaire_base' => 12000]));
             $avec = $this->calculateur->calculer($this->saisie($exercice, $horsPaie));

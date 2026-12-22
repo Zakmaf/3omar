@@ -146,25 +146,25 @@ class SimulationComparatorTest extends TestCase
     }
 
     /**
-     * Exercice (#281) : absent, null, vide ou blanc vaut le repli 2026. Face à
-     * 2026 explicite, ce n'est pas un écart entre les deux scénarios.
+     * Exercice (#281) : absent, null, vide ou blanc vaut l'exercice par défaut. Face à
+     * 2027 explicite, ce n'est pas un écart entre les deux scénarios.
      *
      * @return array<string, array{array<string, mixed>, array<string, mixed>}>
      */
     public static function exercicesEquivalents(): array
     {
         return [
-            'absent et chaîne 2026' => [[], ['exercice' => '2026']],
-            'null et entier 2026' => [['exercice' => null], ['exercice' => 2026]],
-            'vide et chaîne 2026' => [['exercice' => ''], ['exercice' => '2026']],
-            'blancs d un lien et entier 2026' => [['exercice' => '   '], ['exercice' => 2026]],
-            'tabulation et chaîne 2026' => [['exercice' => "\t"], ['exercice' => '2026']],
-            'chaîne et entier 2026' => [['exercice' => '2026'], ['exercice' => 2026]],
+            'absent et chaîne 2027' => [[], ['exercice' => '2027']],
+            'null et entier 2027' => [['exercice' => null], ['exercice' => 2027]],
+            'vide et chaîne 2027' => [['exercice' => ''], ['exercice' => '2027']],
+            'blancs d un lien et entier 2027' => [['exercice' => '   '], ['exercice' => 2027]],
+            'tabulation et chaîne 2027' => [['exercice' => "\t"], ['exercice' => '2027']],
+            'chaîne et entier 2027' => [['exercice' => '2027'], ['exercice' => 2027]],
         ];
     }
 
     #[DataProvider('exercicesEquivalents')]
-    public function test_l_absence_d_exercice_et_2026_explicite_ne_sont_pas_un_ecart(array $a, array $b): void
+    public function test_l_absence_d_exercice_et_2027_explicite_ne_sont_pas_un_ecart(array $a, array $b): void
     {
         $base = ['salaire_base' => 10000, 'type_frais_pro' => 'commun'];
 
@@ -177,13 +177,13 @@ class SimulationComparatorTest extends TestCase
         $base = ['salaire_base' => 10000, 'type_frais_pro' => 'commun'];
 
         $this->assertSame(['exercice'], array_column(
-            $this->comparator->inputDifferences($base + ['exercice' => 2026], $base + ['exercice' => 2027]),
+            $this->comparator->inputDifferences($base + ['exercice' => 2027], $base + ['exercice' => 2028]),
             'field',
         ));
         $this->assertSame(['exercice'], array_column(
-            $this->comparator->inputDifferences($base, $base + ['exercice' => 2027]),
+            $this->comparator->inputDifferences($base, $base + ['exercice' => 2028]),
             'field',
-        ), 'Absent vaut 2026 : un exercice 2027 diffère.');
+        ), 'Absent vaut 2027 : un exercice 2028 diffère.');
     }
 
     public function test_un_ecart_sur_une_ligne_repetable_est_detecte(): void

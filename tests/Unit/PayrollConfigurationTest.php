@@ -42,6 +42,6 @@ class PayrollConfigurationTest extends TestCase
     {
         $family = config('payroll.charges_famille');
 
-        $this->assertSame(0.0, fmod($family['plafond'], $family['par_personne']));
+        $this->assertSame(0.0, fmod($family['plafond_annuel'], $family['par_personne_annuel']));
     }
 }

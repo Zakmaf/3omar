@@ -32,6 +32,8 @@ class SimulationCodec
 
     private const MAX_INFLATED_BYTES = 65536;
 
+    public function __construct(private ExercicesFiscaux $exercices = new ExercicesFiscaux) {}
+
     /**
      * Champs transportés. Les drapeaux « inconnu » sont inclus pour qu'un coût
      * employeur partiel reste partiel après rechargement.
@@ -75,8 +77,45 @@ class SimulationCodec
     /**
      * Décode et valide un payload. Retourne null si la chaîne est illisible,
      * dans un format inconnu, ou si les entrées ne passent pas la validation.
+     * Une saisie émise sans exercice ou sous un exercice retiré est rendue sous
+     * l'exercice par défaut, donc recalculée selon les règles applicables : voir
+     * estRecalcule() pour l'avis à afficher (#297).
      */
     public function decode(?string $payload): ?array
+    {
+        $saisie = $this->lire($payload);
+
+        if ($saisie === null) {
+            return null;
+        }
+
+        if ($this->exerciceDepasse($saisie)) {
+            $saisie['exercice'] = $this->exercices->defaut();
+        }
+
+        return $this->validated($saisie);
+    }
+
+    /**
+     * Vrai si le payload est exploitable et que decode() a remplacé son
+     * exercice : les montants peuvent différer de ceux partagés à l'origine.
+     */
+    public function estRecalcule(?string $payload): bool
+    {
+        $saisie = $this->lire($payload);
+
+        return $saisie !== null && $this->exerciceDepasse($saisie) && $this->decode($payload) !== null;
+    }
+
+    private function exerciceDepasse(array $saisie): bool
+    {
+        $exercice = $saisie['exercice'] ?? null;
+
+        return $this->exercices->estAbsent($exercice) || $this->exercices->estRetire($exercice);
+    }
+
+    /** Entrées brutes d'un payload lisible, avant toute validation. */
+    private function lire(?string $payload): ?array
     {
         if (! is_string($payload) || $payload === '' || strlen($payload) > self::MAX_PAYLOAD_LENGTH) {
             return null;
@@ -100,7 +139,7 @@ class SimulationCodec
             return null;
         }
 
-        return $this->validated($decoded['i']);
+        return $decoded['i'];
     }
 
     /**

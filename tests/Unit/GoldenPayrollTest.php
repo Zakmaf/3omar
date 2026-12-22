@@ -27,8 +27,8 @@ class GoldenPayrollTest extends TestCase
         $this->assertSame(153.34, $r['cotisation_cnss']);
         $this->assertSame(77.35, $r['cotisation_amo']);
         $this->assertSame(230.69, $r['total_sociales']);
-        $this->assertSame(1197.95, $r['frais_pro']);
-        $this->assertSame(1994.08, $r['rni']);
+        $this->assertSame(1540.22, $r['frais_pro']);
+        $this->assertSame(1651.81, $r['rni']);
         $this->assertSame(0.0, $r['ir_net']);
         $this->assertSame(3192.03, $r['salaire_net']);
         $this->assertSame(3422.72, $r['salaire_brut_total']);
@@ -62,7 +62,7 @@ class GoldenPayrollTest extends TestCase
         $this->assertSame(0.0, $r['amo_taux_salarie']);
         $this->assertSame(0.0, $r['cotisation_amo']);
         $this->assertSame(153.34, $r['total_sociales']);
-        $this->assertSame(2071.43, $r['rni']);
+        $this->assertSame(1729.16, $r['rni']);
         $this->assertSame(0.0, $r['ir_net']);
         $this->assertSame(3269.38, $r['salaire_net']);
         // Le cout employeur n'est pas affecte : la part patronale de l'AMO
@@ -85,7 +85,7 @@ class GoldenPayrollTest extends TestCase
         $this->assertSame(0.015, $r['amo_taux_salarie']);
         $this->assertSame(51.34, $r['cotisation_amo']);
         $this->assertSame(204.68, $r['total_sociales']);
-        $this->assertSame(2020.09, $r['rni']);
+        $this->assertSame(1677.82, $r['rni']);
         $this->assertSame(3218.04, $r['salaire_net']);
         $this->assertSame(4144.56, $r['cout_total_employeur']);
         $this->assertNotEmpty($r['avertissements']);
@@ -109,9 +109,9 @@ class GoldenPayrollTest extends TestCase
         $this->assertSame(372.9, $r['cotisation_amo']);
         $this->assertSame(2916.67, $r['frais_pro']);
         $this->assertTrue($r['fp_plafonne']);
-        $this->assertSame(200.0, $r['charges_famille']);
-        $this->assertSame(2366.82, $r['ir_net']);
-        $this->assertSame(13491.48, $r['salaire_net']);
+        $this->assertSame(233.33, $r['charges_famille']);
+        $this->assertSame(1833.49, $r['ir_net']);
+        $this->assertSame(14024.81, $r['salaire_net']);
         $this->assertSame(19036.95, $r['cout_total_employeur']);
     }
 
@@ -126,8 +126,8 @@ class GoldenPayrollTest extends TestCase
 
         $this->assertSame(600.0, $r['cotisation_cimr']);
         $this->assertSame(300.0, $r['cotisation_cimr_patronale']);
-        $this->assertSame(447.71, $r['ir_net']);
-        $this->assertSame(8457.49, $r['salaire_net']);
+        $this->assertSame(98.85, $r['ir_net']);
+        $this->assertSame(8806.35, $r['salaire_net']);
         $this->assertSame(12049.8, $r['cout_total_employeur']);
     }
 
@@ -145,8 +145,8 @@ class GoldenPayrollTest extends TestCase
         $this->assertSame(9000.0, $r['sbi']);
         $this->assertSame(1300.0, $r['total_indemnites']);
         $this->assertSame(1000.0, $r['excedent_indemnites']);
-        $this->assertSame(422.23, $r['ir_net']);
-        $this->assertSame(9405.57, $r['salaire_net']);
+        $this->assertSame(61.11, $r['ir_net']);
+        $this->assertSame(9766.69, $r['salaire_net']);
         $this->assertSame(11928.7, $r['cout_total_employeur']);
         $this->assertNotEmpty($r['avertissements']);
     }
@@ -162,14 +162,14 @@ class GoldenPayrollTest extends TestCase
         $this->assertSame(300.0, $r['mutuelle_salarie']);
         $this->assertSame(300.0, $r['total_retenues']);
         $this->assertSame(8243.33, $r['rni']);
-        $this->assertSame(973.0, $r['ir_net']);
-        $this->assertSame(10187.0, $r['salaire_net']);
+        $this->assertSame(482.0, $r['ir_net']);
+        $this->assertSame(10678.0, $r['salaire_net']);
     }
 
     /**
      * Scénario synthétique de l'issue #166 : 10 000 MAD de base, 1 000 MAD de
-     * retenues exonérées d'IR. Sans retenue : IR 601,56, net 8 903,64.
-     * Avec retenue : IR 367,71 (économie 233,85) et net 8 903,64 - 1 000 + 233,85.
+     * retenues exonérées d'IR. Sans retenue : IR 158,85, net 9 346,35.
+     * Avec retenue : IR 58,85 (économie 100,00) et net 9 346,35 - 1 000 + 100,00.
      */
     public function test_retenues_exonerees_ir_deduites_de_l_ir_puis_prelevees_sur_le_net(): void
     {
@@ -183,14 +183,14 @@ class GoldenPayrollTest extends TestCase
             'retenues_exonerees_ir' => 1000,
         ]);
 
-        $this->assertSame(601.56, $sans['ir_net']);
+        $this->assertSame(158.85, $sans['ir_net']);
         $this->assertSame(0.0, $sans['total_retenues']);
-        $this->assertSame(8903.64, $sans['salaire_net']);
+        $this->assertSame(9346.35, $sans['salaire_net']);
 
         $this->assertSame(1000.0, $r['retenues_exonerees_ir']);
-        $this->assertSame(367.71, $r['ir_net']);
+        $this->assertSame(58.85, $r['ir_net']);
         $this->assertSame(1000.0, $r['total_retenues']);
-        $this->assertSame(8137.49, $r['salaire_net']);
+        $this->assertSame(8446.35, $r['salaire_net']);
 
         // Chaque ligne du bulletin entre dans le net affiché.
         $this->assertSame($r['salaire_net'], round(
@@ -204,16 +204,16 @@ class GoldenPayrollTest extends TestCase
     public function test_net_vers_brut_applique_le_meme_traitement_des_retenues_exonerees_ir(): void
     {
         $r = $this->calculator->resoudreDepuisNet([
-            'net_cible' => 8137.49,
+            'net_cible' => 8446.35,
             'type_frais_pro' => 'commun',
             'retenues_exonerees_ir' => 1000,
         ]);
 
         $this->assertTrue($r['resolution_net']['converge']);
         $this->assertEqualsWithDelta(10000, $r['input']['salaire_base'], 0.05);
-        $this->assertSame(367.71, $r['ir_net']);
+        $this->assertSame(58.85, $r['ir_net']);
         $this->assertSame(1000.0, $r['total_retenues']);
-        $this->assertSame(8137.49, $r['salaire_net']);
+        $this->assertSame(8446.35, $r['salaire_net']);
     }
 
     public function test_mutuelle_et_retraite_complementaire(): void
@@ -229,8 +229,8 @@ class GoldenPayrollTest extends TestCase
 
         $this->assertSame(7200.0, $r['rc_deduite']);
         $this->assertSame(300.0, $r['total_retenues']);
-        $this->assertSame(793.0, $r['ir_net']);
-        $this->assertSame(10367.0, $r['salaire_net']);
+        $this->assertSame(362.0, $r['ir_net']);
+        $this->assertSame(10798.0, $r['salaire_net']);
         $this->assertSame(14892.0, $r['cout_total_employeur']);
     }
 
@@ -243,12 +243,12 @@ class GoldenPayrollTest extends TestCase
 
         $this->assertEquals(6000.0, $r['assiette_cnss']);
         $this->assertSame(268.8, $r['cotisation_cnss']);
-        $this->assertSame(16.23, $r['ir_net']);
-        $this->assertSame(5579.37, $r['salaire_net']);
+        $this->assertSame(0.0, $r['ir_net']);
+        $this->assertSame(5595.6, $r['salaire_net']);
         $this->assertSame(7265.4, $r['cout_total_employeur']);
     }
 
-    public function test_journaliste_frais_pro_majores(): void
+    public function test_journaliste_au_taux_commun(): void
     {
         $r = $this->calculator->calculer([
             'salaire_base' => 10000,
@@ -258,12 +258,12 @@ class GoldenPayrollTest extends TestCase
         $this->assertSame(0.45, $r['taux_fp']);
         $this->assertSame(2916.67, $r['frais_pro']);
         $this->assertTrue($r['fp_plafonne']);
-        $this->assertSame(484.37, $r['ir_net']);
-        $this->assertSame(9020.83, $r['salaire_net']);
+        $this->assertSame(158.85, $r['ir_net']);
+        $this->assertSame(9346.35, $r['salaire_net']);
     }
 
     /**
-     * Golden test de démonstration 2026 (issue #139).
+     * Golden test de démonstration (issue #139).
      *
      * Profil entièrement fictif et arrondi, construit pour exercer d'un seul coup
      * l'ancienneté, une prime imposable, une indemnité exonérée, la mutuelle
@@ -284,14 +284,14 @@ class GoldenPayrollTest extends TestCase
      *  AMO         12 500 x 2,26%                      =    282,50
      *  CIMR        12 500 x 6%                         =    750,00
      *  SNC         12 500 - 1 301,30                   = 11 198,70
-     *  frais pro   12 500 x 25% = 3 125 > plafond      =  2 916,67
+     *  frais pro   12 500 x 45% = 5 625 > plafond      =  2 916,67
      *  RNI         11 198,70 - 2 916,67 - 250          =  8 032,03
-     *  IR annuel   96 384,36 x 30% - 18 000            = 10 915,31
-     *  IR net      909,61 - (2 x 50)                   =    809,61
+     *  IR annuel   96 384,36 x 20% - 14 000            =  5 276,87
+     *  IR net      439,74 - (2 x 700 / 12)             =    323,07
      *  net         12 500 - 268,80 - 282,50 - 750
-     *              - 809,61 + 500 - 250                = 10 639,09
+     *              - 323,07 + 500 - 250                = 11 125,63
      */
-    public function test_golden_profil_demonstration_2026(): void
+    public function test_golden_profil_demonstration(): void
     {
         $r = $this->calculator->calculer([
             'salaire_base' => 10000,
@@ -326,20 +326,21 @@ class GoldenPayrollTest extends TestCase
         $this->assertSame(96384.36, $r['rni_annuel']);
 
         // 4. IR mensuel
-        $this->assertSame(10915.31, $r['ir_annuel_brut']);
-        $this->assertSame(909.61, $r['ir_mensuel_brut']);
+        $this->assertSame(5276.87, $r['ir_annuel_brut']);
+        $this->assertSame(439.74, $r['ir_mensuel_brut']);
         $this->assertSame(2, $r['nb_personnes']);
-        $this->assertSame(100.0, $r['charges_famille']);
-        $this->assertSame(809.61, $r['ir_net']);
+        $this->assertSame(116.67, $r['charges_famille']);
+        $this->assertSame(323.07, $r['ir_net']);
 
         // 5. Salaire net final et coût employeur
         $this->assertSame(250.0, $r['total_retenues']);
-        $this->assertSame(10639.09, $r['salaire_net']);
+        $this->assertSame(11125.63, $r['salaire_net']);
         $this->assertSame(13000.0, $r['salaire_brut_total']);
         $this->assertSame(2052.55, $r['total_patronal']);
         $this->assertSame(15052.55, $r['cout_total_employeur']);
 
-        // 6. Aucun avertissement : le profil reste dans toutes les limites légales.
-        $this->assertEmpty($r['avertissements']);
+        // 6. Seul avertissement : règles de retraite 2027 non modélisées (#350), dès qu'une CIMR est saisie.
+        $this->assertCount(1, $r['avertissements']);
+        $this->assertStringContainsString('28-III-A', $r['avertissements'][0]);
     }
 }

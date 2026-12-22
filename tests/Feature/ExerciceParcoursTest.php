@@ -14,24 +14,15 @@ use Tests\TestCase;
  * Contrat attendu, en FR, EN, AR et ES :
  * - formulaire : aucune liste d'années ; une seule année fixe, envoyée par un
  *   champ caché name="exercice" et affichée en clair avec le statut de son
- *   profil (data-exercice-formulaire, data-exercice-statut). Formulaire neuf :
- *   2027. Lien ou saisie renvoyée d'un exercice calculable : cet exercice,
- *   conservé ; s'il s'agit de l'archive 2026, un bandeau d'archive. Exercice
- *   renvoyé non calculable ou inconnu : message traduit, prochaine soumission
- *   annoncée en 2027, jamais 2026 en silence ;
+ *   profil (data-exercice-formulaire, data-exercice-statut). Exercice renvoyé
+ *   non calculable ou inconnu : message traduit, prochaine soumission annoncée
+ *   en 2027 ;
  * - résultat et comparaison : chaque scénario porte un bloc de provenance
  *   marqué data-fiscal-year et data-fiscal-status, qui affiche le libellé
- *   traduit du statut, le texte source lu dans config/payroll.php, la date
- *   d'effet distincte du statut, et la réserve propre au statut (projet ou
- *   texte adopté), jamais pour le profil en vigueur ;
- * - Fiabilité : un bloc par exercice déclaré avec les mêmes marqueurs ; pour un
- *   texte adopté, la date d'adoption dans <time datetime> et la réserve.
- *
- * Les scénarios « fixture » utilisent une CONFIGURATION SYNTHETIQUE DE TEST :
- * les frais professionnels du profil 2027 reçoivent une copie technique des
- * valeurs 2026 dont le seuil mensuel est volontairement modifié (7 777), pour
- * prouver que la vue lit le profil appliqué. Ce n'est pas un profil légal et
- * la configuration de production n'est pas modifiée.
+ *   traduit du statut, le texte source lu dans config/payroll.php, sa date de
+ *   publication et la date d'effet, et la réserve propre au statut (projet ou
+ *   texte adopté), jamais pour une loi publiée ;
+ * - Fiabilité : un bloc par exercice déclaré avec les mêmes marqueurs.
  */
 class ExerciceParcoursTest extends TestCase
 {
@@ -41,17 +32,18 @@ class ExerciceParcoursTest extends TestCase
 
     private const CLES = [
         'ui.fiscal_year.label',
-        'ui.fiscal_year.status_en_vigueur',
+        'ui.fiscal_year.status_publie',
         'ui.fiscal_year.status_adopte',
         'ui.fiscal_year.status_projet',
         'ui.fiscal_year.project_reserve',
         'ui.fiscal_year.adopted_reserve',
         'ui.fiscal_year.effective_date',
         'ui.fiscal_year.source_adopted_on',
-        'ui.fiscal_year.archive_banner',
-        'ui.fiscal_year.archive_new_simulation',
+        'ui.fiscal_year.source_published_on',
+        'ui.calculator.share_recalculated',
+        'ui.comparison.recalculated',
         'ui.fiscal_year.unsupported_next',
-        'ui.fiscal_year.retirement_limit_2027',
+        'ui.fiscal_year.retirement_limit',
         'ui.trajectory.title',
         'ui.trajectory.jump_link',
     ];
@@ -77,13 +69,6 @@ class ExerciceParcoursTest extends TestCase
         }
 
         return $cas;
-    }
-
-    private function fixtureTechnique2027(): void
-    {
-        $fraisPro = config('payroll.frais_pro');
-        $fraisPro['seuil_mensuel'] = 7777;
-        config(['payroll.exercices.2027.frais_pro' => $fraisPro]);
     }
 
     private function xpath(string $html): \DOMXPath
@@ -150,8 +135,6 @@ class ExerciceParcoursTest extends TestCase
             $this->assertSame(1, $effet->length, "{$locale} : date d'effet ({$exercice})");
             $this->assertStringContainsString(trans('ui.fiscal_year.effective_date', [], $locale), $this->texte($effet->item(0)));
             $this->assertSame(1, $xpath->query('.//time[@datetime="'.$profil['date_effet_projetee'].'"]', $effet->item(0))->length);
-        } else {
-            $this->assertSame(0, $effet->length, "{$locale} : aucune date d'effet pour l'archive");
         }
 
         // Le lien vers le texte source s'ouvre dans un nouvel onglet sans
@@ -242,59 +225,18 @@ class ExerciceParcoursTest extends TestCase
 
         $this->assertSame('2027', $groupe->getAttribute('data-exercice-formulaire'));
         $this->assertSame(config('payroll.exercices.2027.statut'), $groupe->getAttribute('data-exercice-statut'));
-        $this->assertSame('0', $groupe->getAttribute('data-exercice-archive'));
-        $this->assertStringContainsString($this->libelleStatut('adopte', $locale), $this->texte($groupe), "{$locale} : statut affiché");
-        $this->assertStringContainsString(trans('ui.fiscal_year.retirement_limit_2027', [], $locale), $this->texte($this->xpath($html)->query('//*[@data-limite-retraite]')->item(0)), "{$locale} : limite retraite 2027 affichée");
-    }
-
-    #[DataProvider('locales')]
-    public function test_un_lien_2026_reste_une_archive_avec_bandeau_et_retour_2027(string $locale): void
-    {
-        foreach ([self::SCENARIO, self::SCENARIO + ['exercice' => 2026]] as $saisie) {
-            $html = $this->withSession(['locale' => $locale])
-                ->get('/calculateur?s='.$this->codec->encode($saisie))
-                ->assertOk()
-                ->getContent();
-
-            $groupe = $this->exerciceFormulaire($html, $locale);
-            $this->assertSame('2026', $groupe->getAttribute('data-exercice-formulaire'), "{$locale} : archive conservée");
-            $this->assertSame('1', $groupe->getAttribute('data-exercice-archive'));
-            $this->assertSame(1, $this->xpath($html)->query('//*[@data-exercice-archive-banner]')->length, "{$locale} : bandeau d'archive");
-            $this->assertSame(1, $this->xpath($html)->query('//a[@data-nouvelle-simulation]')->length, "{$locale} : retour vers 2027");
-            $this->assertSame(0, $this->xpath($html)->query('//*[@data-limite-retraite]')->length, "{$locale} : pas de limite 2027 sur l'archive");
-        }
-    }
-
-    public function test_un_lien_2027_n_est_pas_une_archive(): void
-    {
-        $this->fixtureTechnique2027();
-        $html = $this->get('/calculateur?s='.$this->codec->encode(self::SCENARIO + ['exercice' => 2027]))->assertOk()->getContent();
-
-        $groupe = $this->exerciceFormulaire($html, 'lien 2027');
-        $this->assertSame('2027', $groupe->getAttribute('data-exercice-formulaire'));
-        $this->assertSame(0, $this->xpath($html)->query('//*[@data-exercice-archive-banner]')->length);
-    }
-
-    public function test_une_saisie_renvoyee_par_la_validation_conserve_l_exercice(): void
-    {
-        foreach (['2026', '2027'] as $exercice) {
-            $html = $this->followingRedirects()
-                ->from('/calculateur')
-                ->post('/calculateur/calculer', ['mode' => 'gross_to_net', 'salaire_base' => '', 'type_frais_pro' => 'commun', 'exercice' => $exercice])
-                ->assertOk()
-                ->getContent();
-
-            $this->assertSame($exercice, $this->exerciceFormulaire($html, "retour {$exercice}")->getAttribute('data-exercice-formulaire'));
-        }
+        $this->assertStringContainsString('01/01/2027', $this->texte($groupe), "{$locale} : date d'effet affichée");
+        $this->assertStringContainsString($this->libelleStatut('publie', $locale), $this->texte($groupe), "{$locale} : statut affiché");
+        $this->assertStringContainsString(trans('ui.fiscal_year.retirement_limit', [], $locale), $this->texte($this->xpath($html)->query('//*[@data-limite-retraite]')->item(0)), "{$locale} : limite retraite 2027 affichée");
     }
 
     /**
      * Retour de validation pour un exercice non calculable (2028, trajectoire
-     * seule) ou inconnu (1999) : jamais 2026 en silence ; message traduit et
+     * seule) ou inconnu (1999) : message traduit et
      * prochaine soumission annoncée explicitement en 2027.
      */
     #[DataProvider('exercicesRefuses')]
-    public function test_un_exercice_refuse_renvoye_par_la_validation_n_est_pas_remplace_par_2026(string $exercice, string $locale): void
+    public function test_un_exercice_refuse_renvoye_par_la_validation_est_annonce(string $exercice, string $locale): void
     {
         $html = $this->withSession(['locale' => $locale])
             ->followingRedirects()
@@ -305,7 +247,7 @@ class ExerciceParcoursTest extends TestCase
 
         $contexte = "{$locale} / {$exercice}";
         $groupe = $this->exerciceFormulaire($html, $contexte);
-        $this->assertSame('2027', $groupe->getAttribute('data-exercice-formulaire'), "{$contexte} : prochaine soumission en 2027, jamais 2026");
+        $this->assertSame('2027', $groupe->getAttribute('data-exercice-formulaire'), "{$contexte} : prochaine soumission en 2027");
 
         $xpath = $this->xpath($html);
         $retour = $xpath->query('//*[@id="exerciceUnsupported"]');
@@ -322,7 +264,7 @@ class ExerciceParcoursTest extends TestCase
     #[DataProvider('locales')]
     public function test_le_resultat_affiche_l_exercice_le_statut_et_la_source(string $locale): void
     {
-        foreach ([[self::SCENARIO, 2027], [self::SCENARIO + ['exercice' => '2026'], 2026], [self::SCENARIO + ['exercice' => '2027'], 2027]] as [$saisie, $attendu]) {
+        foreach ([self::SCENARIO, self::SCENARIO + ['exercice' => '2027']] as $saisie) {
             $html = $this->withSession(['locale' => $locale])
                 ->post('/calculateur/calculer', $saisie)
                 ->assertOk()
@@ -331,40 +273,18 @@ class ExerciceParcoursTest extends TestCase
             $this->assertComposantsCompiles($html, "{$locale} : résultat");
             $blocs = $this->blocsProvenance($html);
             $this->assertCount(1, $blocs, "{$locale} : un bloc de provenance sur la page résultat");
-            $this->assertBlocProvenance($blocs[0], $attendu, $locale);
+            $this->assertBlocProvenance($blocs[0], 2027, $locale);
             $this->assertSame(1, $this->xpath($html)->query('//a[@data-trajectoire-lien]')->length, "{$locale} : lien vers la trajectoire");
         }
     }
 
     public function test_le_resultat_conserve_l_exercice_dans_le_lien_de_partage(): void
     {
-        foreach (['2026', '2027'] as $exercice) {
-            $response = $this->post('/calculateur/calculer', self::SCENARIO + ['exercice' => $exercice])->assertOk();
-            $decode = $this->codec->decode($response->viewData('share_payload'));
+        $response = $this->post('/calculateur/calculer', self::SCENARIO + ['exercice' => '2027'])->assertOk();
+        $decode = $this->codec->decode($response->viewData('share_payload'));
 
-            $this->assertNotNull($decode);
-            $this->assertEquals((int) $exercice, $decode['exercice'] ?? null);
-        }
-    }
-
-    #[DataProvider('locales')]
-    public function test_un_resultat_2027_lit_les_parametres_de_son_profil(string $locale): void
-    {
-        $this->fixtureTechnique2027();
-
-        $html = $this->withSession(['locale' => $locale])
-            ->post('/calculateur/calculer', ['mode' => 'gross_to_net', 'salaire_base' => 5000, 'type_frais_pro' => 'commun', 'exercice' => '2027'])
-            ->assertOk()
-            ->getContent();
-
-        $this->assertComposantsCompiles($html, "{$locale} : résultat 2027");
-        $blocs = $this->blocsProvenance($html);
-        $this->assertCount(1, $blocs);
-        $this->assertBlocProvenance($blocs[0], 2027, $locale);
-
-        if ($locale === 'fr') {
-            $this->assertStringContainsString('7 777', $html);
-        }
+        $this->assertNotNull($decode);
+        $this->assertEquals(2027, $decode['exercice'] ?? null);
     }
 
     // ------------------------------------------------------------------
@@ -372,10 +292,10 @@ class ExerciceParcoursTest extends TestCase
     // ------------------------------------------------------------------
 
     #[DataProvider('locales')]
-    public function test_absence_et_2026_explicite_se_comparent_sans_ecart_fictif(string $locale): void
+    public function test_absence_et_2027_explicite_se_comparent_sans_ecart_fictif(string $locale): void
     {
         $a = $this->codec->encode(self::SCENARIO);
-        $b = $this->codec->encode(self::SCENARIO + ['exercice' => 2026]);
+        $b = $this->codec->encode(self::SCENARIO + ['exercice' => 2027]);
 
         $html = $this->withSession(['locale' => $locale])
             ->get('/calculateur/comparer?a='.$a.'&b='.$b)
@@ -389,26 +309,8 @@ class ExerciceParcoursTest extends TestCase
         $blocs = $this->blocsProvenance($html);
         $this->assertCount(2, $blocs);
         foreach ($blocs as $bloc) {
-            $this->assertBlocProvenance($bloc, 2026, $locale);
+            $this->assertBlocProvenance($bloc, 2027, $locale);
         }
-    }
-
-    #[DataProvider('locales')]
-    public function test_une_comparaison_2026_et_2027_montre_les_deux_provenances(string $locale): void
-    {
-        $a = $this->codec->encode(self::SCENARIO + ['exercice' => 2026]);
-        $b = $this->codec->encode(self::SCENARIO + ['exercice' => 2027]);
-
-        $html = $this->withSession(['locale' => $locale])
-            ->get('/calculateur/comparer?a='.$a.'&b='.$b)
-            ->assertOk()
-            ->getContent();
-
-        $this->assertComposantsCompiles($html, "{$locale} : comparaison 2026 / 2027");
-        $blocs = $this->blocsProvenance($html);
-        $this->assertCount(2, $blocs);
-        $this->assertBlocProvenance($blocs[0], 2026, $locale);
-        $this->assertBlocProvenance($blocs[1], 2027, $locale);
     }
 
     // ------------------------------------------------------------------
@@ -416,7 +318,7 @@ class ExerciceParcoursTest extends TestCase
     // ------------------------------------------------------------------
 
     #[DataProvider('locales')]
-    public function test_la_fiabilite_distingue_le_profil_en_vigueur_des_textes_adoptes(string $locale): void
+    public function test_la_fiabilite_decrit_chaque_exercice_declare(string $locale): void
     {
         $html = $this->withSession(['locale' => $locale])->get('/fiabilite')->assertOk()->getContent();
         $this->assertComposantsCompiles($html, "{$locale} : Fiabilité");
@@ -429,14 +331,9 @@ class ExerciceParcoursTest extends TestCase
             $bloc = $blocs->item(0);
             $this->assertBlocProvenance($bloc, $annee, $locale);
 
-            $dateSource = $profil['source']['date_adoption'] ?? $profil['source']['date_publication'] ?? null;
-            if ($dateSource !== null) {
-                $this->assertGreaterThan(0, $xpath->query('.//time[@datetime="'.$dateSource.'"]', $bloc)->length, "{$locale} : date du texte source ({$annee})");
-            }
+            $this->assertSame(1, $xpath->query('.//time[@datetime="'.$profil['source']['date_publication'].'"]', $bloc)->length, "{$locale} : date de publication ({$annee})");
         }
 
-        // Aucun faux numéro ou date de Bulletin officiel.
-        $this->assertNull(config('payroll.exercices.2027.source.bulletin_officiel'));
         $this->assertSame(1, $xpath->query('//*[@data-limite-retraite]')->length, "{$locale} : limite retraite 2027 sur la page publique");
     }
 }

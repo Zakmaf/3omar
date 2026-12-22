@@ -18,7 +18,7 @@ Version en ligne : [3omar.ma](https://3omar.ma)
 - **Parcours guidé** : saisie par étapes avec récapitulatif en temps réel.
 - **Profils prêts à l'emploi** : profils pédagogiques chargeables en un clic, puis librement modifiables.
 - **Comparaison de scénarios** : deux simulations côte à côte, avec écarts absolus et relatifs sur le net, l'IR, les cotisations et le coût employeur.
-- **Écart de net à brut constant**. La comparaison estime l’effet du barème de l’IR, des frais professionnels et des charges de famille. Consultez les [hypothèses de calcul](docs/CALCUL.md#exercices-fiscaux-281) pour connaître la source et les limites de chaque exercice.
+- **Règles applicables** : chaque simulation suit l'exercice fiscal courant et cite la loi publiée au Bulletin officiel. Consultez les [hypothèses de calcul](docs/CALCUL.md#exercices-fiscaux-281) pour connaître la source et les limites.
 - **Partage par lien** : une simulation ou une comparaison se retrouve et se transmet via son URL, sans base de données ; l'URL contient les valeurs saisies, encodées mais non chiffrées.
 - **Fiabilité** : la page `/fiabilite` documente chaque règle avec sa source et son niveau de confiance.
 - **Guides thématiques** : salaire net, coût employeur, CNSS et AMO, prime d'ancienneté, chacun illustré par un exemple calculé et un lien vers le simulateur prérempli.
