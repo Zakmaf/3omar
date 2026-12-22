@@ -96,8 +96,8 @@ docker run --rm -v "$PWD":/work -v 3omar_browser_node_modules:/work/node_modules
 ```
 
 Pour reproduire la répartition de la CI à l’étape 6, lancer
-`CI=true ./tests/browser/run.sh tests/browser/contracts --workers=4`.
-Les quatre workers se partagent les fichiers. Dans chaque fichier, les tests
+`CI=true ./tests/browser/run.sh tests/browser/contracts --workers=2`.
+Les deux workers se partagent les fichiers. Dans chaque fichier, les tests
 restent séquentiels. Playwright ne relance aucun test en échec.
 
 Le tag `3omar-app:latest` est celui que l'étape 4 lance : il est construit explicitement à

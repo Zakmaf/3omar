@@ -628,7 +628,7 @@ jobs:
       - name: Lancer les contrats navigateur
         env:
           CI: 'true'
-        run: ./tests/browser/run.sh tests/browser/contracts --workers=4
+        run: ./tests/browser/run.sh tests/browser/contracts --workers=2
 
       - name: Journal du serveur PHP en cas d'échec
         if: failure()
