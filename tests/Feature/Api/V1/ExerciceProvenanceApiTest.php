@@ -36,13 +36,13 @@ class ExerciceProvenanceApiTest extends TestCase
     #[DataProvider('modes')]
     public function test_le_resultat_expose_l_exercice_et_la_reference_fiscale_utilises(string $route, array $requete): void
     {
-        $profil = config('payroll.exercices.2026');
+        $profil = config('payroll.exercices.2027');
 
-        $response = $this->postJson($route, $requete + ['exercice' => 2026]);
+        $response = $this->postJson($route, $requete + ['exercice' => 2027]);
 
         $response->assertOk()
-            ->assertJsonPath('exercice', 2026)
-            ->assertJsonPath('reference_fiscale.statut', 'en_vigueur')
+            ->assertJsonPath('exercice', 2027)
+            ->assertJsonPath('reference_fiscale.statut', 'publie')
             ->assertJsonPath('reference_fiscale.source', $profil['source'])
             ->assertJsonPath('reference_fiscale.reference_ir', $profil['reference_ir'])
             ->assertJsonPath('reference_fiscale.periode', $profil['periode'])

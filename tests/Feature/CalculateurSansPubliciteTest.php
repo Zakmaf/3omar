@@ -178,31 +178,6 @@ class CalculateurSansPubliciteTest extends TestCase
     }
 
     // ------------------------------------------------------------------
-    // Page de gain 2027
-    // ------------------------------------------------------------------
-
-    /**
-     * @return array<string, array{array}>
-     */
-    public static function saisiesGain2027(): array
-    {
-        return [
-            'brut 2026' => [['mode' => 'gross_to_net', 'salaire_base' => 20000, 'type_frais_pro' => 'commun']],
-            'brut 2027' => [['mode' => 'gross_to_net', 'salaire_base' => 20000, 'type_frais_pro' => 'commun', 'exercice' => 2027]],
-            'net cible 2026' => [['mode' => 'net_to_gross', 'net_cible' => 12000, 'type_frais_pro' => 'commun']],
-        ];
-    }
-
-    #[DataProvider('saisiesGain2027')]
-    public function test_aucune_publicite_sur_la_page_de_gain_2027(array $saisie): void
-    {
-        $html = $this->get('/calculateur/gain-2027?s='.$this->payload($saisie))->assertOk()->getContent();
-        $this->assertTrue(request()->routeIs('calculator.gain2027'), 'Prémisse : page calculator.gain2027.');
-
-        $this->assertSansPublicite($html, 'gain 2027');
-    }
-
-    // ------------------------------------------------------------------
     // Couverture : toute route calculator.* est listée ici
     // ------------------------------------------------------------------
 

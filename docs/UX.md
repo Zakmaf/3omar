@@ -23,12 +23,12 @@ fictive, change de tranche d’ancienneté. Le lecteur voit la hausse de sa
 prime et celle de son virement. « Où passe la différence ? » explique la
 variation des cotisations et de l’impôt et donne le net avant et après.
 
-Le serveur calcule deux bulletins avec le profil Cadre et l’exercice des
-nouvelles simulations web. Seule l’ancienneté change. Le premier bulletin
+Le serveur calcule deux bulletins avec le profil Cadre et l’exercice
+courant. Seule l’ancienneté change. Le premier bulletin
 utilise le début de la tranche précédente. Le second reprend le profil
 du formulaire. Le [comparateur](../app/Services/SimulationComparator.php)
-fournit les écarts. La réserve sur l’exercice accompagne le bulletin.
-Les guides salarié et employeur gardent leur [exercice d’archive](CALCUL.md#exercices-fiscaux-281).
+fournit les écarts. L’exercice et le statut de sa source accompagnent le bulletin.
+Les guides salarié et employeur suivent le même [exercice](CALCUL.md#exercices-fiscaux-281).
 
 « Refaire le calcul de Salma » ouvre le profil fictif modifiable.
 « Simuler mon bulletin » ouvre le formulaire habituel. Une fois le calcul
@@ -114,9 +114,9 @@ seulement à nommer les charges et à choisir les liens.
 - **Messages classés à la source.** Le moteur fixe la catégorie de chaque message, réservée au
   rendu web et absente de l'API : règles légales (SMIG, plafonds, indemnités) sous
   « Avertissements réglementaires », cohérence du résultat et limites de modélisation
-  (dont la retraite en 2027) sous « Points à vérifier », choix de saisie (AMO personnalisée, charges inconnues)
-  dans le bloc informatif « Hypothèses de votre simulation ». La comparaison A/B et la page de
-  gain 2027 gardent leur liste agrégée sous le titre neutre « Remarques sur la simulation ».
+  (dont la retraite) sous « Points à vérifier », choix de saisie (AMO personnalisée, charges inconnues)
+  dans le bloc informatif « Hypothèses de votre simulation ». La comparaison A/B garde sa
+  liste agrégée sous le titre neutre « Remarques sur la simulation ».
 
 ## Commencer par le salaire (#377)
 

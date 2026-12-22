@@ -362,8 +362,8 @@ class OpenApiContractTest extends TestCase
     {
         $html = $this->get('/api-documentation')->assertOk()->getContent();
 
-        $this->assertStringContainsString('9053.64', $html);
-        $this->assertStringContainsString('8873.1', $html);
+        $this->assertStringContainsString('12998.85', $html);
+        $this->assertStringContainsString('8469.47', $html);
         $this->assertStringNotContainsString('8234.56', $html);
         $this->assertStringNotContainsString('9723.45', $html);
     }

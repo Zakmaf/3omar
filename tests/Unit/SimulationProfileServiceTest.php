@@ -126,7 +126,7 @@ class SimulationProfileServiceTest extends TestCase
         $this->assertEmpty($r['avertissements']);
     }
 
-    public function test_le_profil_journaliste_active_les_frais_pro_majores(): void
+    public function test_le_profil_journaliste_suit_le_taux_commun(): void
     {
         $input = $this->profiles->find('journaliste')['input'];
 
@@ -134,7 +134,7 @@ class SimulationProfileServiceTest extends TestCase
 
         $r = app(PayrollCalculatorService::class)->calculer($input);
 
-        $this->assertSame(config('payroll.frais_pro.journaliste.taux'), $r['taux_fp']);
+        $this->assertSame(config('payroll.frais_pro.taux'), $r['taux_fp']);
     }
 
     public function test_le_profil_cimr_partage_la_cotisation(): void

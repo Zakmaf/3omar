@@ -10,11 +10,11 @@ use Tests\TestCase;
  * Affichage des frais professionnels du profil 2027 (issue #282), en FR,
  * EN, AR et ES.
  *
- * - Résultat 2027 : le taux unique est décrit sans l'ancien seuil de 6 500 MAD
- *   ni le qualificatif de projet déposé. La réserve du texte adopté reste affichée.
- * - Fiabilité : l'exercice 2027 mentionne les paramètres proposés (taux,
- *   plafond annuel, référence) avec la clé ui.fiscal_year.pro_fees_project ;
- *   l'exercice 2026 et les exercices non calculables ne la portent pas.
+ * - Résultat : le taux unique est décrit sans seuil de salaire, dans la langue
+ *   active, nombres isolés en arabe. Le moteur et l'API n'exposent que le
+ *   régime (regime_fp), jamais une phrase (issue #241).
+ * - Fiabilité : l'exercice 2027 mentionne le taux, le plafond annuel et la
+ *   référence ; les exercices non calculables ne les portent pas.
  *
  * Taux et plafond sont lus dans config/payroll.php, jamais dans les
  * traductions.
@@ -103,7 +103,7 @@ class FraisPro2027AffichageTest extends TestCase
     }
 
     #[DataProvider('locales')]
-    public function test_le_resultat_2027_decrit_le_taux_unique_sans_le_qualifier_de_projet(string $locale): void
+    public function test_le_resultat_decrit_le_taux_unique_dans_la_langue_active(string $locale): void
     {
         $html = $this->withSession(['locale' => $locale])
             ->post('/calculateur/calculer', ['mode' => 'gross_to_net', 'salaire_base' => 10000, 'type_frais_pro' => 'commun', 'exercice' => '2027'])
@@ -115,49 +115,28 @@ class FraisPro2027AffichageTest extends TestCase
 
         $detail = $this->detailFraisPro($html, $locale);
         $this->assertSame($attendu, $detail, "{$locale} : détail des frais professionnels 2027");
-        $ancienStatut = match ($locale) {
-            'fr' => '(projet)',
-            'en' => '(draft)',
-            'ar' => '(مشروع)',
-            'es' => '(proyecto)',
-        };
-        $this->assertStringNotContainsString($ancienStatut, $detail, "{$locale} : pas de statut périmé dans le détail");
-        $this->assertStringNotContainsString('6 500', $detail, "{$locale} : aucun seuil 2026 dans le détail 2027");
         $this->assertStringContainsString('2 916,67', $this->texte($html), "{$locale} : montant plafonné affiché");
 
-        // Statut du texte 2027 (#349, #351) : réserve du texte adopté, jamais
-        // l'ancienne réserve de projet déposé.
-        $this->assertStringContainsString(
-            trans('ui.fiscal_year.adopted_reserve', [], $locale),
-            $this->texte($html),
-            "{$locale} : réserve du texte adopté",
-        );
-        $this->assertStringNotContainsString(trans('ui.fiscal_year.project_reserve', [], $locale), $this->texte($html), "{$locale} : pas de réserve de projet");
+        foreach (['adopted_reserve', 'project_reserve'] as $reserve) {
+            $this->assertStringNotContainsString(trans('ui.fiscal_year.'.$reserve, [], $locale), $this->texte($html), "{$locale} : loi publiée, aucune réserve");
+        }
 
         if ($locale === 'ar') {
             $this->assertMatchesRegularExpression('/<html[^>]*dir="rtl"/', $html);
+            $this->assertStringContainsString('<span class="num">'.$this->taux().'</span>%', $html, 'Nombre isolé en RTL.');
         }
     }
 
-    #[DataProvider('locales')]
-    public function test_le_resultat_2026_garde_son_detail(string $locale): void
+    public function test_l_api_expose_le_regime_sans_texte(): void
     {
-        $html = $this->withSession(['locale' => $locale])
-            ->post('/calculateur/calculer', ['mode' => 'gross_to_net', 'salaire_base' => 10000, 'type_frais_pro' => 'commun', 'exercice' => '2026'])
-            ->assertOk()
-            ->getContent();
+        $reponse = $this->postJson('/api/v1/simuler/brut-vers-net', ['salaire_base' => 5000, 'type_frais_pro' => 'journaliste'])->assertOk();
 
-        $this->assertSame(
-            trans('ui.result.pro_fees_regime_common_high', [
-                'threshold' => number_format(config('payroll.frais_pro.seuil_mensuel'), 0, ',', ' '),
-                'rate' => '25',
-            ], $locale),
-            $this->detailFraisPro($html, $locale),
-        );
+        $this->assertSame('commun_unique', $reponse->json('regime_fp'));
+        $this->assertNull($reponse->json('desc_fp'));
     }
 
     #[DataProvider('locales')]
-    public function test_la_fiabilite_presente_les_frais_professionnels_proposes_pour_2027(string $locale): void
+    public function test_la_fiabilite_presente_les_frais_professionnels_2027(string $locale): void
     {
         $html = $this->withSession(['locale' => $locale])->get('/fiabilite')->assertOk()->getContent();
         $xpath = $this->xpath($html);
@@ -170,10 +149,10 @@ class FraisPro2027AffichageTest extends TestCase
             $texte = $this->texteNoeud($entrees->item(0));
 
             if ($annee === 2027) {
-                $this->assertStringContainsString($note, $texte, "{$locale} : paramètres proposés 2027");
+                $this->assertStringContainsString($note, $texte, "{$locale} : paramètres 2027");
                 $this->assertStringContainsString(config('payroll.exercices.2027.frais_pro.reference'), $texte, "{$locale} : référence 2027");
             } else {
-                $this->assertStringNotContainsString($note, $texte, "{$locale} : aucune note frais professionnels projet pour {$annee}");
+                $this->assertStringNotContainsString($note, $texte, "{$locale} : aucune note frais professionnels pour {$annee}");
             }
         }
     }

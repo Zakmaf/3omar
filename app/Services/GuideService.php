@@ -28,7 +28,7 @@ class GuideService
             'highlight' => 'salaire_net',
             'facts' => ['cnss_employee', 'amo_employee', 'professional_expenses', 'smig'],
             'docs' => ['cotisations', 'impot'],
-            'sources' => ['Dahir 1-72-184', 'Loi 65-00', 'Art. 59 I-A CGI', 'Art. 73 CGI'],
+            'sources' => ['Dahir 1-72-184', 'Loi 65-00', 'Art. 59-I-A CGI', 'Art. 247-XXXXVII CGI'],
         ],
         'cout-employeur-maroc' => [
             'key' => 'cout_employeur',
@@ -96,12 +96,9 @@ class GuideService
             return null;
         }
 
-        // Guides éditoriaux 2026 (#349) : l'exemple reste une archive 2026
-        // explicite, et le bouton « reproduire » rouvre exactement cette
-        // archive (lien ?s= avec exercice 2026, bandeau d'archive et retour
-        // vers une simulation 2027), jamais une simulation 2027 aux montants
-        // différents de l'exemple.
-        $input = $this->exercices->avecExercice($this->profiles->find($guide['profil'])['input'], $this->exercices->defaut());
+        // L'exemple suit l'exercice par défaut, inscrit dans le lien du bouton
+        // « reproduire » : le formulaire rouvert donne les mêmes montants.
+        $input = $this->exercices->avecExercice($this->profiles->find($guide['profil'])['input']);
         $result = $this->calculator->calculer($input);
 
         // Les clés calculées (facts) remplacent leur définition brute.
@@ -143,7 +140,9 @@ class GuideService
             'cnss_plafond' => $this->money(config('payroll.cnss.plafond')),
             'amo_taux' => $this->pct(config('payroll.amo.taux')),
             'amo_taux_patronal' => $this->pct(config('payroll.amo.taux_patronal')),
-            'fp_plafond' => $this->money(config('payroll.frais_pro.commun.bas.plafond')),
+            'exercice' => (string) $this->exercices->defaut(),
+            'fp_taux' => $this->pct(config('payroll.frais_pro.taux')),
+            'fp_plafond' => $this->money($this->exercices->plafondFraisProMensuel($this->exercices->defaut())),
             'smig' => $this->money(config('payroll.smig.mensuel')),
             'anciennete_min' => (string) $tranches[0]['min_annees'],
             'anciennete_taux_min' => $this->pct($tranches[0]['taux']),
@@ -194,7 +193,7 @@ class GuideService
                     'amo_employer' => $this->pct(config('payroll.amo.taux_patronal')),
                     'family_allowances' => $this->pct(config('payroll.allocations_familiales.taux_patronal')),
                     'tfp' => $this->pct(config('payroll.taxe_formation.taux_patronal')),
-                    'professional_expenses' => __('ui.guides.common.ceiling', ['amount' => $this->money(config('payroll.frais_pro.commun.bas.plafond'))]),
+                    'professional_expenses' => __('ui.guides.common.ceiling', ['amount' => $this->money($this->exercices->plafondFraisProMensuel($this->exercices->defaut()))]),
                     'smig' => $this->money(config('payroll.smig.mensuel')),
                 },
             ];

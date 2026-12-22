@@ -41,7 +41,6 @@ class RetourNavigation
         'home' => [],
         'calculator.index' => ['s', 'a', 'profil'],
         'calculator.comparer' => ['a', 'b'],
-        'calculator.gain2027' => ['s'],
         'documentation' => [],
         'api.documentation' => [],
         'trust' => [],

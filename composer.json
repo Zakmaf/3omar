@@ -1,6 +1,6 @@
 {
     "name": "paie/maroc-laravel",
-    "description": "Simulateur pédagogique de bulletin de paie marocain — CGI 2026",
+    "description": "Simulateur pédagogique de bulletin de paie marocain — exercice fiscal 2027",
     "type": "project",
     "license": "MIT",
     "require": {

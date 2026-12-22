@@ -341,6 +341,12 @@
     </div>
     @endif
 
+    @if ($simulation_recalculee)
+    <div class="alert alert-warning border-0 shadow-sm mb-4" role="status" data-simulation-recalculee>
+        <i class="bi bi-arrow-repeat me-2" aria-hidden="true"></i>{{ __('ui.calculator.share_recalculated', ['exercice' => $exercice_formulaire['exercice']]) }}
+    </div>
+    @endif
+
     @if ($profile_loaded)
     <div class="alert alert-success border-0 shadow-sm mb-4" role="status">
         <i class="bi bi-magic me-2" aria-hidden="true"></i>
@@ -489,14 +495,12 @@
                         </div>
 
                         {{-- Exercice fiscal (#281, #349) : une seule année, fixe et visible,
-                             jamais une liste. Nouvelle simulation : 2027. Lien ou saisie
-                             renvoyée d'un exercice calculable antérieur : archive, reproduite
-                             telle quelle avec un bandeau et un retour vers 2027. Exercice
-                             renvoyé non calculable : refus affiché, et l'exercice de la
-                             prochaine soumission annoncé explicitement. Les barèmes 2028 à
-                             2031 sont une trajectoire, pas des choix de simulation. --}}
+                             jamais une liste. Exercice renvoyé non calculable ou retiré :
+                             refus affiché, et l'exercice de la prochaine soumission annoncé
+                             explicitement. Les barèmes 2028 à 2031 sont une trajectoire,
+                             pas des choix de simulation. --}}
                         @php $ef = $exercice_formulaire; @endphp
-                        <div class="mb-3" id="exerciceGroup" data-exercice-formulaire="{{ $ef['exercice'] }}" data-exercice-statut="{{ $ef['statut'] }}" data-exercice-archive="{{ $ef['archive'] ? '1' : '0' }}">
+                        <div class="mb-3" id="exerciceGroup" data-exercice-formulaire="{{ $ef['exercice'] }}" data-exercice-statut="{{ $ef['statut'] }}">
                             <input type="hidden" name="exercice" id="exercice" value="{{ $ef['exercice'] }}">
                             <p class="form-label fw-semibold mb-1" id="exerciceLabel">{{ __('ui.fiscal_year.label') }}</p>
                             <p class="mb-1" id="exerciceResume" aria-labelledby="exerciceLabel exerciceResume" aria-describedby="exerciceHelp{{ $ef['refuse'] !== null ? ' exerciceUnsupported' : '' }}">
@@ -504,28 +508,13 @@
                                 <span class="badge rounded-pill ms-1" style="border:1px solid var(--hairline-strong);color:var(--ink);background:transparent">{{ __('ui.fiscal_year.status_'.$ef['statut']) }}</span>
                             </p>
                             <div class="form-text" id="exerciceHelp">
-                                {{ __($ef['archive'] ? 'ui.fiscal_year.form_help_archive' : 'ui.fiscal_year.form_help', ['exercice' => $ef['exercice'], 'nouvel' => $ef['nouvelles']]) }}
+                                {{ __('ui.fiscal_year.form_help', ['date' => \Illuminate\Support\Carbon::parse($ef['reference']['periode']['debut'])->format('d/m/Y')]) }}
                                 <a href="{{ route('trust') }}#trajectoire-ir" data-trajectoire-lien style="color:var(--s-info)">{{ __('ui.trajectory.jump_link') }}</a>
                             </div>
-                            @if ($ef['archive'])
-                            <div class="d-flex flex-column flex-sm-row align-items-sm-center gap-2 rounded-3 px-3 py-2 mt-2" role="note" data-exercice-archive-banner style="background:var(--s-warn-bg);border:1px solid var(--hairline)">
-                                <p class="small mb-0 flex-grow-1">
-                                    <i class="bi bi-archive me-1" aria-hidden="true"></i>{{ __('ui.fiscal_year.archive_banner', ['exercice' => $ef['exercice'], 'nouvel' => $ef['nouvelles']]) }}
-                                    @unless ($nouvelle_simulation_reprend)
-                                    {{ __('ui.fiscal_year.archive_no_resume', ['nouvel' => $ef['nouvelles']]) }}
-                                    @endunless
-                                </p>
-                                <a href="{{ $nouvelle_simulation_url }}" class="btn btn-sm fw-semibold flex-shrink-0" data-nouvelle-simulation data-reprise-saisie="{{ $nouvelle_simulation_reprend ? '1' : '0' }}" style="border:1px solid var(--g-500);color:var(--g-600)">
-                                    {{ $nouvelle_simulation_reprend
-                                        ? __('ui.fiscal_year.archive_new_simulation', ['exercice' => $ef['nouvelles']])
-                                        : __('ui.fiscal_year.archive_new_empty', ['exercice' => $ef['nouvelles']]) }}
-                                </a>
-                            </div>
-                            @endif
                             @if ($ef['refuse'] !== null)
                             <div class="invalid-feedback d-block" id="exerciceUnsupported">
                                 @error('exercice'){{ $message }}@else{{ __('ui.fiscal_year.unsupported', ['exercice' => $ef['refuse']]) }}@enderror
-                                {{ __('ui.fiscal_year.unsupported_next', ['exercice' => $ef['nouvelles']]) }}
+                                {{ __('ui.fiscal_year.unsupported_next', ['exercice' => $ef['exercice']]) }}
                             </div>
                             @endif
                         </div>
@@ -775,10 +764,8 @@
                     </summary>
                     <div class="card-body px-4 py-3">
 
-                        @if ($ef['exercice'] !== app(\App\Services\ExercicesFiscaux::class)->defaut())
-                        {{-- Frontière #350 : règles 2027 des contrats d'assurance retraite non modélisées. --}}
-                        <p class="form-text mt-0 mb-3" role="note" data-limite-retraite>{{ __('ui.fiscal_year.retirement_limit_2027') }}</p>
-                        @endif
+                        {{-- Frontière #350 : règles des contrats d'assurance retraite non modélisées. --}}
+                        <p class="form-text mt-0 mb-3" role="note" data-limite-retraite>{{ __('ui.fiscal_year.retirement_limit') }}</p>
 
                         <div class="fw-semibold small mb-2">
                             <i class="bi bi-bank me-1" style="color:var(--s-cot)" aria-hidden="true"></i>{{ __('ui.calculator.cimr_section_heading') }}
