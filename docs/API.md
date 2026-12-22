@@ -27,7 +27,8 @@ Jusqu'a la version 3.10, une requete sans `exercice` etait calculee en 2026 et `
 - un client qui omet `exercice` recoit desormais des montants 2027, sans modification de sa requete ;
 - un client qui envoie `2026` recoit un 422 : retirer le champ ou envoyer `2027` ;
 - `regime_fp` vaut toujours `commun_unique` ; `commun_bas`, `commun_haut`, `journaliste` et `artiste` ne sont plus renvoyes ;
-- dans `/parametres`, `frais_pro` et `charges_famille` prennent la forme annuelle du profil 2027, la cle `exercice_nouvelles_simulations` disparait et `reference_fiscale.statut` vaut `publie`.
+- dans les reponses de simulation, `reference_fiscale.statut` vaut `publie` et `reference_fiscale.source` decrit le Bulletin officiel : `dahir` et `date_publication` sont ajoutes, `date_texte_transmis`, `date_adoption`, `url_adoption` et `url_rapport_adoption` disparaissent. Les profils de `/parametres` suivent la meme forme ;
+- dans `/parametres`, `frais_pro` et `charges_famille` prennent la forme annuelle du profil 2027 et la cle `exercice_nouvelles_simulations` disparait.
 
 ## Endpoints
 
