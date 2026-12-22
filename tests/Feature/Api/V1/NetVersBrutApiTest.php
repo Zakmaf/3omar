@@ -32,24 +32,24 @@ class NetVersBrutApiTest extends TestCase
 
     public function test_bisection_reports_only_the_iterations_performed(): void
     {
-        // Le taux horaire arrondi fait sauter le net de 12 840,53 à 12 841,35 MAD.
+        // Le taux horaire arrondi fait sauter le net de 13 485,27 à 13 486,08 MAD.
         $input = [
             'type_frais_pro' => 'commun',
-            'exercice' => 2026,
+            'exercice' => 2027,
             'heures_sup' => [['type' => 'semaine_diurne', 'nb_heures' => 100]],
         ];
 
-        $this->postJson('/api/v1/simuler/net-vers-brut', $input + ['net_cible' => 12840.53])
+        $this->postJson('/api/v1/simuler/net-vers-brut', $input + ['net_cible' => 13485.27])
             ->assertOk()
             ->assertJsonPath('resolution_net.converge', true)
-            ->assertJsonPath('resolution_net.net_obtenu', 12840.53)
-            ->assertJsonPath('resolution_net.iterations', 18);
+            ->assertJsonPath('resolution_net.net_obtenu', 13485.27)
+            ->assertJsonPath('resolution_net.iterations', 21);
 
-        $response = $this->postJson('/api/v1/simuler/net-vers-brut', $input + ['net_cible' => 12840.94]);
+        $response = $this->postJson('/api/v1/simuler/net-vers-brut', $input + ['net_cible' => 13485.68]);
         $response->assertOk()
             ->assertJsonPath('resolution_net.converge', false)
-            ->assertJsonPath('resolution_net.net_obtenu', 12841.35)
-            ->assertJsonPath('resolution_net.ecart', 0.41)
+            ->assertJsonPath('resolution_net.net_obtenu', 13486.08)
+            ->assertJsonPath('resolution_net.ecart', 0.4)
             ->assertJsonPath('resolution_net.precision', 0.01);
         $this->assertContains(
             'The net-to-gross resolution did not reach the target precision of 0,01 MAD.',

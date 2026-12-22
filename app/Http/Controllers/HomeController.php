@@ -17,7 +17,7 @@ class HomeController extends Controller
         SimulationComparator $comparator,
     ): View {
         $profile = $profiles->find('cadre');
-        $input = $exercices->avecExercice($profile['input'], $exercices->nouvellesSimulations());
+        $input = $exercices->avecExercice($profile['input']);
 
         // Même bulletin et même exercice. Seule la tranche d’ancienneté change.
         $before = $input;

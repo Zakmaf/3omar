@@ -14,7 +14,7 @@ use Tests\TestCase;
  *   par rubrique vers le formulaire avec le `s` d'origine ;
  * - classification des messages : règles légales sous « Avertissements
  *   réglementaires », hypothèses dans un bloc distinct, vérifications à part ;
- * - comparaison A/B et gain 2027 : la liste agrégée porte un titre neutre.
+ * - comparaison A/B : la liste agrégée porte un titre neutre.
  *
  * Saisies synthétiques. Les contrôles visuels (RTL, impression, clics) sont
  * dans tests/browser/contracts/cout-employeur-incomplet.spec.js.
@@ -140,22 +140,18 @@ class CoutEmployeurIncompletWebTest extends TestCase
         $this->assertNull($this->bloc($html, 'assumptions'));
     }
 
-    public function test_comparison_and_gain_pages_never_title_assumptions_as_regulatory(): void
+    public function test_comparison_page_never_titles_assumptions_as_regulatory(): void
     {
         $codec = app(SimulationCodec::class);
         $partielle = array_merge(self::PARTIELLE, ['amo_taux_salarie_personnalise' => 1, 'amo_taux_salarie' => 3]);
 
-        $pages = [
-            'comparaison' => '/calculateur/comparer?a='.$codec->encode($partielle).'&b='.$codec->encode(self::COMPLETE),
-            'gain 2027' => '/calculateur/gain-2027?s='.$codec->encode($partielle),
-        ];
+        $html = $this->withSession(['locale' => 'fr'])
+            ->get('/calculateur/comparer?a='.$codec->encode($partielle).'&b='.$codec->encode(self::COMPLETE))
+            ->assertOk()
+            ->getContent();
 
-        foreach ($pages as $nom => $url) {
-            $html = $this->withSession(['locale' => 'fr'])->get($url)->assertOk()->getContent();
-
-            $this->assertStringContainsString(e(__('ui.result.warning_partial_employer_cost')), $html, $nom);
-            $this->assertStringContainsString(e(__('ui.result.simulation_notes_title')), $html, $nom);
-            $this->assertStringNotContainsString(e(__('ui.result.warnings_title')), $html, $nom);
-        }
+        $this->assertStringContainsString(e(__('ui.result.warning_partial_employer_cost')), $html);
+        $this->assertStringContainsString(e(__('ui.result.simulation_notes_title')), $html);
+        $this->assertStringNotContainsString(e(__('ui.result.warnings_title')), $html);
     }
 }

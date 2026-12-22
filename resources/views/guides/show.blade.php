@@ -3,8 +3,7 @@
 @php
     $t = 'ui.guides.'.$guide['key'];
     $p = $guide['placeholders'];
-    // Archive 2026 explicite de l'exemple (#349) : le formulaire rouvert affiche
-    // le bandeau d'archive et propose la même saisie en simulation 2027.
+    // Le formulaire rouvert porte la même saisie et le même exercice que l'exemple.
     $ctaUrl = route('calculator.index', ['s' => $guide['cta_payload']]);
     $format = fn (array $v) => match ($v['type']) {
         'money' => number_format($v['value'], 2, ',', ' ').__('ui.result.unit_mad_month'),

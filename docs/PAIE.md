@@ -1,19 +1,19 @@
-# Revue des hypothèses de paie 2026
+# Revue des hypothèses de paie
 
-Périmètre : salarié du secteur privé marocain, exercice 2026. Relevé documentaire du 15 décembre 2026 pour [#15](https://github.com/Zakmaf/3omar/issues/15). Les valeurs du simulateur sont dans [la configuration](../config/payroll.php) et leur application dans [les règles de calcul](CALCUL.md).
+Périmètre : salarié du secteur privé marocain. Relevé documentaire du 15 décembre 2026 pour [#15](https://github.com/Zakmaf/3omar/issues/15), mis à jour le 22 décembre 2026 pour les règles d'IR de la loi de finances n° 60-26 ([#297](https://github.com/Zakmaf/3omar/issues/297)). Les renvois au CGI 2026 désignent la dernière édition consultée ; ils restent la source des articles que la loi ne modifie pas. Les valeurs du simulateur sont dans [la configuration](../config/payroll.php) et leur application dans [les règles de calcul](CALCUL.md).
 
 **Montant recoupé** : la valeur du texte concorde avec la configuration et les cas chiffrés cités. **Référence recoupée, modèle partiel** : le texte établit une partie de la règle, pas toutes les conditions du bulletin. **Hypothèse de simulation** : le traitement ou son périmètre reste à confirmer. Ces statuts ne constituent ni un avis professionnel ni une validation des badges de la page Fiabilité.
 
 ## Charges de famille
 
-| Règle et source | Statut et comportement 2026 | Preuve et réserve |
+| Règle et source | Statut et comportement | Preuve et réserve |
 |---|---|---|
-| [CGI DGI 2026, art. 74-I, folio 125 (page PDF 124)][famille] : réduction annuelle de 600 MAD par personne admissible, au plus 3 600 MAD (six personnes) | Montant recoupé. En situation stable sur douze mois : 50 MAD et 300 MAD par mois. La réduction diminue l’impôt, pas le revenu imposable. | [Plafond et plancher d’IR](../tests/Unit/ChargesFamilleTest.php) et [cas à montants fixes et aller-retour 2026](../tests/Unit/ChargesFamille2027Test.php). Conserver les montants. |
+| CGI art. 74-I modifié ([BO n° 7568 bis][bo], p. 9545) : réduction annuelle de 700 MAD par personne admissible, au plus 4 200 MAD (six personnes) | Montant recoupé. En situation stable sur douze mois, au plus 350 MAD par mois. La réduction diminue l’impôt, pas le revenu imposable. | [Plafond, arrondis, plancher d’IR et aller-retour](../tests/Unit/ChargesFamilleTest.php). |
 | [CGI art. 74-II et 75, folios 125-126 (pages PDF 124-125)][famille] : conditions de charge et changement pris en compte à partir du premier mois suivant ; imputation sur la retenue à la source | Référence recoupée, modèle partiel. Le moteur compte les personnes déclarées sans vérifier leur admissibilité ni suivre les changements mensuels. | La revue ne tranche pas les justificatifs ni la gestion des enfants (revenu, âge, exception liée à l’infirmité), du conjoint et du mois d’effet. Les tests de montant ne couvrent pas ces décisions. |
 
 ## Indemnités et avantages
 
-L’[art. 57-1° du CGI 2026, folio 89 (PDF 88)][ir] exige que les frais professionnels soient justifiés et exclut les bénéficiaires des forfaits de l’art. 59-I-B et C. La [note de service DGI du 13 mars 2017][note] est une doctrine fiscale historique, consultée sur le site de l’Ordre régional des experts-comptables. Les références sociales ci-dessous proviennent de l’[arrêté 1314.25 du 19 mai 2025][arrete], BO 7443 du 29 septembre 2025, applicable selon le [communiqué CNSS du 1er octobre 2025][communique]. Les montants IR et sociaux ne se déduisent pas les uns des autres.
+L’[art. 57-1° du CGI, folio 89 (PDF 88)][ir] exige que les frais professionnels soient justifiés et exclut les bénéficiaires des forfaits de l’art. 59-I-B et C. Cette rédaction reste applicable aux revenus acquis jusqu’au 31 décembre 2029 ([BO n° 7568 bis][bo], art. 7-IV-6, p. 9566). La [note de service DGI du 13 mars 2017][note] est une doctrine fiscale historique, consultée sur le site de l’Ordre régional des experts-comptables. Les références sociales ci-dessous proviennent de l’[arrêté 1314.25 du 19 mai 2025][arrete], BO 7443 du 29 septembre 2025, applicable selon le [communiqué CNSS du 1er octobre 2025][communique]. Les montants IR et sociaux ne se déduisent pas les uns des autres.
 
 Le moteur applique actuellement un seul plafond par indemnité aux deux assiettes. Pour `avantages_cnss` il reçoit un total, sans nature ni plafond légal. Toutes les lignes restent des **hypothèses de simulation**. Les limites citées de la note DGI décrivent la note, non une confirmation de leur applicabilité actuelle.
 
@@ -31,10 +31,10 @@ Le moteur applique actuellement un seul plafond par indemnité aux deux assiette
 
 ## CIMR et assurance retraite
 
-| Règle et source | Statut et comportement 2026 | Preuve et réserve |
+| Règle et source | Statut et comportement | Preuve et réserve |
 |---|---|---|
 | CIMR : [CGI art. 59-II-A, folios 99-100 (PDF 98-99)][cimr] et [note DGI 737, p. 12-13 (copie)][nc737] | Référence recoupée, modèle partiel. Deux taux saisis sur le SBI. La part salariale réduit le net et l’assiette IR dans le modèle ; la part employeur augmente le coût. 50 % dans la configuration CIMR est un seuil d’alerte technique, pas un taux légal. | [Tests moteur][moteur] sur les parts et le seuil. Faire qualifier le régime et l’assiette cotisable, le taux contractuel, le traitement de la part employeur et le cas des contrats collectifs CIMR visés par l’art. 28-III-A. |
-| Assurance retraite : [CGI art. 28-III-A, folios 63-64 (PDF 62-63)][retraite] et [art. 59-II-A][cimr] | Référence recoupée, modèle partiel. Pour les revenus uniquement salariaux, l’art. 28-III-A limite la déduction à 50 % du salaire net imposable perçu régulièrement. Le moteur applique cette limite dans le scénario d’un seul contrat admissible : elle borne la déduction fiscale, pas la somme prélevée. Le renvoi à l’art. 59-II-A ne suffit pas à qualifier un contrat CIMR ni à déterminer l’ordre des déductions d’un bulletin. | [Tests des modes et seuils](../tests/Unit/RetraiteComplementaireTest.php) de la [PR fusionnée 393](https://github.com/Zakmaf/3omar/pull/393). Demander le contrat, les justificatifs de retenue et de versement, et des cas de prime irrégulière, de plusieurs contrats (dont CIMR collective), de part employeur et de régularisation. L’ordre et le cumul ne sont pas validés. |
+| Assurance retraite : [CGI art. 28-III-A, folios 63-64 (PDF 62-63)][retraite] et [art. 59-II-A][cimr] | Référence recoupée, modèle partiel. Pour les revenus uniquement salariaux, l’art. 28-III-A limite la déduction à 50 % du salaire net imposable perçu régulièrement. Le moteur applique cette limite dans le scénario d’un seul contrat admissible : elle borne la déduction fiscale, pas la somme prélevée. Le renvoi à l’art. 59-II-A ne suffit pas à qualifier un contrat CIMR ni à déterminer l’ordre des déductions d’un bulletin. | [Tests des modes et seuils](../tests/Unit/RetraiteComplementaireTest.php) de la [PR fusionnée 393](https://github.com/Zakmaf/3omar/pull/393). Demander le contrat, les justificatifs de retenue et de versement, et des cas de prime irrégulière, de plusieurs contrats (dont CIMR collective), de part employeur et de régularisation. L’ordre et le cumul ne sont pas validés. Les règles applicables aux versements à compter du 1er janvier 2027 ([BO n° 7568 bis][bo], p. 9542-9543) ne sont pas modélisées ([#350](https://github.com/Zakmaf/3omar/issues/350)). |
 
 ## Cotisations patronales
 
@@ -49,12 +49,13 @@ Pour la qualification des rémunérations, lire le dahir 1-72-184, art. 19, avec
 
 ## Conclusion de la revue
 
-Le propriétaire de 3omar considère la revue documentaire 2026 terminée, avec les limites indiquées dans la matrice. Aucun avis externe n’est exigé pour terminer cette revue. Les réserves décrivent les cas que les preuves ne couvrent pas ; elles ne sont ni des hypothèses validées ni des travaux commandés.
+Le propriétaire de 3omar considère la revue documentaire du 15 décembre 2026 terminée, avec les limites indiquées dans la matrice. Aucun avis externe n’est exigé pour terminer cette revue. Les réserves décrivent les cas que les preuves ne couvrent pas ; elles ne sont ni des hypothèses validées ni des travaux commandés.
 
 - **Suivi technique :** si une règle évolue, le mainteneur relie le changement à sa source, à sa configuration et aux tests de limite (sous, au et au-dessus du seuil, dans les deux sens pour tout changement de calcul). Un exemple testé ne valide que son périmètre.
-- **2027 et après :** ne pas transposer ces conclusions au texte adopté ou à sa publication au BO. Voir la [provenance et les réserves par exercice](CALCUL.md#exercices-fiscaux-281). Les changements futurs d’indemnités et de retraite ne sont pas validés par cette revue 2026.
+- **Loi de finances n° 60-26 :** le rapprochement du 22 décembre 2026 couvre le barème de l’IR, les frais professionnels et les charges de famille. Il ne valide ni les indemnités ni la retraite. Voir la [provenance par exercice](CALCUL.md#exercices-fiscaux-281).
 
 [famille]: https://www.finances.gov.ma/Publication/dgi/2025/cgi-2026-fr.pdf#page=124
+[bo]: https://www.sgg.gov.ma/BO/AR/3111/2026/BO_7568-bis_Ar.pdf
 [ir]: https://www.finances.gov.ma/Publication/dgi/2025/cgi-2026-fr.pdf#page=88
 [cimr]: https://www.finances.gov.ma/Publication/dgi/2025/cgi-2026-fr.pdf#page=98
 [retraite]: https://www.finances.gov.ma/Publication/dgi/2025/cgi-2026-fr.pdf#page=62

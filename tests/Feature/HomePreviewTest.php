@@ -13,8 +13,7 @@ class HomePreviewTest extends TestCase
     {
         $input = app(SimulationProfileService::class)->find('cadre')['input'];
 
-        foreach ([2027, 2026] as $year) {
-            config(['payroll.exercice_nouvelles_simulations' => $year]);
+        foreach ([config('payroll.exercice_defaut')] as $year) {
             $result = app(PayrollCalculatorService::class)->calculer($input + ['exercice' => $year]);
 
             foreach (array_keys(config('app.supported_locales')) as $locale) {
@@ -40,8 +39,7 @@ class HomePreviewTest extends TestCase
         // Une prime différente dans ce test empêche un récit chiffré en dur.
         config(['payroll.anciennete.tranches.0.taux' => 0.047]);
 
-        foreach ([2026, 2027] as $year) {
-            config(['payroll.exercice_nouvelles_simulations' => $year]);
+        foreach ([config('payroll.exercice_defaut')] as $year) {
             $after = $calculator->calculer($input + ['exercice' => $year]);
             $before = $calculator->calculer(array_replace($input, [
                 'exercice' => $year,

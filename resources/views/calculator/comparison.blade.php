@@ -76,7 +76,7 @@
             ? __('ui.calculator.rc_'.($r['input']['rc_mode'] ?? 'legacy'))
             : null;
         $inputRows = [
-            // Exercice appliqué par le moteur (#281) : absent et 2026 explicite s'affichent à l'identique.
+            // Exercice appliqué par le moteur (#281) : absent et explicite s'affichent à l'identique.
             ['label' => 'fiscal_year', 'a' => $a['exercice'], 'b' => $b['exercice'], 'format' => 'year'],
             ['label' => 'base_salary', 'a' => $inputRow($a, 'salaire_base'), 'b' => $inputRow($b, 'salaire_base'), 'format' => 'mad'],
             ['label' => 'net_target', 'a' => $inputRow($a, 'net_cible'), 'b' => $inputRow($b, 'net_cible'), 'format' => 'mad'],
@@ -135,6 +135,12 @@
 
         $comparisonUrl = route('calculator.comparer', ['a' => $payload_a, 'b' => $payload_b]);
     @endphp
+
+    @if ($simulation_recalculee)
+    <div class="alert alert-warning border-0 shadow-sm mb-4" role="status" data-simulation-recalculee>
+        <i class="bi bi-arrow-repeat me-2" aria-hidden="true"></i>{{ __('ui.comparison.recalculated', ['exercice' => $a['exercice']]) }}
+    </div>
+    @endif
 
     <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
         <div>

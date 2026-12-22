@@ -8,12 +8,12 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * Oracle indépendant des barèmes IR 2026 à 2031 (issue #281).
+ * Oracle indépendant des barèmes IR 2027 à 2031 (issue #281).
  *
  * Les tables ci-dessous recopient volontairement les seuils et taux marginaux
- * des textes sources, sans aucune déduction : 2026 depuis la Loi de Finances
- * 50-25 (barème historique), 2027 à 2030 depuis l'art. 247-XXXXVII du PLF
- * n° 60-26 (texte déposé), 2031 depuis l'art. 73-I modifié du même projet.
+ * de la loi de finances n° 60-26 (BO n° 7568 bis du 11 décembre 2026), sans
+ * aucune déduction : 2027 à 2030 depuis l'art. 247-XXXXVII du CGI (p. 9554 et
+ * 9555), 2031 depuis l'art. 73-I modifié (p. 9544).
  * Elles servent d'oracle, pas de source applicative : la production lit
  * config/payroll.php. L'impôt de l'oracle est la somme des contributions de
  * chaque tranche, calcul progressif qui ne dépend pas des déductions dérivées.
@@ -25,7 +25,6 @@ class BaremeIrOracleTest extends TestCase
 {
     /** @var array<int, list<array{0: int|null, 1: float}>> [max inclus, taux marginal] */
     private const TABLES = [
-        2026 => [[40000, 0.00], [60000, 0.10], [80000, 0.20], [100000, 0.30], [180000, 0.34], [null, 0.37]],
         2027 => [[60000, 0.00], [80000, 0.10], [100000, 0.20], [180000, 0.34], [null, 0.37]],
         2028 => [[60000, 0.00], [100000, 0.10], [200000, 0.25], [null, 0.37]],
         2029 => [[60000, 0.00], [130000, 0.10], [200000, 0.20], [null, 0.35]],

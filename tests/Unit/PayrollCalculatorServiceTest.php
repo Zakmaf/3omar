@@ -44,7 +44,7 @@ class PayrollCalculatorServiceTest extends TestCase
     {
         $result = $this->calculator->calculer(['salaire_base' => 5000]);
 
-        $this->assertSame(1750.0, $result['frais_pro']);
+        $this->assertSame(2250.0, $result['frais_pro']);
         $this->assertSame(2916.67, $result['plafond_fp']);
     }
 

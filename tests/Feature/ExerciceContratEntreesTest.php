@@ -10,10 +10,10 @@ use Tests\TestCase;
 
 /**
  * Contrat d'entrée du champ exercice (issue #281) aux quatre portes : API,
- * formulaire web, lien partagé (codec) et moteur direct. Depuis #349 :
- * - API v1, lien partagé et moteur direct : absent, null ou blanc valent
- *   le repli historique 2026 ;
- * - POST du formulaire neuf : 2027 si aucun exercice n'est fourni ;
+ * formulaire web, lien partagé (codec) et moteur direct (#297) :
+ * - absent, null ou blanc : exercice par défaut, 2027, partout ;
+ * - exercice retiré (2026) : refusé par l'API, le formulaire et le moteur,
+ *   recalculé en 2027 pour un lien déjà partagé ;
  * - refus explicite des exercices inconnus, invalides ou non calculables,
  *   provenance exacte.
  */
@@ -44,54 +44,36 @@ class ExerciceContratEntreesTest extends TestCase
     /**
      * @return array<string, array{mixed}>
      */
-    public static function exercices2026Explicites(): array
-    {
-        return [
-            'chaîne 2026' => ['2026'],
-            'entier 2026' => [2026],
-        ];
-    }
-
-    /**
-     * @return array<string, array{mixed}>
-     */
     public static function exercicesInvalides(): array
     {
         return [
             'texte' => ['abc'],
+            'exercice retiré, entier' => [2026],
+            'exercice retiré, chaîne' => ['2026'],
             'avant le premier exercice' => [1999],
             'après le dernier exercice' => [2032],
-            'projet sans frais professionnels' => [2028],
-            'tableau' => [[2026]],
+            'trajectoire du barème seule' => [2028],
+            'tableau' => [[2027]],
             'booléen' => [true],
         ];
     }
 
-    public function test_api_sans_exercice_ou_avec_une_valeur_absente_reproduit_2026_dans_les_deux_sens(): void
+    public function test_api_sans_exercice_ou_avec_une_valeur_absente_applique_2027_dans_les_deux_sens(): void
     {
         foreach (['/api/v1/simuler/brut-vers-net' => self::BRUT, '/api/v1/simuler/net-vers-brut' => ['net_cible' => 15000, 'type_frais_pro' => 'commun']] as $uri => $corps) {
-            $historique = $this->postJson($uri, $corps + ['exercice' => 2026])->assertOk();
+            $explicite = $this->postJson($uri, $corps + ['exercice' => 2027])->assertOk();
 
             foreach ([[], ['exercice' => null], ['exercice' => ''], ['exercice' => '   ']] as $variante) {
                 $reponse = $this->postJson($uri, $corps + $variante)
                     ->assertOk()
-                    ->assertJsonPath('exercice', 2026)
-                    ->assertJsonPath('reference_fiscale.statut', 'en_vigueur');
+                    ->assertJsonPath('exercice', 2027)
+                    ->assertJsonPath('reference_fiscale.statut', 'publie');
 
                 foreach (['sbi', 'salaire_net', 'ir_net', 'regime_fp', 'reference_fiscale'] as $champ) {
-                    $this->assertSame($historique->json($champ), $reponse->json($champ), "{$uri} : {$champ}");
+                    $this->assertSame($explicite->json($champ), $reponse->json($champ), "{$uri} : {$champ}");
                 }
             }
         }
-    }
-
-    #[DataProvider('exercices2026Explicites')]
-    public function test_api_2026_explicite_est_preserve(mixed $exercice): void
-    {
-        $this->postJson('/api/v1/simuler/brut-vers-net', self::BRUT + ['exercice' => $exercice])
-            ->assertOk()
-            ->assertJsonPath('exercice', 2026)
-            ->assertJsonPath('reference_fiscale.statut', 'en_vigueur');
     }
 
     #[DataProvider('exercicesInvalides')]
@@ -107,7 +89,7 @@ class ExerciceContratEntreesTest extends TestCase
     {
         $response = $this->posterJsonBrut(
             '/api/v1/simuler/brut-vers-net',
-            '{"salaire_base":20000,"type_frais_pro":"commun","exercice":2026.5}',
+            '{"salaire_base":20000,"type_frais_pro":"commun","exercice":2027.5}',
         );
 
         $response->assertStatus(422);
@@ -115,13 +97,13 @@ class ExerciceContratEntreesTest extends TestCase
     }
 
     /**
-     * postJson réécrirait 2026.0 en entier : le littéral décimal est envoyé tel
+     * postJson réécrirait 2027.0 en entier : le littéral décimal est envoyé tel
      * quel. Le contrat d'entrée strict, déjà implémenté, exige un entier.
      */
-    public function test_api_refuse_le_litteral_decimal_2026_0_envoye_en_json_brut(): void
+    public function test_api_refuse_le_litteral_decimal_2027_0_envoye_en_json_brut(): void
     {
-        $corps = json_encode(self::BRUT + ['exercice' => 2026.0], JSON_PRESERVE_ZERO_FRACTION | JSON_THROW_ON_ERROR);
-        $this->assertStringContainsString('"exercice":2026.0', $corps, 'Le corps porte bien le littéral décimal.');
+        $corps = json_encode(self::BRUT + ['exercice' => 2027.0], JSON_PRESERVE_ZERO_FRACTION | JSON_THROW_ON_ERROR);
+        $this->assertStringContainsString('"exercice":2027.0', $corps, 'Le corps porte bien le littéral décimal.');
 
         foreach (['/api/v1/simuler/brut-vers-net', '/api/v1/simuler/net-vers-brut'] as $uri) {
             $response = $this->posterJsonBrut($uri, $corps);
@@ -141,44 +123,41 @@ class ExerciceContratEntreesTest extends TestCase
         $response = $this->post('/calculateur/calculer', self::BRUT + ['mode' => 'gross_to_net', 'exercice' => ''])
             ->assertOk()
             ->assertSessionHasNoErrors();
-        $this->assertSame(2027, $response->viewData('r')['exercice'], 'Exercice vide au POST : nouvelle simulation 2027.');
+        $this->assertSame(2027, $response->viewData('r')['exercice'], 'Exercice vide au POST : 2027.');
     }
 
-    public function test_le_decodage_d_un_lien_sans_exercice_reste_une_archive_2026(): void
+    public function test_le_decodage_d_un_ancien_lien_applique_l_exercice_par_defaut(): void
     {
         $codec = app(SimulationCodec::class);
         $scenario = self::BRUT + ['mode' => 'gross_to_net'];
 
-        foreach ([$scenario, $scenario + ['exercice' => null]] as $saisie) {
-            $decode = $codec->decode($codec->encode($saisie));
-            $this->assertNotNull($decode);
-            // encode() reste neutre : aucun exercice ajouté ; le moteur lit l'archive.
-            $this->assertArrayNotHasKey('exercice', $decode);
-            $this->assertSame(2026, app(PayrollCalculatorService::class)->calculer($decode)['exercice']);
+        foreach ([[], ['exercice' => null], ['exercice' => '  '], ['exercice' => 2026], ['exercice' => '2026']] as $exercice) {
+            $payload = $codec->encode($scenario + $exercice);
+            $decode = $codec->decode($payload);
+
+            $this->assertNotNull($decode, json_encode($exercice));
+            $this->assertSame(2027, $decode['exercice'], json_encode($exercice));
+            $this->assertEquals(20000, $decode['salaire_base'], 'Même saisie.');
+            $this->assertTrue($codec->estRecalcule($payload), 'Recalcul signalé.');
         }
-
-        // Chaîne blanche : laissée telle quelle par le codec, lue comme archive.
-        $blanc = $codec->decode($codec->encode($scenario + ['exercice' => '  ']));
-        $this->assertNotNull($blanc);
-        $this->assertSame(2026, app(PayrollCalculatorService::class)->calculer($blanc)['exercice']);
     }
 
-    public function test_le_lien_partage_conserve_2026_explicite_et_refuse_les_invalides(): void
+    public function test_le_lien_partage_conserve_2027_et_refuse_les_invalides(): void
     {
         $codec = app(SimulationCodec::class);
         $scenario = self::BRUT + ['mode' => 'gross_to_net'];
 
-        $decode = $codec->decode($codec->encode($scenario + ['exercice' => 2026]));
-        $this->assertNotNull($decode);
-        $this->assertEquals(2026, $decode['exercice'] ?? null, 'L\'exercice explicite voyage dans le lien.');
+        $actuel = $codec->encode($scenario + ['exercice' => 2027]);
+        $this->assertEquals(2027, $codec->decode($actuel)['exercice'] ?? null);
+        $this->assertFalse($codec->estRecalcule($actuel));
 
-        $this->assertNull($codec->decode($codec->encode($scenario + ['exercice' => 2028])), 'Projet non calculable refusé.');
-
-        // 2027, projet calculable (#282), voyage dans le lien.
-        $decode2027 = $codec->decode($codec->encode($scenario + ['exercice' => 2027]));
-        $this->assertNotNull($decode2027, 'Projet calculable accepté.');
-        $this->assertEquals(2027, $decode2027['exercice'] ?? null);
-        $this->assertNull($codec->decode($codec->encode($scenario + ['exercice' => 'abc'])), 'Exercice invalide refusé.');
+        foreach ([2028, 2099, 'abc'] as $refuse) {
+            $payload = $codec->encode($scenario + ['exercice' => $refuse]);
+            $this->assertNull($codec->decode($payload), "{$refuse} : refusé");
+            $this->assertFalse($codec->estRecalcule($payload), "{$refuse} : jamais recalculé");
+        }
+        $this->assertFalse($codec->estRecalcule('illisible'));
+        $this->assertFalse($codec->estRecalcule(null));
     }
 
     public function test_le_moteur_direct_refuse_un_projet_ou_un_exercice_inconnu_avant_tout_calcul(): void
@@ -187,6 +166,7 @@ class ExerciceContratEntreesTest extends TestCase
 
         foreach ([
             2028 => __('ui.validation.exercise_not_calculable', ['exercice' => 2028]),
+            2026 => __('ui.validation.exercise_unknown', ['exercice' => 2026]),
             1999 => __('ui.validation.exercise_unknown', ['exercice' => 1999]),
         ] as $exercice => $message) {
             try {
@@ -207,43 +187,17 @@ class ExerciceContratEntreesTest extends TestCase
 
     public function test_le_moteur_expose_exactement_les_six_metadonnees_du_profil(): void
     {
-        $profil = config('payroll.exercices.2026');
+        $profil = config('payroll.exercices.2027');
 
-        foreach ([[], ['exercice' => null], ['exercice' => 2026]] as $variante) {
+        foreach ([[], ['exercice' => null], ['exercice' => 2027]] as $variante) {
             $resultat = app(PayrollCalculatorService::class)->calculer(self::BRUT + $variante);
 
-            $this->assertSame(2026, $resultat['exercice']);
+            $this->assertSame(2027, $resultat['exercice']);
             $this->assertSame(self::METADONNEES, array_keys($resultat['reference_fiscale']));
             foreach (self::METADONNEES as $cle) {
                 $this->assertSame($profil[$cle], $resultat['reference_fiscale'][$cle], $cle);
             }
         }
-    }
-
-    public function test_les_metadonnees_chaines_ne_sont_jamais_resolues_comme_references(): void
-    {
-        config(['payroll.exercices.2026.reference_ir' => 'frais_pro']);
-
-        $resultat = app(PayrollCalculatorService::class)->calculer(self::BRUT);
-
-        $this->assertSame('frais_pro', $resultat['reference_fiscale']['reference_ir']);
-        $this->assertSame('en_vigueur', $resultat['reference_fiscale']['statut']);
-    }
-
-    public function test_une_surcharge_de_la_cle_historique_ir_baremes_suit_jusqu_au_moteur(): void
-    {
-        $baremes = config('payroll.ir.baremes');
-        $derniere = array_key_last($baremes);
-        $baremes[$derniere]['deduction'] = 30000;
-        config(['payroll.ir.baremes' => $baremes]);
-
-        $resultat = app(PayrollCalculatorService::class)->calculer(self::BRUT);
-
-        $this->assertNull($resultat['tranche_ir']['max'], 'Le cas de test tombe dans la dernière tranche.');
-        $this->assertSame(
-            round($resultat['rni_annuel_net'] * $baremes[$derniere]['taux'] - 30000, 2),
-            $resultat['ir_annuel_brut'],
-        );
     }
 
     public function test_le_schema_openapi_declare_la_provenance_reelle(): void

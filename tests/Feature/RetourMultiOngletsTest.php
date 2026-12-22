@@ -38,8 +38,6 @@ class RetourMultiOngletsTest extends TestCase
 
     private const SAISIE_B = ['mode' => 'gross_to_net', 'salaire_base' => 13579, 'type_frais_pro' => 'commun', 'exercice' => 2027];
 
-    private const SAISIE_GAIN = ['mode' => 'gross_to_net', 'salaire_base' => 20000, 'type_frais_pro' => 'commun'];
-
     private const SAISIE_NET = ['mode' => 'net_to_gross', 'net_cible' => 9876, 'type_frais_pro' => 'commun'];
 
     /**
@@ -83,13 +81,12 @@ class RetourMultiOngletsTest extends TestCase
         return $payload;
     }
 
-    /** Remplace {a}, {b} et {g} par des payloads valides. */
+    /** Remplace {a} et {b} par des payloads valides. */
     private function resoudre(string $gabarit): string
     {
         return strtr($gabarit, [
             '{a}' => $this->payload(self::SAISIE_A),
             '{b}' => $this->payload(self::SAISIE_B),
-            '{g}' => $this->payload(self::SAISIE_GAIN),
         ]);
     }
 
@@ -351,7 +348,6 @@ class RetourMultiOngletsTest extends TestCase
             'formulaire en comparaison puis guide' => ['/calculateur?s={a}&a={a}', '/calcul-salaire-net-maroc', 'ar'],
             'profil puis fiabilité' => ['/calculateur?profil=standard', '/fiabilite', 'es'],
             'comparaison puis documentation' => ['/calculateur/comparer?a={a}&b={b}', '/documentation', 'en'],
-            'gain 2027 puis documentation' => ['/calculateur/gain-2027?s={g}', '/documentation', 'ar'],
             'formulaire restauré puis autre simulation' => ['/calculateur?s={a}', '/calculateur?s={b}', 'en'],
             'documentation puis simulation' => ['/documentation', '/calculateur?s={a}', 'en'],
             'guide puis comparaison' => ['/calcul-salaire-net-maroc', '/calculateur/comparer?a={a}&b={b}', 'ar'],
@@ -536,7 +532,6 @@ class RetourMultiOngletsTest extends TestCase
             'formulaire, valeur tableau retirée' => ['/calculateur?s[]={a}', '/calculateur'],
             'formulaire, barre finale' => ['/calculateur/?s={a}', '/calculateur?s={a}'],
             'comparaison' => ['/calculateur/comparer?a={a}&b={b}&s={a}', '/calculateur/comparer?a={a}&b={b}'],
-            'gain 2027' => ['/calculateur/gain-2027?s={g}', '/calculateur/gain-2027?s={g}'],
             'documentation, payload retiré' => ['/documentation?s={a}', '/documentation'],
             'guide' => ['/calcul-salaire-net-maroc', '/calcul-salaire-net-maroc'],
             'fiabilité' => ['/fiabilite', '/fiabilite'],

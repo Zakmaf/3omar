@@ -11,7 +11,7 @@ class AmoBulletinTest extends TestCase
     {
         $moteur = app(PayrollCalculatorService::class);
         // ACAPS, secteur privé. 4,52 % partagés et 1,85 % déjà inclus côté employeur.
-        foreach ([2026, 2027] as $annee) {
+        foreach ([2027] as $annee) {
             foreach ([
                 ['standard', 226.0, 0.0226],
                 ['sans_prelevement', 0.0, 0.0],

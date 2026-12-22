@@ -8,15 +8,10 @@ use Tests\TestCase;
 /**
  * Un exercice fiscal explicite est une vraie entrée de l'API (issue #281).
  *
- * Les profils prospectifs 2028 à 2031 (PLF n° 60-26 non promulgué) n'ont pas
- * encore leurs frais professionnels (`frais_pro` null ; seul 2027 les reçoit,
- * ticket #282). Un calcul
- * complet demandé pour un tel exercice doit être refusé sur le champ
- * `exercice`, jamais servi avec les frais professionnels 2026 ni en ignorant
- * silencieusement l'exercice demandé.
- *
- * Les requêtes sont par ailleurs valides : sans `exercice`, elles reçoivent un
- * 200 calculé en 2026. Seul le champ `exercice` doit donc être en erreur.
+ * Les profils 2028 à 2031 ne portent que la trajectoire du barème, sans frais
+ * professionnels. Un calcul complet demandé pour un tel exercice est refusé sur
+ * le champ `exercice`, jamais servi avec les paramètres d'un autre exercice. Le
+ * reste de la requête est valide : seul ce champ doit être en erreur.
  */
 class ExerciceIncompletApiTest extends TestCase
 {

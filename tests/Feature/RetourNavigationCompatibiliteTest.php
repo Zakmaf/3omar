@@ -49,8 +49,6 @@ class RetourNavigationCompatibiliteTest extends TestCase
 
     private const SAISIE_B = ['mode' => 'gross_to_net', 'salaire_base' => 13579, 'type_frais_pro' => 'commun', 'exercice' => 2027];
 
-    private const SAISIE_GAIN = ['mode' => 'gross_to_net', 'salaire_base' => 20000, 'type_frais_pro' => 'commun'];
-
     /** Saisie sans salaire de base, envoyée comme un formulaire HTML (chaînes). */
     private const SAISIE_INVALIDE = [
         'mode' => 'gross_to_net',
@@ -90,7 +88,7 @@ class RetourNavigationCompatibiliteTest extends TestCase
         return $payload;
     }
 
-    /** Remplace {origine}, {hote}, {a}, {b} et {g} par l'origine de test et des payloads valides. */
+    /** Remplace {origine}, {hote}, {a} et {b} par l'origine de test et des payloads valides. */
     private function resoudre(string $gabarit): string
     {
         return strtr($gabarit, [
@@ -98,7 +96,6 @@ class RetourNavigationCompatibiliteTest extends TestCase
             '{hote}' => (string) parse_url(url('/'), PHP_URL_HOST),
             '{a}' => $this->payload(self::SAISIE_A),
             '{b}' => $this->payload(self::SAISIE_B),
-            '{g}' => $this->payload(self::SAISIE_GAIN),
         ]);
     }
 
@@ -323,7 +320,6 @@ class RetourNavigationCompatibiliteTest extends TestCase
             'formulaire, paramètre étranger retiré' => ['{origine}/calculateur?s={a}&a={a}&x=1', '/calculateur?s={a}&a={a}'],
             'formulaire, profil' => ['{origine}/calculateur?profil=standard', '/calculateur?profil=standard'],
             'comparaison, paramètre étranger retiré' => ['{origine}/calculateur/comparer?a={a}&b={b}&s={a}', '/calculateur/comparer?a={a}&b={b}'],
-            'gain 2027' => ['{origine}/calculateur/gain-2027?s={g}', '/calculateur/gain-2027?s={g}'],
             'documentation, payload retiré' => ['{origine}/documentation?s={a}', '/documentation'],
             'guide' => ['{origine}/calcul-salaire-net-maroc', '/calcul-salaire-net-maroc'],
             'accueil' => ['{origine}/', '/'],

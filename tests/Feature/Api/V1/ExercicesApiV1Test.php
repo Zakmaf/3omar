@@ -6,8 +6,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * L'API v1 applique l'exercice demandé dans les deux sens. La réduction pour
- * charges de famille varie par exercice, pas par type de client.
+ * L'API v1 applique l'exercice demandé dans les deux sens et refuse un
+ * exercice retiré.
  */
 class ExercicesApiV1Test extends TestCase
 {
@@ -26,7 +26,7 @@ class ExercicesApiV1Test extends TestCase
      * @param  array<string, mixed>  $requete
      */
     #[DataProvider('modes')]
-    public function test_une_requete_explicite_en_2027_applique_le_profil_adopte(string $route, array $requete): void
+    public function test_une_requete_explicite_en_2027_applique_son_profil(string $route, array $requete): void
     {
         $profil = config('payroll.exercices.2027');
 
@@ -39,43 +39,40 @@ class ExercicesApiV1Test extends TestCase
     }
 
     /**
+     * Rupture décidée le 22 décembre 2026 (#297) : un exercice retiré est refusé,
+     * jamais remplacé en silence.
+     *
      * @param  array<string, mixed>  $requete
      */
     #[DataProvider('modes')]
-    public function test_un_exercice_2026_explicite_reste_reproductible(string $route, array $requete): void
+    public function test_un_exercice_retire_est_refuse(string $route, array $requete): void
     {
-        $this->postJson($route, $requete + ['exercice' => 2026])
-            ->assertOk()
-            ->assertJsonPath('exercice', 2026)
-            ->assertJsonPath('reference_fiscale.statut', 'en_vigueur');
+        $response = $this->postJson($route, $requete + ['exercice' => 2026])->assertStatus(422);
+
+        $this->assertSame(['exercice'], array_keys($response->json('errors') ?? []));
     }
 
     /**
-     * @return array<string, array{int, bool, float, float}>
+     * @return array<string, array{int, bool, float}>
      */
     public static function personnes(): array
     {
         return [
-            '2 personnes' => [1, true, 116.67, 100.0],
-            '6 personnes' => [5, true, 350.0, 300.0],
-            '7 personnes' => [6, true, 350.0, 300.0],
+            '2 personnes' => [1, true, 116.67],
+            '6 personnes' => [5, true, 350.0],
+            '7 personnes' => [6, true, 350.0],
         ];
     }
 
     #[DataProvider('personnes')]
-    public function test_la_reduction_pour_charges_de_famille_suit_l_exercice(int $enfants, bool $conjoint, float $attendu2027, float $attendu2026): void
+    public function test_la_reduction_pour_charges_de_famille(int $enfants, bool $conjoint, float $attendu): void
     {
         $requete = ['salaire_base' => 20000, 'type_frais_pro' => 'commun', 'nb_enfants' => $enfants, 'conjoint_charge' => $conjoint];
 
         $this->postJson('/api/v1/simuler/brut-vers-net', $requete + ['exercice' => 2027])
             ->assertOk()
             ->assertJsonPath('exercice', 2027)
-            ->assertJsonPath('charges_famille', $this->montant($attendu2027));
-
-        $this->postJson('/api/v1/simuler/brut-vers-net', $requete + ['exercice' => 2026])
-            ->assertOk()
-            ->assertJsonPath('exercice', 2026)
-            ->assertJsonPath('charges_famille', $this->montant($attendu2026));
+            ->assertJsonPath('charges_famille', $this->montant($attendu));
     }
 
     /**

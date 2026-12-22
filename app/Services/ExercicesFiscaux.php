@@ -9,20 +9,17 @@ namespace App\Services;
  * Partagé par la validation (API, formulaire, liens partagés) et par le
  * moteur, pour qu'un exercice soit accepté ou refusé selon la même règle.
  *
- * - Sans exercice (absent, null ou vide), repli d'archive sur
- *   config('payroll.exercice_defaut'), fixé à 2026 pour les liens et saisies
- *   déjà émis, l'API v1 et tout appel interne du moteur.
- * - Une nouvelle simulation web (formulaire neuf ou POST web sans exercice)
- *   reçoit config('payroll.exercice_nouvelles_simulations') (2027, #349).
- *   Le web renseigne l'exercice avant validation ; le moteur ne le choisit pas.
+ * - Sans exercice (absent, null ou vide), config('payroll.exercice_defaut') :
+ *   formulaire web, API v1 et moteur appliquent la même règle.
+ * - Un exercice retiré est antérieur au premier exercice déclaré. Le moteur et
+ *   l'API le refusent ; un lien partagé qui le porte est recalculé sous
+ *   l'exercice par défaut, avec un avis (SimulationCodec, #297).
  * - Un exercice n'est calculable que si son profil déclare un barème IR, des
  *   frais professionnels complets (fraisProComplets) et une réduction pour
  *   charges de famille (chargesFamille). Un profil de trajectoire (2028 à
  *   2031, barème seul) est refusé, jamais complété par d'autres valeurs.
- * - Avec des frais professionnels à taux unique (2027, #282), seules les
- *   catégories rattachées par le profil sont calculables.
- * - Un paramètre de profil donné sous forme de chaîne désigne une clé
- *   historique de config('payroll') (archives 2026), lue telle quelle.
+ * - Seules les catégories de frais professionnels rattachées par le profil
+ *   sont calculables (#282).
  */
 class ExercicesFiscaux
 {
@@ -32,21 +29,15 @@ class ExercicesFiscaux
     /** Catégories de frais professionnels saisissables (champ type_frais_pro). */
     public const CATEGORIES = ['commun', 'journaliste', 'artiste'];
 
-    /** Repli sans exercice : API v1, liens historiques et moteur (2026). */
+    /** Exercice appliqué sans exercice explicite. */
     public function defaut(): int
     {
         return (int) config('payroll.exercice_defaut');
     }
 
-    /** Exercice d'une nouvelle simulation web (2027). */
-    public function nouvellesSimulations(): int
-    {
-        return (int) config('payroll.exercice_nouvelles_simulations');
-    }
-
     /**
      * Vrai si la valeur ne désigne aucun exercice : absente, null ou chaîne
-     * blanche. Une valeur malformée (« abc », 2026.5) n'est pas absente : elle
+     * blanche. Une valeur malformée (« abc », 2027.5) n'est pas absente : elle
      * reste soumise à la validation, qui la refuse.
      */
     public function estAbsent(mixed $exercice): bool
@@ -55,22 +46,31 @@ class ExercicesFiscaux
     }
 
     /**
-     * Saisie dont l'exercice absent est remplacé par $exercice ; un exercice
-     * présent, même invalide, est conservé tel quel pour être validé.
-     * - nouvelle simulation : avecExercice($saisie, nouvellesSimulations()) ;
-     * - lien ou saisie déjà émis : avecExercice($saisie, defaut()).
+     * Vrai si la valeur désigne un exercice retiré : une année antérieure au
+     * premier exercice déclaré.
      */
-    public function avecExercice(array $saisie, int $exercice): array
+    public function estRetire(mixed $exercice): bool
+    {
+        $annee = $this->estAbsent($exercice) ? null : $this->resoudre($exercice);
+
+        return $annee !== null && $annee < min($this->declares());
+    }
+
+    /**
+     * Saisie dont l'exercice absent est remplacé par l'exercice par défaut ; un
+     * exercice présent, même invalide, est conservé tel quel pour être validé.
+     */
+    public function avecExercice(array $saisie): array
     {
         if ($this->estAbsent($saisie['exercice'] ?? null)) {
-            $saisie['exercice'] = $exercice;
+            $saisie['exercice'] = $this->defaut();
         }
 
         return $saisie;
     }
 
     /**
-     * Exercice demandé, ou le repli historique sans exercice. Une valeur non
+     * Exercice demandé, ou l'exercice par défaut. Une valeur non
      * entière est rendue telle quelle à la validation, qui la refuse.
      */
     public function resoudre(mixed $exercice): ?int
@@ -116,10 +116,6 @@ class ExercicesFiscaux
     /**
      * Réduction pour charges de famille (CGI 74-I) d'un exercice existant, en
      * montants annuels canoniques, ou null si le profil ne la déclare pas.
-     * Deux formes déclarées :
-     * - annuelle (2027, #349) : par_personne_annuel et plafond_annuel ;
-     * - mensuelle historique (clé d'archive 2026) : par_personne et plafond par
-     *   mois, convertis en montants annuels (x nb_mois, 600 et 3 600 MAD).
      *
      * @return array{par_personne_annuel: float, plafond_annuel: float, reference: ?string}|null
      */
@@ -127,46 +123,26 @@ class ExercicesFiscaux
     {
         $charges = $this->parametre($exercice, 'charges_famille');
 
-        if (! is_array($charges)) {
+        if (! is_array($charges)
+            || ! is_numeric($charges['par_personne_annuel'] ?? null)
+            || ! is_numeric($charges['plafond_annuel'] ?? null)) {
             return null;
         }
 
-        if (is_numeric($charges['par_personne_annuel'] ?? null) && is_numeric($charges['plafond_annuel'] ?? null)) {
-            return [
-                'par_personne_annuel' => (float) $charges['par_personne_annuel'],
-                'plafond_annuel' => (float) $charges['plafond_annuel'],
-                'reference' => isset($charges['reference']) ? (string) $charges['reference'] : null,
-            ];
-        }
-
-        if (is_numeric($charges['par_personne'] ?? null) && is_numeric($charges['plafond'] ?? null)) {
-            $nbMois = (int) config('payroll.ir.nb_mois');
-
-            return [
-                'par_personne_annuel' => (float) $charges['par_personne'] * $nbMois,
-                'plafond_annuel' => (float) $charges['plafond'] * $nbMois,
-                'reference' => 'Art. 74 CGI',
-            ];
-        }
-
-        return null;
+        return [
+            'par_personne_annuel' => (float) $charges['par_personne_annuel'],
+            'plafond_annuel' => (float) $charges['plafond_annuel'],
+            'reference' => isset($charges['reference']) ? (string) $charges['reference'] : null,
+        ];
     }
 
     /**
-     * Plafond mensuel des frais professionnels de la catégorie commune d'un
-     * exercice calculable, quelle que soit la forme du profil (aide du
-     * formulaire). Forme par seuil : plafond de la tranche haute ; taux unique :
+     * Plafond mensuel des frais professionnels d'un exercice calculable :
      * plafond annuel ÷ nb_mois, arrondi comme le moteur.
      */
     public function plafondFraisProMensuel(int $exercice): float
     {
-        $fraisPro = $this->parametre($exercice, 'frais_pro');
-
-        if ($this->fraisProTauxUnique($fraisPro)) {
-            return round($fraisPro['plafond_annuel'] / config('payroll.ir.nb_mois'), 2);
-        }
-
-        return (float) $fraisPro['commun']['haut']['plafond'];
+        return round($this->parametre($exercice, 'frais_pro')['plafond_annuel'] / config('payroll.ir.nb_mois'), 2);
     }
 
     /**
@@ -214,47 +190,23 @@ class ExercicesFiscaux
     }
 
     /**
-     * Frais professionnels exploitables par le moteur, sous l'une des deux
-     * formes déclarées (#282) :
-     * - par seuil (2026, art. 59-I A et B en vigueur) : seuil_mensuel, taux
-     *   commun bas et haut, catégories journaliste et artiste ;
-     * - à taux unique (projet 2027, art. 59-I-A modifié) : taux, plafond
-     *   annuel canonique et liste explicite des catégories rattachées.
+     * Frais professionnels exploitables par le moteur (#282) : taux unique,
+     * plafond annuel canonique et liste explicite des catégories rattachées.
      * Un profil partiel n'est jamais calculable : il n'est pas complété.
      */
     public function fraisProComplets(mixed $fraisPro): bool
     {
-        if (! is_array($fraisPro)) {
-            return false;
-        }
-
-        if ($this->fraisProTauxUnique($fraisPro)) {
-            return is_numeric($fraisPro['taux'] ?? null)
-                && is_numeric($fraisPro['plafond_annuel'])
-                && is_array($fraisPro['categories'] ?? null)
-                && $fraisPro['categories'] !== [];
-        }
-
-        foreach (['commun.bas', 'commun.haut', 'journaliste', 'artiste'] as $cle) {
-            if (! is_numeric(data_get($fraisPro, "{$cle}.taux")) || ! is_numeric(data_get($fraisPro, "{$cle}.plafond"))) {
-                return false;
-            }
-        }
-
-        return is_numeric($fraisPro['seuil_mensuel'] ?? null);
-    }
-
-    /** Forme à taux unique : identifiée par son plafond annuel canonique. */
-    public function fraisProTauxUnique(array $fraisPro): bool
-    {
-        return array_key_exists('plafond_annuel', $fraisPro);
+        return is_array($fraisPro)
+            && is_numeric($fraisPro['taux'] ?? null)
+            && is_numeric($fraisPro['plafond_annuel'] ?? null)
+            && is_array($fraisPro['categories'] ?? null)
+            && $fraisPro['categories'] !== [];
     }
 
     /**
      * Catégories de frais professionnels calculables pour un exercice
-     * calculable. Forme par seuil : les trois catégories qu'elle paramètre.
-     * Forme à taux unique : uniquement celles que le profil rattache
-     * explicitement à son régime.
+     * calculable : uniquement celles que le profil rattache explicitement à
+     * son régime.
      *
      * @return list<string>
      */
@@ -266,11 +218,7 @@ class ExercicesFiscaux
             return [];
         }
 
-        if ($this->fraisProTauxUnique($fraisPro)) {
-            return array_values(array_map('strval', $fraisPro['categories']));
-        }
-
-        return self::CATEGORIES;
+        return array_values(array_map('strval', $fraisPro['categories']));
     }
 
     /**
@@ -301,8 +249,7 @@ class ExercicesFiscaux
     }
 
     /**
-     * Paramètre d'un profil existant, clé historique résolue. Null si le
-     * profil ne le déclare pas.
+     * Paramètre d'un profil existant, ou null si le profil ne le déclare pas.
      */
     public function parametre(int $exercice, string $cle): mixed
     {
@@ -310,14 +257,11 @@ class ExercicesFiscaux
             throw new \InvalidArgumentException(__('ui.validation.exercise_unknown', ['exercice' => $exercice]));
         }
 
-        $valeur = config("payroll.exercices.{$exercice}.{$cle}");
-
-        return is_string($valeur) ? config("payroll.{$valeur}") : $valeur;
+        return config("payroll.exercices.{$exercice}.{$cle}");
     }
 
     /**
-     * Métadonnées juridiques d'un profil existant, lues brutes : contrairement
-     * à parametre(), aucune chaîne n'est interprétée comme référence de clé.
+     * Métadonnées juridiques d'un profil existant, lues brutes.
      * Ni barème ni frais professionnels, et aucun lien avec la version
      * applicative ni avec la date du jour.
      *

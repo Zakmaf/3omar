@@ -378,7 +378,8 @@
             @endif
         </div>
         <div class="d-flex flex-column flex-sm-row gap-2 no-print flex-shrink-0">
-            <a href="{{ route('calculator.index') }}" class="btn text-white fw-semibold" style="background:var(--g-500)">
+            {{-- Même saisie que le lien partagé : le formulaire revient prérempli. --}}
+            <a href="{{ route('calculator.index', ['s' => $share_payload ?? null]) }}" class="btn text-white fw-semibold" style="background:var(--g-500)" data-modifier-simulation>
                 <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>{{ __('ui.result.edit') }}
             </a>
             <button type="button" onclick="window.print()" class="btn fw-semibold" style="border:1px solid var(--ink-2);color:var(--ink-2)">
@@ -402,40 +403,6 @@
             <a href="{{ route('trust') }}" class="ms-1" style="color:var(--s-succ)">{{ __('ui.result.trust_banner_link') }}</a>
         </p>
     </div>
-
-    {{-- Gain fiscal 2027 face à 2026 : un net cible refusé reste modifiable.
-         Si le brut 2027 a été résolu, il permet une comparaison distincte sans réinterpréter la cible. --}}
-    @if (! empty($share_payload))
-    @if (! empty($gain2027_refus))
-    <div class="d-flex flex-column flex-sm-row align-items-sm-center gap-2 rounded-3 px-3 py-2 mb-4 no-print" role="note" data-gain2027-refus style="background:var(--paper);border:1px solid var(--hairline)">
-        <p class="small mb-0 result-muted flex-grow-1" style="max-width:65ch">
-            <i class="bi bi-info-circle me-1" style="color:var(--g-600)" aria-hidden="true"></i>{{ __($gain2027_refus) }}
-            @if (! empty($gain2027_brut_fige))
-            {{ __('ui.gain2027.fixed_gross_hint') }}
-            @endif
-        </p>
-        <div class="d-flex flex-column gap-2 align-items-start">
-            @if (! empty($gain2027_brut_fige))
-            <a href="{{ route('calculator.gain2027', ['s' => $gain2027_brut_fige]) }}" class="btn btn-sm fw-semibold" data-gain2027-brut-fige style="border:1px solid var(--g-500);color:var(--g-600)">
-                {{ __('ui.gain2027.fixed_gross_cta') }}
-            </a>
-            @endif
-            <a href="{{ route('calculator.index', ['s' => $share_payload]) }}" class="btn btn-sm fw-semibold" style="border:1px solid var(--g-500);color:var(--g-600)">
-                {{ __('ui.result.action_simulate_again') }}
-            </a>
-        </div>
-    </div>
-    @else
-    <div class="d-flex flex-column flex-sm-row align-items-sm-center gap-2 rounded-3 px-3 py-2 mb-4 no-print" style="background:var(--paper);border:1px solid var(--hairline)">
-        <p class="small mb-0 result-muted flex-grow-1" style="max-width:65ch">
-            <i class="bi bi-graph-up-arrow me-1" style="color:var(--g-600)" aria-hidden="true"></i>{{ __('ui.gain2027.cta_hint') }}
-        </p>
-        <a href="{{ route('calculator.gain2027', ['s' => $share_payload]) }}" class="btn btn-sm fw-semibold flex-shrink-0" data-gain2027-cta style="border:1px solid var(--g-500);color:var(--g-600)">
-            {{ __('ui.gain2027.cta') }}
-        </a>
-    </div>
-    @endif
-    @endif
 
     {{-- 1. Montants clés --}}
     <section class="result-section" data-result-section="synthese" aria-labelledby="result-summary-title">
@@ -528,7 +495,7 @@
         } elseif ($marginalRate >= 30) {
             $takeaways[] = ['icon' => 'bi-percent', 'color' => 'var(--res-warn-ink)',
                 'text' => __('ui.result.takeaway_high_marginal_ir', ['rate' => $marginalRate]),
-                'cta_label' => __('ui.result.takeaway_cta_cimr'), 'cta_href' => route('calculator.index').'#step-cimr'];
+                'cta_label' => __('ui.result.takeaway_cta_cimr'), 'cta_href' => $lienRubrique('step-cimr')];
         }
 
         if ($r['sbi'] >= $cnssPlafond) {
@@ -540,7 +507,7 @@
         if (($r['cimr_taux'] ?? 0) == 0 && $marginalRate >= 20 && count($takeaways) < 3) {
             $takeaways[] = ['icon' => 'bi-piggy-bank', 'color' => 'var(--s-cot)',
                 'text' => __('ui.result.takeaway_no_cimr', ['rate' => $marginalRate]),
-                'cta_label' => __('ui.result.takeaway_cta_cimr'), 'cta_href' => route('calculator.index').'#step-cimr'];
+                'cta_label' => __('ui.result.takeaway_cta_cimr'), 'cta_href' => $lienRubrique('step-cimr')];
         }
 
         // Renvoie à la carte du coût employeur, qui porte les liens de chaque
@@ -634,7 +601,7 @@
             <li>
                 <span class="result-label">{{ __('ui.result.taxable_gross_salary') }}</span>
                 <span class="result-flow-amount" style="color:var(--s-info)">{{ $money($r['sbi']) }}</span>
-                <a href="{{ route('calculator.index') }}#step-remuneration" class="small mt-auto no-print">{{ __('ui.result.formula_cta_sbi') }}</a>
+                <a href="{{ $lienRubrique('step-remuneration') }}" class="small mt-auto no-print">{{ __('ui.result.formula_cta_sbi') }}</a>
             </li>
             <li>
                 <span class="result-flow-op">−</span>
@@ -881,23 +848,10 @@
 
                         {{-- FRAIS PRO & RNI --}}
                         @php
-                            // Régime retenu par le moteur, rendu dans la langue active (issue #241).
-                            $fpRegimeKeys = [
-                                'commun_bas' => 'ui.result.pro_fees_regime_common_low',
-                                'commun_haut' => 'ui.result.pro_fees_regime_common_high',
-                                'journaliste' => 'ui.result.pro_fees_regime_journalist',
-                                'artiste' => 'ui.result.pro_fees_regime_artist',
-                                // Taux unique sans seuil (projet 2027, #282).
-                                'commun_unique' => 'ui.result.pro_fees_regime_common_single',
-                            ];
-                            // Seuil du profil d'exercice appliqué par le moteur (#281), pas celui de 2026.
-                            // Un profil à taux unique n'en a pas.
-                            $fpProfil = app(\App\Services\ExercicesFiscaux::class)->parametre($r['exercice'], 'frais_pro');
-                            $fpRegimeParams = ['rate' => rtrim(rtrim(number_format($r['taux_fp'] * 100, 2, ',', ' '), '0'), ',')];
-                            if (isset($fpProfil['seuil_mensuel'])) {
-                                $fpRegimeParams['threshold'] = $fmt($fpProfil['seuil_mensuel'], 0);
-                            }
-                            $fpRegimeDetail = $transNum($fpRegimeKeys[$r['regime_fp']], $fpRegimeParams);
+                            // Taux unique sans seuil (#282), rendu dans la langue active (issue #241).
+                            $fpRegimeDetail = $transNum('ui.result.pro_fees_regime_common_single', [
+                                'rate' => rtrim(rtrim(number_format($r['taux_fp'] * 100, 2, ',', ' '), '0'), ','),
+                            ]);
                         @endphp
                         <tr class="row-impot">
                             <td class="px-3 py-2">
