@@ -70,7 +70,7 @@ for (const cell of CELLS) {
             const nom = normaliser(await titre.textContent());
             expect(nom, 'titre non vide').not.toBe('');
 
-            // Lignes : 2027 complet, 2028 a 2031 bareme seul, statut adopte.
+            // Lignes : 2027 complet, 2028 a 2031 bareme seul, loi publiee.
             for (const annee of annees) {
                 const ligne = section.locator(`tr[data-trajectoire-annee="${annee}"]`);
                 await expect(ligne, `ligne ${annee}`).toHaveCount(1);
@@ -136,7 +136,7 @@ for (const cell of CELLS) {
             await expect(matrice).toHaveAttribute('tabindex', '0');
             await expect(matrice).toHaveAccessibleName(normaliser(await page.locator('#trust-matrix-title').textContent()));
 
-            // Comme pour la page de gain, auditer la vraie URL dans le même
+            // Auditer la vraie URL dans le même
             // contexte, sans mêler le préchargement CSSOM d'axe aux erreurs
             // de la page fonctionnelle. Aucune règle axe ni CSP modifiée.
             const audit = await page.context().newPage();

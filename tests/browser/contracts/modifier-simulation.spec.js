@@ -11,7 +11,7 @@ const cas = [
 for (const courant of cas) {
     test(`${courant.locale} : modifier le résultat courant sans confondre avec une nouvelle simulation`, async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 844 });
-        const options = { locale: courant.locale, fields: { mode: courant.mode, net_cible: 7850, exercice: 2026 } };
+        const options = { locale: courant.locale, fields: { mode: courant.mode, net_cible: 7850, exercice: 2027 } };
         await openResultPage(page, options);
         await expect(page.locator('#result-summary-title')).toBeVisible();
         await expect(page.locator('html')).toHaveAttribute('dir', courant.dir);
@@ -28,7 +28,7 @@ for (const courant of cas) {
         await modifier.click();
 
         await expect(page.locator('input[name="mode"]:checked')).toHaveValue(courant.mode);
-        await expect(page.locator('input[name="exercice"]')).toHaveValue('2026');
+        await expect(page.locator('input[name="exercice"]')).toHaveValue('2027');
         await expect(page.locator(courant.montant)).toHaveValue(courant.valeur);
         await expect(page.locator('#mutuelle_salarie')).toHaveValue('200');
         await expect(page.locator('select[name="indemnites[0][type]"]')).toHaveValue('transport');

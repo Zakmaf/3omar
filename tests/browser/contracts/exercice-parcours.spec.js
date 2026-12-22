@@ -8,40 +8,36 @@ const { measureHorizontalOverflow } = require('../helpers/layout');
 
 /**
  * Parcours de l'exercice fiscal dans l'application reelle (issues #281, #282,
- * puis bascule #349 / #351).
+ * #297, #349).
  *
- * Depuis #349, toute nouvelle simulation est calculee en 2027 (statut
- * `adopte`, distinct de `en_vigueur` et de `projet`) : le formulaire ne
- * propose plus aucune liste d'annees, il porte un champ cache fixe et affiche
- * l'annee. 2026 reste une archive, atteinte seulement par un lien deja emis :
- * lien sans exercice (anterieur a #281, epingle sur 2026) ou lien 2026
- * explicite. 2028 a 2031 ne sont pas calculables (bareme seul, trajectoire).
+ * Toute simulation est calculee en 2027 (statut `publie`) : le formulaire ne
+ * propose aucune liste d'annees, il porte un champ cache fixe et affiche
+ * l'annee. Un lien deja emis sans exercice, ou sous un exercice retire, reprend
+ * la meme saisie en 2027 avec un avis. 2028 a 2031 ne sont pas calculables
+ * (bareme seul, trajectoire).
  *
  * Chaque cellule execute quatre parcours reels :
  * - nouvelle simulation : formulaire neuf en 2027, bulletin au taux unique des
- *   frais professionnels 2027 (valeurs lues sur /api/v1/parametres), lien de
- *   partage puis reprise en 2027 ;
- * - archive 2026 : lien herite sans exercice, bandeau d'archive et lien de
- *   retour vers une nouvelle simulation 2027, bulletin 2026 avec son seuil,
- *   comparaison du lien herite avec 2026 explicite (aucun ecart), puis
- *   comparaison 2026 / 2027 (seule l'entree exercice differe) ;
- * - erreurs : une erreur de validation conserve l'annee archivee, une annee
- *   non calculable (2028) est refusee et la prochaine soumission est annoncee
- *   en 2027 ;
- * - page Fiabilite : un bloc de provenance par exercice declare, 2026 en
- *   vigueur, les autres adoptes et dates, note des frais professionnels 2027,
- *   limite retraite (#350) explicite, carte confidentialite (#300).
+ *   frais professionnels (valeurs lues sur /api/v1/parametres), lien de
+ *   partage puis reprise sans avis ;
+ * - ancien lien : reprise en 2027 avec avis, comparaison recalculee, ancienne
+ *   page de comparaison entre exercices redirigee ;
+ * - erreurs : une annee retiree ou non calculable est refusee et la prochaine
+ *   soumission est annoncee en 2027 ;
+ * - page Fiabilite : un bloc de provenance par exercice declare, publie et
+ *   date, note des frais professionnels, limite retraite (#350) explicite,
+ *   carte confidentialite (#300).
  *
  * La trajectoire publique des baremes est couverte par trajectoire-ir.spec.js.
- * Les cas limites restent couverts par PHPUnit (Exercice2027DefautWebTest,
+ * Les cas limites restent couverts par PHPUnit (ExerciceParDefautWebTest,
  * ExerciceParcoursTest, FraisPro2027AffichageTest). Les libelles traduits ne
  * sont pas recopies ici : le contrat porte sur les marqueurs data-*, l'etat
  * des champs, les valeurs lues sur la route publique des parametres et la
  * geometrie.
  *
- * Lien herite : le payload sans exercice est derive d'un vrai lien de partage
- * (meme format que SimulationCodec : JSON {v, i}, deflate brut, base64url),
- * dont seule la cle `exercice` est retiree. Aucune saisie n'est fabriquee.
+ * Ancien lien : le payload est derive d'un vrai lien de partage (meme format que
+ * SimulationCodec : JSON {v, i}, deflate brut, base64url), dont la cle
+ * `exercice` est retiree ou remplacee.
  *
  * Limitation de debit : le serveur de test tourne avec CACHE_STORE=array
  * (.github/workflows/ci.yml, docs/DEVELOPPEMENT.md), qui ne conserve pas
@@ -67,11 +63,11 @@ const CELLS = [
     { id: 'ar-rtl-desktop-1440x900', viewport: { width: 1440, height: 900 }, locale: 'ar' },
 ];
 
-/** Exercice des nouvelles simulations (#349), statut adopte. */
+/** Exercice applique a toute simulation. */
 const EXERCICE_NOUVEAU = '2027';
 
-/** Archive : liens deja emis, sans exercice ou en 2026 explicite. */
-const EXERCICE_ARCHIVE = '2026';
+/** Exercice retire, encore porte par des liens deja emis. */
+const EXERCICE_RETIRE = '2026';
 
 /** Exercice declare mais non calculable (bareme seul). */
 const EXERCICE_REFUSE = '2028';
@@ -100,13 +96,10 @@ function lireSaisie(payload) {
     return json;
 }
 
-/**
- * Lien herite, anterieur a #281 : le meme payload sans la cle exercice. Le
- * controleur doit l'epingler sur l'archive 2026, jamais sur 2027.
- */
-function sansExercice(payload) {
+/** Ancien lien : le meme payload, champs remplaces ou retires (undefined). */
+function modifierPayload(payload, champs) {
     const json = lireSaisie(payload);
-    delete json.i.exercice;
+    json.i = JSON.parse(JSON.stringify({ ...json.i, ...champs }));
     return zlib.deflateRawSync(Buffer.from(JSON.stringify(json), 'utf8'), { level: 9 })
         .toString('base64url')
         .replace(/=+$/, '');
@@ -121,7 +114,7 @@ async function parametres(page) {
     expect(reponse.ok(), '/api/v1/parametres repond').toBe(true);
     const p = await reponse.json();
 
-    expect(String(p.exercice_nouvelles_simulations), 'exercice des nouvelles simulations').toBe(EXERCICE_NOUVEAU);
+    expect(String(p.exercice_defaut), 'exercice par defaut').toBe(EXERCICE_NOUVEAU);
 
     const fraisPro = p.exercices[EXERCICE_NOUVEAU].frais_pro;
     expect(fraisPro, 'profil 2027 a taux unique complet').toEqual(expect.objectContaining({
@@ -138,8 +131,6 @@ async function parametres(page) {
         plafondMensuel: formatMontant(plafondMensuel, 2),
         plafondAnnuel: formatMontant(fraisPro.plafond_annuel, 0),
         reference: fraisPro.reference,
-        // Seuil mensuel 2026 (cle historique) : ne doit jamais apparaitre dans le detail 2027.
-        seuil2026: formatMontant(p.frais_pro.seuil_mensuel, 0),
     };
 }
 
@@ -160,13 +151,12 @@ async function ligneFraisPro(page) {
     };
 }
 
-/** Le bulletin 2027 applique le taux unique, plafonne, sans le seuil 2026. */
+/** Le bulletin 2027 applique le taux unique, plafonne. */
 async function assertFraisPro2027(page, attendu, where) {
     const fp = await ligneFraisPro(page);
     expect(fp.taux, `${where} : taux unique 2027`).toBe(`${attendu.taux}%`);
     expect(fp.montant, `${where} : montant plafonne`).toContain(attendu.plafondMensuel);
     expect(fp.detail, `${where} : detail cite le taux`).toContain(`${attendu.taux}%`);
-    expect(fp.detail, `${where} : aucun seuil de salaire 2026 dans le detail`).not.toContain(attendu.seuil2026);
     return fp;
 }
 
@@ -299,8 +289,7 @@ async function assertAxeClean(page, selector, where) {
 
 /**
  * Etat de l'exercice porte par le formulaire (#349) : aucune liste d'annees,
- * un champ cache fixe et un groupe qui annonce l'annee, son statut et son
- * caractere d'archive.
+ * un champ cache fixe et un groupe qui annonce l'annee et son statut.
  */
 async function lireExerciceFormulaire(page) {
     await expect(page.locator('select[name="exercice"]'), 'aucune liste d\'annees').toHaveCount(0);
@@ -314,8 +303,7 @@ async function lireExerciceFormulaire(page) {
         valeur: await champ.inputValue(),
         affiche: await groupe.getAttribute('data-exercice-formulaire'),
         statut: await groupe.getAttribute('data-exercice-statut'),
-        archive: (await groupe.getAttribute('data-exercice-archive')) === '1',
-        bandeau: await page.locator('[data-exercice-archive-banner]').count(),
+        avis: await page.locator('[data-simulation-recalculee]').count(),
         refus: await page.locator('#exerciceUnsupported').count(),
     };
 }
@@ -327,15 +315,9 @@ async function assertProvenance(scope, exercice, statut, where) {
     await expect(bloc).toBeVisible();
     await expect(bloc).toHaveAttribute('data-fiscal-status', statut);
 
-    // Un texte adopte date son adoption et sa date d'effet ; le profil en vigueur n'a ni l'une ni l'autre.
-    const dates = bloc.locator('time[datetime]');
-    if (statut === 'en_vigueur') {
-        await expect(dates, `${where} : aucune date de texte pour ${exercice}`).toHaveCount(0);
-    } else {
-        expect(await dates.count(), `${where} : date du texte source ${exercice}`).toBeGreaterThan(0);
-        await expect(bloc.locator('[data-fiscal-effective-date]'), `${where} : date d'effet distincte du statut`)
-            .toHaveAttribute('data-fiscal-effective-date', `${exercice}-01-01`);
-    }
+    await expect(bloc.locator('[data-fiscal-source-date] time[datetime]'), `${where} : date de publication ${exercice}`).toHaveCount(1);
+    await expect(bloc.locator('[data-fiscal-effective-date]'), `${where} : date d'effet distincte du statut`)
+        .toHaveAttribute('data-fiscal-effective-date', `${exercice}-01-01`);
 
     return bloc;
 }
@@ -410,15 +392,14 @@ for (const cell of CELLS) {
             await setLocale(page, cell.locale);
             const attendu = await parametres(page);
 
-            // 1. Formulaire neuf : annee 2027 fixe, adoptee, aucune archive.
+            // 1. Formulaire neuf : annee 2027 fixe, loi publiee, aucun avis.
             await page.goto('/calculateur', { waitUntil: 'domcontentloaded' });
             await stabilize(page);
             const champ = await lireExerciceFormulaire(page);
             expect(champ.valeur, 'nouvelle simulation en 2027').toBe(EXERCICE_NOUVEAU);
             expect(champ.affiche).toBe(EXERCICE_NOUVEAU);
-            expect(champ.statut, 'statut adopte').toBe('adopte');
-            expect(champ.archive, 'formulaire neuf : pas une archive').toBe(false);
-            expect(champ.bandeau, 'aucun bandeau d\'archive').toBe(0);
+            expect(champ.statut, 'statut publie').toBe('publie');
+            expect(champ.avis, 'aucun avis de recalcul').toBe(0);
             expect(champ.refus, 'aucun refus').toBe(0);
 
             const lienTrajectoire = page.locator('#exerciceGroup a[data-trajectoire-lien]');
@@ -434,9 +415,9 @@ for (const cell of CELLS) {
             await page.locator('#salaire_base').fill('10000');
             await soumettreFormulaire(page);
 
-            // 2. Resultat : provenance 2027 adoptee, date d'effet, frais professionnels 2027.
+            // 2. Resultat : provenance 2027 publiee, date d'effet, frais professionnels 2027.
             await expect(page.locator('[data-fiscal-year]')).toHaveCount(1);
-            await assertProvenance(page, EXERCICE_NOUVEAU, 'adopte', 'resultat 2027');
+            await assertProvenance(page, EXERCICE_NOUVEAU, 'publie', 'resultat 2027');
             const fp = await assertFraisPro2027(page, attendu, 'resultat 2027');
             await expect(page.locator('a[data-trajectoire-lien]'), 'lien trajectoire depuis le resultat').toHaveCount(1);
             await assertNoOverflow(page, 'resultat 2027');
@@ -448,196 +429,129 @@ for (const cell of CELLS) {
             if (cell.print) {
                 await page.emulateMedia({ media: 'print' });
                 await stabilize(page);
-                await assertProvenance(page, EXERCICE_NOUVEAU, 'adopte', 'resultat 2027 imprime');
+                await assertProvenance(page, EXERCICE_NOUVEAU, 'publie', 'resultat 2027 imprime');
                 await assertFraisPro2027(page, attendu, 'resultat 2027 imprime');
                 await assertNoOverflow(page, 'resultat 2027 imprime');
                 await capture(page, cell, '03-resultat-2027-impression');
                 await page.emulateMedia({ media: 'screen' });
             }
 
-            // 3. Partage : le lien porte 2027 explicitement ; la reprise reste en 2027, sans bandeau.
+            // 3. Partage : le lien porte 2027 explicitement ; la reprise reste en 2027, sans avis.
             const partage = await payloadPartage(page);
             expect(String(lireSaisie(partage).i.exercice), 'lien emis avec 2027 explicite').toBe(EXERCICE_NOUVEAU);
             await page.goto(relatif(await page.locator('#shareUrl').inputValue()), { waitUntil: 'domcontentloaded' });
             await stabilize(page);
             const repris = await lireExerciceFormulaire(page);
             expect(repris.valeur, 'exercice 2027 repris depuis le lien').toBe(EXERCICE_NOUVEAU);
-            expect(repris.archive).toBe(false);
+            expect(repris.avis, 'aucun avis sur un lien 2027').toBe(0);
             await expect(page.locator('#salaire_base'), 'salaire repris depuis le lien').toHaveValue(/^10000(\.0+)?$/);
             await assertNoOverflow(page, 'formulaire 2027 repris');
         });
 
-        test('archive 2026 : lien herite, bandeau, retour 2027 et comparaisons', async ({ page }) => {
+        test('ancien lien : reprise en 2027 avec avis, comparaison et redirection', async ({ page }) => {
             await setLocale(page, cell.locale);
-            const attendu = await parametres(page);
 
-            // Vrai resultat 2027, dont le lien sert de source au lien herite.
+            // Vrai resultat 2027, dont le lien sert de source aux anciens liens.
             await page.goto('/calculateur', { waitUntil: 'domcontentloaded' });
             await stabilize(page);
+            const categories = await libellesCategories(page, 'formulaire');
             await page.locator('#salaire_base').fill('10000');
             await soumettreFormulaire(page);
-            const partage2027 = await payloadPartage(page);
-            const herite = sansExercice(partage2027);
-            expect(lireSaisie(herite).i.exercice, 'lien herite sans exercice').toBeUndefined();
+            const partage = await payloadPartage(page);
+            const sansExercice = modifierPayload(partage, { exercice: undefined });
+            const retire = modifierPayload(partage, { exercice: EXERCICE_RETIRE, salaire_base: 12000 });
 
-            // 1. Lien herite : archive 2026, bandeau et lien de retour.
-            await page.goto(`/calculateur?s=${herite}`, { waitUntil: 'domcontentloaded' });
-            await stabilize(page);
-            const archive = await lireExerciceFormulaire(page);
-            expect(archive.valeur, 'lien sans exercice epingle sur 2026').toBe(EXERCICE_ARCHIVE);
-            expect(archive.statut).toBe('en_vigueur');
-            expect(archive.archive, 'archive annoncee').toBe(true);
-            expect(archive.bandeau, 'un bandeau d\'archive').toBe(1);
-            const bandeau = page.locator('[data-exercice-archive-banner]');
-            await expect(bandeau).toBeVisible();
-            const retour = bandeau.locator('a[data-nouvelle-simulation]');
-            await expect(retour, 'lien vers une nouvelle simulation').toHaveCount(1);
-            await expect(page.locator('#salaire_base'), 'saisie de l\'archive restituee').toHaveValue(/^10000(\.0+)?$/);
-            await assertNoOverflow(page, 'formulaire archive 2026');
-            await assertAxeClean(page, '#exerciceGroup', 'groupe exercice de l\'archive');
-            await bandeau.scrollIntoViewIfNeeded();
-            await capture(page, cell, '04-archive-2026');
-
-            // 2. Retour : meme saisie, reemise en 2027, sans bandeau.
-            const urlArchive = page.url();
-            await Promise.all([
-                page.waitForURL((u) => u.href !== urlArchive),
-                retour.click(),
-            ]);
-            await page.waitForLoadState('domcontentloaded');
-            await stabilize(page);
-            const nouveau = await lireExerciceFormulaire(page);
-            expect(nouveau.valeur, 'retour en nouvelle simulation 2027').toBe(EXERCICE_NOUVEAU);
-            expect(nouveau.archive).toBe(false);
-            expect(nouveau.bandeau).toBe(0);
-            await expect(page.locator('#salaire_base'), 'saisie conservee au retour').toHaveValue(/^10000(\.0+)?$/);
-
-            // 3. Archive soumise : bulletin 2026 en vigueur, avec son seuil de frais professionnels.
-            await page.goto(`/calculateur?s=${herite}`, { waitUntil: 'domcontentloaded' });
-            await stabilize(page);
-            await soumettreFormulaire(page);
-            await expect(page.locator('[data-fiscal-year]')).toHaveCount(1);
-            await assertProvenance(page, EXERCICE_ARCHIVE, 'en_vigueur', 'resultat archive 2026');
-            const fp2026 = await ligneFraisPro(page);
-            expect(fp2026.detail, 'le detail 2026 cite son seuil de salaire').toContain(attendu.seuil2026);
-            expect(fp2026.taux, 'taux 2026 distinct du taux unique 2027').not.toBe(`${attendu.taux}%`);
-            const partage2026 = await payloadPartage(page);
-            expect(String(lireSaisie(partage2026).i.exercice), 'archive reemise avec 2026 explicite').toBe(EXERCICE_ARCHIVE);
-            await assertNoOverflow(page, 'resultat archive 2026');
-            await capture(page, cell, '05-resultat-archive-2026');
-
-            // 4. Comparaison : lien herite contre 2026 explicite, aucune entree differente.
-            await page.goto(
-                `/calculateur/comparer?a=${encodeURIComponent(herite)}&b=${encodeURIComponent(partage2026)}`,
-                { waitUntil: 'domcontentloaded' },
-            );
-            await page.waitForURL('**/calculateur/comparer**');
-            await stabilize(page);
-            const entreesArchive = page.locator('section[aria-labelledby="cmp-inputs-title"]');
-            await expect(entreesArchive).toHaveCount(1);
-            await expect(entreesArchive.locator('table'), 'entrees identiques : aucun tableau d\'ecarts').toHaveCount(0);
-            const blocsArchive = entreesArchive.locator('[data-fiscal-year]');
-            await expect(blocsArchive, 'un bloc de provenance par scenario').toHaveCount(2);
-            for (const index of [0, 1]) {
-                await expect(blocsArchive.nth(index)).toHaveAttribute('data-fiscal-year', EXERCICE_ARCHIVE);
-                await expect(blocsArchive.nth(index)).toHaveAttribute('data-fiscal-status', 'en_vigueur');
+            // 1. Reprise : meme saisie, regles 2027, avis visible.
+            for (const [payload, salaire] of [[retire, /^12000(\.0+)?$/], [sansExercice, /^10000(\.0+)?$/]]) {
+                await page.goto(`/calculateur?s=${payload}`, { waitUntil: 'domcontentloaded' });
+                await stabilize(page);
+                const repris = await lireExerciceFormulaire(page);
+                expect(repris.valeur, 'ancien lien repris en 2027').toBe(EXERCICE_NOUVEAU);
+                expect(repris.avis, 'un avis de recalcul').toBe(1);
+                expect(repris.refus).toBe(0);
+                await expect(page.locator('#salaire_base'), 'meme saisie').toHaveValue(salaire);
             }
-            await assertNoOverflow(page, 'comparaison des archives');
+            await expect(page.locator('[data-simulation-recalculee]')).toBeVisible();
+            await assertNoOverflow(page, 'ancien lien repris');
+            await assertAxeClean(page, '[data-simulation-recalculee]', 'avis de recalcul');
+            await capture(page, cell, '04-ancien-lien');
 
-            // 5. Comparaison 2026 / 2027 : seule l'entree exercice differe.
-            await page.goto('/calculateur', { waitUntil: 'domcontentloaded' });
-            const categories = await libellesCategories(page, 'formulaire');
+            // 2. Resultat de l'ancien lien : lien reemis en 2027.
+            await soumettreFormulaire(page);
+            await assertProvenance(page, EXERCICE_NOUVEAU, 'publie', 'resultat de l\'ancien lien');
+            expect(String(lireSaisie(await payloadPartage(page)).i.exercice)).toBe(EXERCICE_NOUVEAU);
+
+            // 3. Ancienne page de comparaison entre exercices : meme saisie dans le calculateur.
+            await page.goto(`/calculateur/gain-2027?s=${sansExercice}`, { waitUntil: 'domcontentloaded' });
+            expect(relatif(page.url())).toBe(`/calculateur?s=${sansExercice}`);
+
+            // 4. Comparaison de deux anciens liens, recalculee en 2027.
             await page.goto(
-                `/calculateur/comparer?a=${encodeURIComponent(partage2026)}&b=${encodeURIComponent(partage2027)}`,
+                `/calculateur/comparer?a=${encodeURIComponent(sansExercice)}&b=${encodeURIComponent(retire)}`,
                 { waitUntil: 'domcontentloaded' },
             );
             await page.waitForURL('**/calculateur/comparer**');
             await stabilize(page);
-
+            await expect(page.locator('[data-simulation-recalculee]'), 'un avis pour la comparaison').toHaveCount(1);
             const entrees = page.locator('section[aria-labelledby="cmp-inputs-title"]');
             await expect(entrees).toHaveCount(1);
-            await expect(entrees.locator('table'), 'l\'exercice differe : un tableau d\'ecarts').toHaveCount(1);
-            await expect(entrees.locator('tr.cmp-row-changed'), 'seule l\'entree exercice differe').toHaveCount(1);
+            await expect(entrees.locator('tr.cmp-row-changed'), 'seul le salaire differe').toHaveCount(1);
             const blocs = entrees.locator('[data-fiscal-year]');
             await expect(blocs, 'un bloc de provenance par scenario').toHaveCount(2);
-            await expect(blocs.nth(0)).toHaveAttribute('data-fiscal-year', EXERCICE_ARCHIVE);
-            await expect(blocs.nth(0)).toHaveAttribute('data-fiscal-status', 'en_vigueur');
-            await expect(blocs.nth(1)).toHaveAttribute('data-fiscal-year', EXERCICE_NOUVEAU);
-            await expect(blocs.nth(1)).toHaveAttribute('data-fiscal-status', 'adopte');
-            await expect(blocs.nth(1)).toBeVisible();
+            for (const index of [0, 1]) {
+                await expect(blocs.nth(index)).toHaveAttribute('data-fiscal-year', EXERCICE_NOUVEAU);
+                await expect(blocs.nth(index)).toHaveAttribute('data-fiscal-status', 'publie');
+            }
 
-            // Ligne categorie professionnelle : identique dans les deux scenarios, sans taux.
+            // Ligne categorie professionnelle : libelle du formulaire, sans taux.
             const ligneCategorie = entrees.locator('tbody tr').filter({
                 has: page.locator('td').filter({ hasText: categories.commun }),
             });
             await expect(ligneCategorie, 'une ligne categorie professionnelle').toHaveCount(1);
-            await expect(ligneCategorie, 'categorie inchangee entre 2026 et 2027').not.toHaveClass(/cmp-row-changed/);
-            const cellulesCategorie = ligneCategorie.locator('td');
-            await expect(cellulesCategorie, 'une cellule par scenario').toHaveCount(2);
-            const categorieA = normaliser(await cellulesCategorie.nth(0).textContent());
-            const categorieB = normaliser(await cellulesCategorie.nth(1).textContent());
-            expect(categorieA, 'scenario A (2026) : libelle du formulaire').toBe(categories.commun);
-            expect(categorieB, 'scenario B (2027) : meme libelle que A').toBe(categorieA);
-            expect(categorieB, 'aucun taux dans la categorie').not.toMatch(MOTIF_TAUX);
+            for (const cellule of await ligneCategorie.locator('td').allTextContents()) {
+                expect(normaliser(cellule)).toBe(categories.commun);
+                expect(normaliser(cellule), 'aucun taux dans la categorie').not.toMatch(MOTIF_TAUX);
+            }
 
             await assertRegionDefilableAuClavier(
                 page,
                 entrees.locator('[role="region"][data-table-scroll]'),
                 'cmp-inputs-title',
-                'comparaison 2026 / 2027, entrees',
+                'comparaison, entrees',
             );
             await assertRegionDefilableAuClavier(
                 page,
                 page.locator('section[aria-labelledby="cmp-metrics-title"] [role="region"][data-table-scroll]'),
                 'cmp-metrics-title',
-                'comparaison 2026 / 2027, indicateurs',
+                'comparaison, indicateurs',
             );
 
-            await assertNoOverflow(page, 'comparaison 2026 / 2027');
-            await assertAxeClean(page, 'section[aria-labelledby="cmp-inputs-title"]', 'entrees de la comparaison 2026 / 2027');
-            await assertAxeClean(page, 'section[aria-labelledby="cmp-metrics-title"]', 'indicateurs de la comparaison 2026 / 2027');
+            await assertNoOverflow(page, 'comparaison');
+            await assertAxeClean(page, 'section[aria-labelledby="cmp-inputs-title"]', 'entrees de la comparaison');
+            await assertAxeClean(page, 'section[aria-labelledby="cmp-metrics-title"]', 'indicateurs de la comparaison');
             await entrees.scrollIntoViewIfNeeded();
-            await capture(page, cell, '07-comparaison-2026-2027');
+            await capture(page, cell, '07-comparaison');
         });
 
-        test('erreurs : l\'annee archivee est conservee, une annee non calculable est refusee', async ({ page }) => {
+        test('erreurs : une annee retiree ou non calculable est refusee', async ({ page }) => {
             await setLocale(page, cell.locale);
-
-            // 1. Erreur de validation sur une archive 2026 : retour au formulaire, annee conservee.
             await page.goto('/calculateur', { waitUntil: 'domcontentloaded' });
             await stabilize(page);
-            await posterDepuisFormulaire(page, {
-                mode: 'gross_to_net',
-                exercice: EXERCICE_ARCHIVE,
-                salaire_base: 'abc',
-                type_frais_pro: 'commun',
-            });
-            expect(new URL(page.url()).pathname, 'retour au formulaire').toBe('/calculateur');
-            expect(await page.locator('.is-invalid, .invalid-feedback.d-block').count(), 'erreur affichee').toBeGreaterThan(0);
-            const conserve = await lireExerciceFormulaire(page);
-            expect(conserve.valeur, 'annee archivee conservee apres erreur').toBe(EXERCICE_ARCHIVE);
-            expect(conserve.archive).toBe(true);
-            expect(conserve.bandeau).toBe(1);
-            expect(conserve.refus, 'aucun refus d\'annee').toBe(0);
-            await assertNoOverflow(page, 'erreur de validation');
-            await assertAxeClean(page, '#exerciceGroup', 'groupe exercice apres erreur');
-            await page.locator('#exerciceGroup').scrollIntoViewIfNeeded();
-            await capture(page, cell, '08-erreur-archive');
 
-            // 2. Annee declaree non calculable : refus visible, prochaine soumission en 2027.
-            await posterDepuisFormulaire(page, {
-                mode: 'gross_to_net',
-                exercice: EXERCICE_REFUSE,
-                salaire_base: 10000,
-                type_frais_pro: 'commun',
-            });
-            expect(new URL(page.url()).pathname, 'retour au formulaire').toBe('/calculateur');
-            const refuse = await lireExerciceFormulaire(page);
-            expect(refuse.refus, 'refus de l\'annee affiche').toBe(1);
-            await expect(page.locator('#exerciceUnsupported')).toBeVisible();
-            expect(refuse.valeur, 'prochaine soumission en 2027, jamais 2026 en silence').toBe(EXERCICE_NOUVEAU);
-            expect(refuse.archive).toBe(false);
-            await expect(page.locator('#exerciceResume')).toHaveAttribute('aria-describedby', /exerciceUnsupported/);
+            for (const exercice of [EXERCICE_RETIRE, EXERCICE_REFUSE]) {
+                await posterDepuisFormulaire(page, {
+                    mode: 'gross_to_net',
+                    exercice,
+                    salaire_base: 10000,
+                    type_frais_pro: 'commun',
+                });
+                expect(new URL(page.url()).pathname, 'retour au formulaire').toBe('/calculateur');
+                const refuse = await lireExerciceFormulaire(page);
+                expect(refuse.refus, `refus de ${exercice} affiche`).toBe(1);
+                await expect(page.locator('#exerciceUnsupported')).toBeVisible();
+                expect(refuse.valeur, 'prochaine soumission en 2027').toBe(EXERCICE_NOUVEAU);
+                await expect(page.locator('#exerciceResume')).toHaveAttribute('aria-describedby', /exerciceUnsupported/);
+            }
             await assertNoOverflow(page, 'annee refusee');
             await assertAxeClean(page, '#exerciceGroup', 'groupe exercice refuse');
             await page.locator('#exerciceGroup').scrollIntoViewIfNeeded();
@@ -665,7 +579,7 @@ for (const cell of CELLS) {
             const liste = page.locator('#trust-fiscal-years');
             await expect(liste.locator('[data-fiscal-year]')).toHaveCount(attendu.declares.length);
             for (const exercice of attendu.declares) {
-                await assertProvenance(liste, exercice, exercice === EXERCICE_ARCHIVE ? 'en_vigueur' : 'adopte', `Fiabilite ${exercice}`);
+                await assertProvenance(liste, exercice, 'publie', `Fiabilite ${exercice}`);
             }
             await expect(liste.locator('[data-fiscal-status="projet"]'), 'aucun exercice encore au stade du projet').toHaveCount(0);
 
@@ -675,9 +589,6 @@ for (const cell of CELLS) {
             expect(note, 'Fiabilite 2027 : taux unique').toContain(`${attendu.taux}%`);
             expect(note, 'Fiabilite 2027 : plafond annuel').toContain(attendu.plafondAnnuel);
             expect(note, 'Fiabilite 2027 : reference').toContain(normaliser(attendu.reference));
-
-            const entree2026 = liste.locator('li').filter({ has: page.locator(`[data-fiscal-year="${EXERCICE_ARCHIVE}"]`) });
-            expect(normaliser(await entree2026.textContent()), 'Fiabilite 2026 : aucune reference 2027').not.toContain(normaliser(attendu.reference));
 
             // Frontiere #350 : regles retraite 2027 non modelisees, dit explicitement.
             await expect(liste.locator('[data-limite-retraite]'), 'limite retraite explicite').toBeVisible();
