@@ -327,7 +327,8 @@ class PagesTest extends TestCase
         ])->assertOk();
         $html = $response->getContent();
 
-        $this->assertStringContainsString(route('calculator.index').'#step-remuneration', $html);
+        // Retour au salaire avec la saisie d'origine, jamais vers un formulaire vide.
+        $this->assertMatchesRegularExpression('/href="[^"]*\?s=[A-Za-z0-9_-]+#step-remuneration"/', $html);
         $this->assertStringContainsString(route('documentation').'#cotisations', $html);
         $this->assertStringContainsString(route('documentation').'#impot', $html);
         $this->assertStringContainsString(route('documentation').'#charges-patronales', $html);
@@ -341,7 +342,7 @@ class PagesTest extends TestCase
         ])->assertOk();
         $html = $response->getContent();
 
-        $this->assertStringContainsString(route('calculator.index').'#step-cimr', $html);
+        $this->assertMatchesRegularExpression('/href="[^"]*\?s=[A-Za-z0-9_-]+#step-cimr"/', $html);
         $this->assertStringContainsString('Simuler une cotisation CIMR', $html);
     }
 
