@@ -1,5 +1,55 @@
 # Releases
 
+## v4.0.0 - 2027-01-01
+
+Notes préparées le 22 décembre 2026 à Casablanca pour une mise en ligne le 1er janvier 2027. La date de publication figure sur GitHub.
+
+Cette version majeure retire l’exercice 2026 du site et de l’API v1. Si vous utilisez l’API, lisez la rubrique Migration avant la mise à jour.
+
+### Nouveautés
+
+- Le site, l’API et les guides appliquent la loi de finances n° 60-26, publiée au [Bulletin officiel n° 7568 bis du 11 décembre 2026](https://www.sgg.gov.ma/BO/AR/3111/2026/BO_7568-bis_Ar.pdf). Les règles modélisées visent les revenus acquis à compter du 1er janvier 2027 : barème de l’IR, frais professionnels à 45 % dans la limite de 35 000 MAD par an, réduction de 700 MAD par personne à charge dans la limite de 4 200 MAD par an. #297 #349
+- Un lien de simulation créé en 2026 reste utilisable. La même saisie est recalculée en 2027 et un avis signale que les montants peuvent différer de ceux partagés à l’origine. #297
+
+### Améliorations
+
+- Le simulateur ne garde qu’un exercice, 2027. La page qui comparait 2026 et 2027 est supprimée et son adresse renvoie au calculateur avec la même saisie. #297
+- Les guides calculent leur exemple avec les règles 2027. Ils restaient jusqu’ici en 2026. #297
+- La provenance des règles cite le Bulletin officiel et sa date sur le site et dans l’API. #297
+
+### Correctifs
+
+- La page Documentation affiche le barème et les frais professionnels de 2027. Elle présentait encore ceux de 2026. #297
+- Le profil Journaliste n’annonce plus de frais professionnels majorés, car la loi a supprimé ce régime. #297
+
+### Mise à jour de la stack
+
+- La CI partage les contrats navigateur entre deux machines, lit la version de Playwright dans `package.json` et n’enregistre plus de cache de build inutilisé. Dependabot regroupe Pint et PHPUnit. #34 #372 #397 #416
+
+### Migration
+
+**Clients de l’API v1.** Le contrat change sans nouvelle adresse. Voir la [rupture de contrat](API.md#rupture-de-contrat-297). #297
+
+- Une requête sans `exercice`, ou avec `null`, est calculée en 2027. Les montants changent sans modification de la requête.
+- `"exercice": 2026` renvoie un 422. Retirez le champ ou envoyez `2027`.
+- `regime_fp` vaut toujours `commun_unique`.
+- `reference_fiscale.statut` vaut `publie` et `reference_fiscale.source` décrit le Bulletin officiel. Les clés liées à l’adoption du projet de loi disparaissent.
+- Dans `/parametres`, `frais_pro` et `charges_famille` prennent la forme annuelle et `exercice_nouvelles_simulations` disparaît.
+
+**Paie de décembre 2026.** Elle n’est plus simulable après la mise à jour. Une instance qui en a encore besoin peut rester sur `v3.10.0`.
+
+**Limite connue.** Les nouvelles règles des contrats d’assurance retraite restent hors calcul. Une saisie de retraite déclenche un avertissement. #350
+
+Mise à jour directe depuis `v3.10.0`, sans migration de données. Une instance qui suit le tag `v3` ou `v3.10` ne reçoit pas cette version : adoptez le tag exact. Après publication sur GitHub, vérifiez que `v4.0.0`, `v4.0`, `v4` et `latest` ont le même digest sur GHCR et que `v3` n’a pas changé. Le déploiement reste manuel.
+
+```bash
+docker pull ghcr.io/zakmaf/3omar:v4.0.0
+```
+
+Recréez le conteneur avec cette image en conservant `APP_KEY`. Si `APP_VERSION` est imposée au démarrage, alignez sa valeur sur `v4.0.0` ou retirez la surcharge. Comparez le digest du conteneur à celui du tag exact, puis vérifiez l’accueil, `/api/v1/health` et l’absence de chaînes de requête et de référents dans les journaux d’accès. Le numéro annoncé par l’API ne prouve pas le digest déployé.
+
+---
+
 ## v3.10.0 - 2026-12-22
 
 Notes préparées le 22 décembre 2026 à Casablanca. La date de publication figure sur GitHub.
