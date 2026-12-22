@@ -71,7 +71,7 @@ section porte un attribut `data-result-section` que les contrats navigateur vér
 | 5 | `details` | Bulletin du salarié (pleine largeur), coût employeur détaillé et barème IR. |
 | 6 | `actions` | Partage, comparaison et liens secondaires. Masqué à l'impression. |
 
-Dans ces actions, « Modifier ma simulation » reprend la saisie du résultat courant par le même lien que le partage. « Nouvelle simulation » ouvre le calculateur sans reprise. Les deux actions ne changent ni la règle de confidentialité du lien, ni le calcul.
+Dans ces actions, « Modifier ma simulation » reprend la saisie du résultat courant par le même lien que le partage. « Nouvelle simulation » ouvre le calculateur sans reprise. Le bouton d’en-tête « Modifier la simulation » et les liens « Modifier le salaire de base » et « Simuler une cotisation CIMR » reprennent aussi la saisie. Ces actions ne changent ni la règle de confidentialité du lien, ni le calcul.
 
 Règles de composition :
 

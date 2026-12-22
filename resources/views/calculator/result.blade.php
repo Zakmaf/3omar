@@ -378,7 +378,8 @@
             @endif
         </div>
         <div class="d-flex flex-column flex-sm-row gap-2 no-print flex-shrink-0">
-            <a href="{{ route('calculator.index') }}" class="btn text-white fw-semibold" style="background:var(--g-500)">
+            {{-- Même saisie que le lien partagé : le formulaire revient prérempli. --}}
+            <a href="{{ route('calculator.index', ['s' => $share_payload ?? null]) }}" class="btn text-white fw-semibold" style="background:var(--g-500)" data-modifier-simulation>
                 <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>{{ __('ui.result.edit') }}
             </a>
             <button type="button" onclick="window.print()" class="btn fw-semibold" style="border:1px solid var(--ink-2);color:var(--ink-2)">
@@ -494,7 +495,7 @@
         } elseif ($marginalRate >= 30) {
             $takeaways[] = ['icon' => 'bi-percent', 'color' => 'var(--res-warn-ink)',
                 'text' => __('ui.result.takeaway_high_marginal_ir', ['rate' => $marginalRate]),
-                'cta_label' => __('ui.result.takeaway_cta_cimr'), 'cta_href' => route('calculator.index').'#step-cimr'];
+                'cta_label' => __('ui.result.takeaway_cta_cimr'), 'cta_href' => $lienRubrique('step-cimr')];
         }
 
         if ($r['sbi'] >= $cnssPlafond) {
@@ -506,7 +507,7 @@
         if (($r['cimr_taux'] ?? 0) == 0 && $marginalRate >= 20 && count($takeaways) < 3) {
             $takeaways[] = ['icon' => 'bi-piggy-bank', 'color' => 'var(--s-cot)',
                 'text' => __('ui.result.takeaway_no_cimr', ['rate' => $marginalRate]),
-                'cta_label' => __('ui.result.takeaway_cta_cimr'), 'cta_href' => route('calculator.index').'#step-cimr'];
+                'cta_label' => __('ui.result.takeaway_cta_cimr'), 'cta_href' => $lienRubrique('step-cimr')];
         }
 
         // Renvoie à la carte du coût employeur, qui porte les liens de chaque
@@ -600,7 +601,7 @@
             <li>
                 <span class="result-label">{{ __('ui.result.taxable_gross_salary') }}</span>
                 <span class="result-flow-amount" style="color:var(--s-info)">{{ $money($r['sbi']) }}</span>
-                <a href="{{ route('calculator.index') }}#step-remuneration" class="small mt-auto no-print">{{ __('ui.result.formula_cta_sbi') }}</a>
+                <a href="{{ $lienRubrique('step-remuneration') }}" class="small mt-auto no-print">{{ __('ui.result.formula_cta_sbi') }}</a>
             </li>
             <li>
                 <span class="result-flow-op">−</span>

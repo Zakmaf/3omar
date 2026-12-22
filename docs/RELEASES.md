@@ -19,6 +19,7 @@ Cette version majeure retire l’exercice 2026 du site et de l’API v1. Si vous
 
 ### Correctifs
 
+- Depuis le résultat, le bouton « Modifier la simulation » et les liens vers le salaire de base et la cotisation CIMR rouvrent le formulaire avec la saisie. Ils ouvraient un formulaire vide. #398 #438
 - La page Documentation affiche le barème et les frais professionnels de 2027. Elle présentait encore ceux de 2026. #297
 - Le profil Journaliste n’annonce plus de frais professionnels majorés, car la loi a supprimé ce régime. #297
 
@@ -36,17 +37,35 @@ Cette version majeure retire l’exercice 2026 du site et de l’API v1. Si vous
 - `reference_fiscale.statut` vaut `publie` et `reference_fiscale.source` décrit le Bulletin officiel. Les clés liées à l’adoption du projet de loi disparaissent.
 - Dans `/parametres`, `frais_pro` et `charges_famille` prennent la forme annuelle et `exercice_nouvelles_simulations` disparaît.
 
-**Paie de décembre 2026.** Elle n’est plus simulable après la mise à jour. Une instance qui en a encore besoin peut rester sur `v3.10.0`.
+**Paie de décembre 2026.** Elle n’est plus simulable après la mise à jour. Une instance qui en a encore besoin peut rester sur `v3.10.1`.
 
 **Limite connue.** Les nouvelles règles des contrats d’assurance retraite restent hors calcul. Une saisie de retraite déclenche un avertissement. #350
 
-Mise à jour directe depuis `v3.10.0`, sans migration de données. Une instance qui suit le tag `v3` ou `v3.10` ne reçoit pas cette version : adoptez le tag exact. Après publication sur GitHub, vérifiez que `v4.0.0`, `v4.0`, `v4` et `latest` ont le même digest sur GHCR et que `v3` n’a pas changé. Le déploiement reste manuel.
+Mise à jour directe depuis `v3.10.1`, sans migration de données. Une instance qui suit le tag `v3` ou `v3.10` ne reçoit pas cette version : adoptez le tag exact. Après publication sur GitHub, vérifiez que `v4.0.0`, `v4.0`, `v4` et `latest` ont le même digest sur GHCR et que `v3` n’a pas changé. Le déploiement reste manuel.
 
 ```bash
 docker pull ghcr.io/zakmaf/3omar:v4.0.0
 ```
 
 Recréez le conteneur avec cette image en conservant `APP_KEY`. Si `APP_VERSION` est imposée au démarrage, alignez sa valeur sur `v4.0.0` ou retirez la surcharge. Comparez le digest du conteneur à celui du tag exact, puis vérifiez l’accueil, `/api/v1/health` et l’absence de chaînes de requête et de référents dans les journaux d’accès. Le numéro annoncé par l’API ne prouve pas le digest déployé.
+
+---
+
+## v3.10.1 - 2026-12-22
+
+### Sécurité
+
+- Les images de production et de développement passent à [PHP 8.5.14](https://www.php.net/ChangeLog-8.php#8.5.14), qui corrige 15 failles de sécurité dans PHP (#432).
+
+### Migration
+
+Mise à jour directe depuis `v3.10.0`, sans migration de données ni changement du contrat de l’API. Cette version ne modifie pas les règles de paie.
+
+```bash
+docker pull ghcr.io/zakmaf/3omar:v3.10.1
+```
+
+Recréez le conteneur avec cette image : un redémarrage seul conserve l’ancienne. Gardez votre `APP_KEY`. Si `APP_VERSION` est imposée au démarrage, alignez sa valeur sur `v3.10.1` ou retirez la surcharge. Comparez le digest du conteneur à celui du tag exact et vérifiez l’accueil, `/api/v1/health` et l’absence de chaînes de requête et de référents dans les journaux d’accès.
 
 ---
 
