@@ -3,7 +3,7 @@
   "info": {
     "title": "3omar - Simulateur de salaire net marocain",
     "description": "API REST du simulateur de paie marocaine pour le secteur prive. Sans exercice ou avec exercice null, l'API v1 conserve le calcul 2026. Le profil 2027 est utilise sur demande explicite (PLF n° 60-26 (texte adopte) : texte approuve par la Chambre des conseillers le 2026-12-03 et transmis, adopte en deuxieme lecture par la Chambre des representants le 2026-12-07 ; publication au Bulletin officiel non verifiee).",
-    "version": "v3.9.0",
+    "version": "v3.10.0",
     "contact": {
       "name": "3omar",
       "url": "https://github.com/Zakmaf/3omar"

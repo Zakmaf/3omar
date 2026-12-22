@@ -1,5 +1,48 @@
 # Releases
 
+## v3.10.0 - 2026-12-22
+
+Notes préparées le 22 décembre 2026 à Casablanca. La date de publication figure sur GitHub.
+
+### Nouveautés
+
+- Les heures supplémentaires et les indemnités ont chacune un bouton d’ajout sous la liste, utilisable même quand elle est vide. Au clavier, le focus va au type de la ligne ajoutée et revient au bouton après une suppression. #57 #421
+
+### Améliorations
+
+- Le guide de paie 2026 distingue les règles documentées, les hypothèses du simulateur et les points qui restent à confirmer, sans changer les barèmes. #15 #403
+
+### Correctifs
+
+- Le formulaire accepte les taux d’assurance accidents du travail à trois décimales, par exemple `0,347 %`, sans modifier le plafond de saisie. #399 #400
+- Depuis le résultat, le lien de modification restaure la saisie dans le bon sens de calcul et dans le même exercice. Le lien de nouvelle simulation ouvre un formulaire vierge. #398 #401
+- Sur mobile, les champs et le bouton de suppression des lignes d’indemnités et d’heures supplémentaires restent dans leur carte. Sur écran large, l’aide sur le plafond ne décale plus les champs. #57 #408
+- Après un refus du serveur, une nouvelle ligne n’écrase plus une ligne restituée. Les messages d’erreur désignent les lignes dans l’ordre affiché. #57 #411 #419
+- L’aide sur le plafond des indemnités s’affiche dans la langue du formulaire en français, anglais, arabe et espagnol. #17 #413
+
+### Sécurité
+
+- Le correctif #410 a résolu les 27 avis publics relevés par l’audit Composer du verrou de production. Cette version livre les six composants Symfony concernés en 8.2.2 et Guzzle en 8.8.1, avec PSR-7 en 3.7.0. Les avis ne prouvent pas que l’ancienne application était exploitable. #406 #410 #414
+
+### Mise à jour de la stack
+
+- Le build de production et les jobs PHP de la CI utilisent Composer 2.11, comme le build de développement. PHP reste en 8.5.13. Dependabot regroupe les mises à jour qui touchent les deux Dockerfiles. #405 #407 #418
+- Laravel passe à 13.48.0, PHPUnit à 13.5.4 et Pint à 1.33.0. #414 #416 #415
+- Le harnais navigateur utilise Playwright 1.66.1 et détecte les versions incohérentes dans le volume de dépendances. #390 #395 #397 #412
+- Les tests vérifient l’effet de chaque cotisation d’assurance sur le net à payer, sans modifier les règles de calcul. #210 #409
+
+### Migration
+
+Mise à jour directe depuis `v3.9.0`, sans migration de données ni changement du schéma de l’API. Après publication sur GitHub, vérifiez que `v3.10.0`, `v3.10`, `v3` et `latest` ont le même digest sur GHCR. Le déploiement reste manuel.
+
+```bash
+docker pull ghcr.io/zakmaf/3omar:v3.10.0
+```
+
+Recréez le conteneur avec cette image en conservant `APP_KEY`. Si `APP_VERSION` est imposée au démarrage, alignez sa valeur sur `v3.10.0` ou retirez la surcharge. Comparez le digest du conteneur à celui du tag exact, puis vérifiez l’accueil, `/api/v1/health` et l’absence de chaînes de requête et de référents dans les journaux d’accès. Le numéro annoncé par l’API ne prouve pas le digest déployé.
+
+---
+
 ## v3.9.0 - 2026-12-13
 
 Notes préparées le 13 décembre 2026 à Casablanca. La date de publication figure sur GitHub.
