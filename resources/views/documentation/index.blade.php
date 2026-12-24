@@ -382,14 +382,14 @@
                             <tr><td>{{ __('ui.documentation.legal_hours') }}</td><td class="fw-bold">{{ $payroll['smig']['heures_legales'] }} {{ __('ui.documentation.hours_unit') }}</td></tr>
                         </tbody>
                     </table>
-                    <h6 class="fw-semibold">{{ __('ui.documentation.overtime_rates_title') }}</h6>
+                    <h2 class="h6 fw-semibold">{{ __('ui.documentation.overtime_rates_title') }}</h2>
                     <table class="table table-sm">
                         <thead class="table-light"><tr><th>{{ __('ui.documentation.col_type') }}</th><th class="text-center">{{ __('ui.documentation.col_surcharge') }}</th></tr></thead>
                         <tbody>
                             @foreach($payroll['heures_sup']['majorations'] as $type => $taux)
                             <tr>
                                 <td>{{ $payroll['heures_sup']['labels'][$type] ?? $type }}</td>
-                                <td class="text-center fw-bold" style="color:{{ $taux >= 1.0 ? 'var(--s-tax)' : ($taux >= 0.5 ? 'var(--s-warn)' : 'var(--s-info)') }}">
+                                <td class="text-center fw-bold" style="color:{{ $taux >= 1.0 ? 'var(--s-tax)' : ($taux >= 0.5 ? 'var(--s-warn-ink)' : 'var(--s-info)') }}">
                                     +{{ round($taux * 100) }}%
                                 </td>
                             </tr>

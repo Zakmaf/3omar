@@ -789,7 +789,7 @@
 
                         @if($r['total_avantages_cnss_exoneres'] > 0)
                         <tr class="row-brut">
-                            <td class="px-3 py-2">{{ __('ui.result.cnss_exempt_line') }} <span class="badge text-bg-info text-white ms-1">{{ __('ui.result.cnss_exempt_badge') }}</span></td>
+                            <td class="px-3 py-2">{{ __('ui.result.cnss_exempt_line') }} <span class="badge ms-1" style="background:var(--s-cot-bg);color:var(--s-cot)">{{ __('ui.result.cnss_exempt_badge') }}</span></td>
                             <td class="text-end px-3 py-2 result-muted">-</td>
                             <td class="text-end px-3 py-2 result-muted">-</td>
                             <td class="text-end px-3 py-2 fw-semibold" style="color:var(--s-info)"><span class="num">{{ $fmt($r['total_avantages_cnss_exoneres']) }}</span></td>
