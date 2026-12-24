@@ -6,7 +6,7 @@
     // Le formulaire rouvert porte la même saisie et le même exercice que l'exemple.
     $ctaUrl = route('calculator.index', ['s' => $guide['cta_payload']]);
     $format = fn (array $v) => match ($v['type']) {
-        'money' => number_format($v['value'], 2, ',', ' ').__('ui.result.unit_mad_month'),
+        'money' => number_format($v['value'], 2, ',', "\u{00A0}").__('ui.result.unit_mad_month'),
         'pct' => rtrim(rtrim(number_format($v['value'] * 100, 2, ',', ' '), '0'), ',').' %',
         'years' => __('ui.guides.common.years', ['count' => $v['value']]),
     };
@@ -54,7 +54,7 @@
                     <h2 class="h4 fw-bold mb-2" id="guide-example-title">{{ __('ui.guides.common.example_title') }}</h2>
                     <p class="mb-0" style="color:var(--ink-2)">{{ __($t.'.example_intro', $p) }}</p>
                 </div>
-                <div class="table-responsive">
+                <div class="table-responsive" tabindex="0" role="region" aria-labelledby="guide-example-title" data-table-scroll>
                     <table class="table mb-0" aria-labelledby="guide-example-title">
                         <tbody>
                             @foreach ($guide['example'] as $row)
@@ -67,7 +67,7 @@
                     </table>
                 </div>
                 <div class="p-4">
-                    <p class="small mb-3" style="color:var(--ink-3)">
+                    <p class="small mb-3" style="color:var(--ink-2)">
                         <i class="bi bi-cpu me-1" aria-hidden="true"></i>{{ __('ui.guides.common.example_note') }}
                     </p>
                     <a href="{{ $ctaUrl }}" class="btn fw-semibold" style="color:var(--g-500);border:1px solid var(--g-500)">
@@ -148,7 +148,7 @@
     {{-- CTA final --}}
     <section class="text-center my-5 py-4" aria-labelledby="guide-cta-title">
         <h2 id="guide-cta-title" class="h4 fw-bold mb-2">{{ __('ui.guides.common.cta_title') }}</h2>
-        <p class="mb-4" style="color:var(--ink-3)">{{ __('ui.guides.common.cta_text') }}</p>
+        <p class="mb-4" style="color:var(--ink-2)">{{ __('ui.guides.common.cta_text') }}</p>
         <div class="d-flex flex-wrap gap-3 justify-content-center">
             <a href="{{ $ctaUrl }}" class="btn btn-lg px-5 text-white fw-semibold" style="background:var(--g-500)">
                 <i class="bi bi-calculator me-2" aria-hidden="true"></i>{{ __($t.'.cta') }}

@@ -170,7 +170,7 @@ class ValidationBoundsTest extends TestCase
             $this->withSession(['locale' => $locale])
                 ->post('/calculateur/calculer', $input)
                 ->assertOk()
-                ->assertSee($message);
+                ->assertSeeText($message);
         }
 
         $avertissements = $this->postJson('/api/v1/simuler/brut-vers-net', $input)

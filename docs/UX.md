@@ -16,6 +16,14 @@
 - La page documentation distingue paramètres, hypothèses et références citées.
 - Le mode net → brut (V1.1) utilise le même formulaire avec un sélecteur de mode en tête — pas de page séparée.
 
+## Couleurs du texte (#458)
+
+Utiliser `--ink` ou `--ink-2` pour un texte, jamais `--ink-3`. Pour un texte
+d'avertissement, `--s-warn-ink` : `--s-warn` reste réservé aux icônes et aux
+bordures. Sur un fond de couleur portant du texte blanc, choisir une couleur
+fixe, car les couleurs sémantiques s'éclaircissent en thème sombre. Le contrat
+`pages-publiques` le vérifie sur cinq pages dans les deux thèmes.
+
 ## Aperçu de l’accueil (#114)
 
 « Et en net, ça fait combien ? » est la question de départ. Salma, salariée
@@ -83,6 +91,11 @@ Règles de composition :
   paragraphe arabe inverse les groupes de chiffres séparés par une espace
   (`254,50 14` au lieu de `14 254,50`). Les montants insérés dans une traduction passent
   par le même traitement.
+- **Autres pages (#440).** Un montant sans isolation LTR, dans une cellule ou une phrase
+  traduite, sépare ses milliers par une espace insécable (U+00A0). Les écarts signés de la
+  comparaison et les nombres décimaux des avertissements du moteur sont isolés dans
+  `<bdi dir="ltr">`, ce qui garde aussi le signe à gauche. Le contrat navigateur
+  `montants-rtl` mesure la position des groupes en français et en arabe.
 - **L'unité peut passer à la ligne, pas le nombre.** Dans les tableaux, l'unité figure dans
   l'en-tête de colonne et n'est pas répétée sur les totaux.
 - **Tableaux denses.** Sous 768 px (téléphone, tablette portrait, zoom 200 %), les tableaux
@@ -166,13 +179,18 @@ paramètres utiles. Une page éditoriale écarte ainsi les données de simulatio
 Les tests couvrent les [anciens clients](../tests/Feature/RetourNavigationCompatibiliteTest.php)
 et [deux onglets réels](../tests/browser/contracts/retour-multi-onglets.spec.js).
 
-### Corriger une ligne d’heures supplémentaires (#324)
+### Corriger un champ refusé (#324, #442)
 
-Après un refus du serveur, le résumé reçoit le focus et relie le message au
-champ de la ligne concernée. Activer le lien ouvre la rubrique et place le
-focus sur ce champ, qui annonce le message associé. Les autres lignes
-restent inchangées. Le contrat navigateur `erreurs-heures` vérifie ce retour
-sur mobile en français et en arabe RTL.
+Après un refus du serveur, le résumé reçoit le focus et relie chaque message
+au champ concerné, lignes répétables comprises. Activer le lien ouvre la
+rubrique et place le focus sur ce champ, qui annonce son aide puis le message
+affiché dessous. Les autres champs restent inchangés.
+
+Pour un nouveau champ de saisie, ajouter son nom à `$champsRelies` dans la vue
+du calculateur, `{{ $ariaChamp('nom', 'idAide') }}` sur le champ et le composant
+`x-erreur-champ` après lui. `ErreursChampsCalculateurTest` vérifie les
+champs reliés dans les quatre langues. Les contrats navigateur `erreurs-champs` et
+`erreurs-heures` vérifient le retour sur mobile en français et en arabe RTL.
 
 ## Lignes répétables du formulaire (#57)
 
@@ -227,6 +245,15 @@ et [après](ux/58-regles/en390.png). Autres vues en
 en [espagnol à 320 px](ux/58-regles/es320.png) et
 [sur ordinateur](ux/58-regles/fr1440.png).
 
+## Thème sombre et impression (#456)
+
+Bootstrap garde `table-light`, `table-danger` et `table-warning` clairs en thème
+sombre. Le layout leur donne un fond et une encre du thème : ne pas fixer de
+couleur dans la vue. L'impression passe en thème clair, car les navigateurs
+n'impriment pas les fonds, puis rend le thème affiché sans modifier la préférence
+du visiteur. Le contrat `theme-sombre` mesure le contraste de ces lignes et
+imprime une page de résultat.
+
 ## Harnais de vérification navigateur
 
 Les exigences de mise en page et d'accessibilité sont vérifiées par mesure dans un
@@ -280,5 +307,5 @@ Les captures durables et leur inventaire sont dans
 
 - Tester le parcours avec de vrais salariés, gestionnaires de paie et utilisateurs mobiles.
 - Mesurer le taux d'abandon du formulaire sans collecter de données salariales.
-- Traiter le contraste du jeton `--ink-3` au niveau de la charte : il plafonne à 3,7:1 sur fond blanc et reste non conforme AA sur les pages autres que le résultat.
+- Décider du jeton `--ink-3` dans la charte : il plafonne à 3,7:1 sur fond blanc. Les vues l’ont abandonné pour le texte (#458) et le gardent pour les bordures et les icônes décoratives.
 - Mesurer l'impact du toggle brut/net sur la complétion du formulaire.

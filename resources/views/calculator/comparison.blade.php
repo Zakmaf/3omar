@@ -46,7 +46,8 @@
 @section('content')
 <div class="container">
     @php
-        $mad = fn ($amount) => number_format((float) $amount, 2, ',', ' ');
+        // Espace insécable : une espace ordinaire inverse les groupes en arabe (#440).
+        $mad = fn ($amount) => number_format((float) $amount, 2, ',', "\u{00A0}");
         $madMonth = fn ($amount) => $mad($amount).__('ui.result.unit_mad_month');
         $signed = fn ($amount) => ((float) $amount > 0 ? '+ ' : ((float) $amount < 0 ? '- ' : '')).$mad(abs((float) $amount));
 
@@ -77,19 +78,19 @@
             : null;
         $inputRows = [
             // Exercice appliqué par le moteur (#281) : absent et explicite s'affichent à l'identique.
-            ['label' => 'fiscal_year', 'a' => $a['exercice'], 'b' => $b['exercice'], 'format' => 'year'],
-            ['label' => 'base_salary', 'a' => $inputRow($a, 'salaire_base'), 'b' => $inputRow($b, 'salaire_base'), 'format' => 'mad'],
-            ['label' => 'net_target', 'a' => $inputRow($a, 'net_cible'), 'b' => $inputRow($b, 'net_cible'), 'format' => 'mad'],
-            ['label' => 'seniority', 'a' => $a['nb_annees_anciennete'], 'b' => $b['nb_annees_anciennete'], 'format' => 'years'],
-            ['label' => 'other_bonuses', 'a' => $a['autres_primes'], 'b' => $b['autres_primes'], 'format' => 'mad'],
-            ['label' => 'overtime', 'a' => $overtime($a), 'b' => $overtime($b), 'format' => 'mad'],
-            ['label' => 'allowances', 'a' => $a['total_indemnites'], 'b' => $b['total_indemnites'], 'format' => 'mad'],
-            ['label' => 'cimr_rate', 'a' => $a['cimr_taux'] * 100, 'b' => $b['cimr_taux'] * 100, 'format' => 'pct'],
-            ['label' => 'retirement_amount', 'a' => $inputRow($a, 'retraite_complementaire_mensuel'), 'b' => $inputRow($b, 'retraite_complementaire_mensuel'), 'format' => 'mad'],
-            ['label' => 'retirement_mode', 'a' => $rcMode($a), 'b' => $rcMode($b), 'format' => 'text'],
-            ['label' => 'employee_mutuelle', 'a' => $a['mutuelle_salarie'], 'b' => $b['mutuelle_salarie'], 'format' => 'mad'],
-            ['label' => 'dependents', 'a' => $a['nb_personnes'], 'b' => $b['nb_personnes'], 'format' => 'count'],
-            ['label' => 'pro_expenses', 'a' => $inputRow($a, 'type_frais_pro') ?? 'commun', 'b' => $inputRow($b, 'type_frais_pro') ?? 'commun', 'format' => 'category'],
+            ['label' => 'fiscal_year', 'champs' => ['exercice'], 'a' => $a['exercice'], 'b' => $b['exercice'], 'format' => 'year'],
+            ['label' => 'base_salary', 'champs' => ['salaire_base', 'mode'], 'a' => $inputRow($a, 'salaire_base'), 'b' => $inputRow($b, 'salaire_base'), 'format' => 'mad'],
+            ['label' => 'net_target', 'champs' => ['net_cible', 'mode'], 'a' => $inputRow($a, 'net_cible'), 'b' => $inputRow($b, 'net_cible'), 'format' => 'mad'],
+            ['label' => 'seniority', 'champs' => ['nb_annees_anciennete'], 'a' => $a['nb_annees_anciennete'], 'b' => $b['nb_annees_anciennete'], 'format' => 'years'],
+            ['label' => 'other_bonuses', 'champs' => ['autres_primes'], 'a' => $a['autres_primes'], 'b' => $b['autres_primes'], 'format' => 'mad'],
+            ['label' => 'overtime', 'champs' => ['heures_sup'], 'a' => $overtime($a), 'b' => $overtime($b), 'format' => 'mad'],
+            ['label' => 'allowances', 'champs' => ['indemnites'], 'a' => $a['total_indemnites'], 'b' => $b['total_indemnites'], 'format' => 'mad'],
+            ['label' => 'cimr_rate', 'champs' => ['cimr_taux'], 'a' => $a['cimr_taux'] * 100, 'b' => $b['cimr_taux'] * 100, 'format' => 'pct'],
+            ['label' => 'retirement_amount', 'champs' => ['retraite_complementaire_mensuel'], 'a' => $inputRow($a, 'retraite_complementaire_mensuel'), 'b' => $inputRow($b, 'retraite_complementaire_mensuel'), 'format' => 'mad'],
+            ['label' => 'retirement_mode', 'champs' => ['rc_mode'], 'a' => $rcMode($a), 'b' => $rcMode($b), 'format' => 'text'],
+            ['label' => 'employee_mutuelle', 'champs' => ['mutuelle_salarie'], 'a' => $a['mutuelle_salarie'], 'b' => $b['mutuelle_salarie'], 'format' => 'mad'],
+            ['label' => 'dependents', 'champs' => ['nb_enfants', 'conjoint_charge'], 'a' => $a['nb_personnes'], 'b' => $b['nb_personnes'], 'format' => 'count'],
+            ['label' => 'pro_expenses', 'champs' => ['type_frais_pro'], 'a' => $inputRow($a, 'type_frais_pro') ?? 'commun', 'b' => $inputRow($b, 'type_frais_pro') ?? 'commun', 'format' => 'category'],
         ];
 
         $categoryLabels = [
@@ -129,9 +130,14 @@
 
         $shownChanges = array_values(array_filter($visibleRows, fn (array $row) => $row['changed']));
 
-        // Les scénarios peuvent différer sur une entrée avancée absente du tableau
-        // ci-dessus : on le dit explicitement plutôt que d'afficher « identiques ».
-        $hiddenDifferences = $shownChanges === [] ? $differences : [];
+        // Une saisie peut différer sans modifier une ligne du tableau ci-dessus : elle
+        // est alors nommée sous le tableau, dans la langue active (#441).
+        $autresSaisies = array_map(
+            fn (string $champ) => __('validation.attributes.'.$champ),
+            app(\App\Services\SimulationComparator::class)->saisiesNonAffichees(
+                $differences, $a, $b, array_merge(...array_column($shownChanges, 'champs')),
+            ),
+        );
 
         $comparisonUrl = route('calculator.comparer', ['a' => $payload_a, 'b' => $payload_b]);
     @endphp
@@ -170,12 +176,12 @@
                 <div class="eyebrow mb-2">{{ __('ui.comparison.metrics.'.$metric['label']) }}</div>
                 <div class="d-flex align-items-baseline gap-2 flex-wrap">
                     <span class="h3 fw-bold mb-0 cmp-num" style="color:{{ $toneColor[$t] }}">
-                        {{ $signed($metric['ecart']) }}
+                        <bdi dir="ltr">{{ $signed($metric['ecart']) }}</bdi>
                     </span>
-                    <span class="small" style="color:var(--ink-3)">{{ __('ui.result.unit_mad_month_label') }}</span>
+                    <span class="small" style="color:var(--ink-2)">{{ __('ui.result.unit_mad_month_label') }}</span>
                     @if ($metric['ecart_pct'] !== null)
                     <span class="badge rounded-pill" style="background:var(--g-50);color:var(--g-700)">
-                        {{ $signed($metric['ecart_pct']) }} %
+                        <bdi dir="ltr">{{ $signed($metric['ecart_pct']) }} %</bdi>
                     </span>
                     @endif
                 </div>
@@ -206,8 +212,8 @@
             @endforeach
         </div>
 
-        @if ($shownChanges === [] && $hiddenDifferences === [])
-        <p class="small mb-0" style="color:var(--ink-3)">
+        @if ($shownChanges === [] && $autresSaisies === [])
+        <p class="small mb-0" style="color:var(--ink-2)">
             <i class="bi bi-info-circle me-1" aria-hidden="true"></i>{{ __('ui.comparison.inputs_identical') }}
         </p>
         @else
@@ -240,11 +246,11 @@
         </div>
         @endif
 
-        @if ($hiddenDifferences !== [])
+        @if ($autresSaisies !== [])
         <p class="small mb-0 mt-3" style="color:var(--ink-2)">
             <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
             {{ __('ui.comparison.inputs_advanced_diff') }}
-            <span class="cmp-num">{{ implode(', ', array_column($hiddenDifferences, 'field')) }}</span>
+            <span data-autres-saisies>{{ implode(__('ui.comparison.list_separator'), $autresSaisies) }}</span>
         </p>
         @endif
     </section>
@@ -275,9 +281,9 @@
                         </th>
                         <td class="text-end cmp-num">{{ $mad($metric['a']) }}</td>
                         <td class="text-end cmp-num">{{ $mad($metric['b']) }}</td>
-                        <td class="text-end cmp-num fw-semibold" style="color:{{ $toneColor[$t] }}">{{ $signed($metric['ecart']) }}</td>
+                        <td class="text-end cmp-num fw-semibold" style="color:{{ $toneColor[$t] }}"><bdi dir="ltr">{{ $signed($metric['ecart']) }}</bdi></td>
                         <td class="text-end cmp-num" style="color:{{ $toneColor[$t] }}">
-                            {{ $metric['ecart_pct'] === null ? '-' : $signed($metric['ecart_pct']).' %' }}
+                            <bdi dir="ltr">{{ $metric['ecart_pct'] === null ? '-' : $signed($metric['ecart_pct']).' %' }}</bdi>
                         </td>
                     </tr>
                     @endforeach
@@ -299,7 +305,7 @@
         </h2>
         <ul class="small mb-0" style="color:var(--ink-2)">
             @foreach ($allWarnings as $warning)
-            <li>{{ $warning }}</li>
+            <li><x-avertissement-moteur :message="$warning" /></li>
             @endforeach
         </ul>
     </section>
@@ -320,7 +326,7 @@
                 <i class="bi bi-clipboard me-1" aria-hidden="true"></i><span>{{ __('ui.result.share_copy') }}</span>
             </button>
         </div>
-        <p class="small mb-3" style="color:var(--s-warn)">
+        <p class="small mb-3" style="color:var(--s-warn-ink)">
             <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>{{ __('ui.result.share_privacy_warning') }}
         </p>
 

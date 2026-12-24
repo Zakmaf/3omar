@@ -527,7 +527,7 @@
             <h3 class="h6 fw-bold mb-2"><i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>{{ __('ui.result.warnings_title') }}</h3>
             <ul class="mb-0">
                 @foreach ($reglementaires as $w)
-                <li>{{ $w }}</li>
+                <li><x-avertissement-moteur :message="$w" /></li>
                 @endforeach
             </ul>
         </div>
@@ -538,7 +538,7 @@
             <h3 class="h6 fw-bold mb-2"><i class="bi bi-exclamation-circle-fill me-2" aria-hidden="true"></i>{{ __('ui.result.checks_title') }}</h3>
             <ul class="mb-0">
                 @foreach ($verifications as $w)
-                <li>{{ $w }}</li>
+                <li><x-avertissement-moteur :message="$w" /></li>
                 @endforeach
             </ul>
         </div>
@@ -549,7 +549,7 @@
             <h3 class="h6 fw-bold mb-2"><i class="bi bi-info-circle-fill me-2" style="color:var(--s-info)" aria-hidden="true"></i>{{ __('ui.result.assumptions_title') }}</h3>
             <ul class="mb-0 small">
                 @foreach ($hypotheses as $w)
-                <li>{{ $w }}</li>
+                <li><x-avertissement-moteur :message="$w" /></li>
                 @endforeach
             </ul>
         </div>
@@ -789,7 +789,7 @@
 
                         @if($r['total_avantages_cnss_exoneres'] > 0)
                         <tr class="row-brut">
-                            <td class="px-3 py-2">{{ __('ui.result.cnss_exempt_line') }} <span class="badge text-bg-info text-white ms-1">{{ __('ui.result.cnss_exempt_badge') }}</span></td>
+                            <td class="px-3 py-2">{{ __('ui.result.cnss_exempt_line') }} <span class="badge ms-1" style="background:var(--s-cot-bg);color:var(--s-cot)">{{ __('ui.result.cnss_exempt_badge') }}</span></td>
                             <td class="text-end px-3 py-2 result-muted">-</td>
                             <td class="text-end px-3 py-2 result-muted">-</td>
                             <td class="text-end px-3 py-2 fw-semibold" style="color:var(--s-info)"><span class="num">{{ $fmt($r['total_avantages_cnss_exoneres']) }}</span></td>
@@ -1173,7 +1173,7 @@
                             @if($r['charges_famille'] > 0)
                             <tr>
                                 <th scope="row" class="fw-normal result-muted">{{ __('ui.result.family_charges') }}</th>
-                                <td class="fw-semibold text-end" style="color:var(--s-succ)">{{ $money($r['charges_famille'], 'ui.result.unit_mad_year_label', '− ') }}</td>
+                                <td class="fw-semibold text-end" style="color:var(--s-succ)">{{ $money($r['charges_famille'], 'ui.result.unit_mad_month_label', '− ') }}</td>
                             </tr>
                             @endif
                             <tr class="table-warning">

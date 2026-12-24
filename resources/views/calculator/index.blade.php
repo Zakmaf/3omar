@@ -300,19 +300,44 @@
         <p class="page-intro mb-0" style="color:var(--ink-2)">{{ __('ui.calculator.submit_hint') }}</p>
     </header>
 
+    @php
+        // Champs reliés à leur erreur (#324, #442). L'id d'un champ est son nom, sauf exception.
+        $idsParticuliers = ['jours_travailles' => 'joursTravailles', 'cimr_taux' => 'cimrTaux', 'cimr_taux_employeur' => 'cimrTauxEmployeur'];
+        $champsRelies = [
+            'salaire_base', 'net_cible', 'autres_primes', 'avantages_cnss', 'rc_mode', 'retraite_complementaire_mensuel',
+            'rc_part_employeur', 'amo_mode', 'amo_taux_salarie', 'mutuelle_salarie', 'mutuelle_patronale',
+            'assurance_at_taux', 'assurance_rc_pro', 'retenues_exonerees_ir', 'retenues_imposees_ir', ...array_keys($idsParticuliers),
+        ];
+        $idChamp = function (string $champ) use ($idsParticuliers, $champsRelies): ?string {
+            if (in_array($champ, $champsRelies, true)) {
+                return $idsParticuliers[$champ] ?? $champ;
+            }
+
+            // Une ligne répétable garde sa clé d'envoi dans son id, si le formulaire l'a restituée.
+            return preg_match('/^(heures_sup|indemnites)\.([0-9]+)\.(type|nb_heures|montant)$/D', $champ, $ligne)
+                && is_array(old("{$ligne[1]}.{$ligne[2]}")) ? "{$ligne[1]}_{$ligne[2]}_{$ligne[3]}" : null;
+        };
+
+        // Attributs ARIA d'un champ : ses aides, puis son message s'il est en erreur.
+        $ariaChamp = function (string $champ, string $aides = '') use ($errors, $idChamp): \Illuminate\Support\HtmlString {
+            $enErreur = $errors->has($champ);
+            $descriptions = trim($aides.($enErreur ? ' '.$idChamp($champ).'_erreur' : ''));
+
+            return new \Illuminate\Support\HtmlString(trim(
+                ($enErreur ? 'aria-invalid="true" ' : '').($descriptions !== '' ? 'aria-describedby="'.e($descriptions).'"' : ''),
+            ));
+        };
+    @endphp
+
     @if ($errors->any())
     <div class="alert alert-danger border-0 shadow-sm mb-4" role="alert" tabindex="-1" id="formErrors">
         <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i><strong>{{ __('ui.calculator.errors') }}</strong>
         <ul class="mb-0 mt-1">
             @foreach ($errors->getMessages() as $champ => $messages)
-                @php
-                    $idChamp = preg_match('/^heures_sup\.([0-9]+)\.nb_heures$/D', $champ, $ligne)
-                        && is_array(old('heures_sup.'.$ligne[1])) ? 'heures_sup_'.$ligne[1].'_nb_heures' : null;
-                @endphp
                 @foreach ($messages as $error)
                     <li>
-                        @if ($idChamp)
-                            <a class="alert-link" href="#{{ $idChamp }}" data-champ-erreur="{{ $idChamp }}">{{ $error }}</a>
+                        @if ($cible = $idChamp($champ))
+                            <a class="alert-link" href="#{{ $cible }}" data-champ-erreur="{{ $cible }}">{{ $error }}</a>
                         @else
                             {{ $error }}
                         @endif
@@ -475,8 +500,9 @@
                                        class="form-control @error('net_cible') is-invalid @enderror"
                                        value="{{ old('net_cible', 8000) }}"
                                        min="0.01" step="0.01" placeholder="Ex : 8 000" inputmode="decimal"
-                                       aria-describedby="netCibleHelp">
+                                       {{ $ariaChamp('net_cible', 'netCibleHelp') }}>
                                 <span class="input-group-text">{{ __('ui.result.unit_mad_month_label') }}</span>
+                                <x-erreur-champ champ="net_cible" id="net_cible" />
                             </div>
                             <div class="form-text" id="netCibleHelp">{{ __('ui.calculator.net_target_help') }}</div>
                         </div>
@@ -488,10 +514,11 @@
                                        class="form-control @error('salaire_base') is-invalid @enderror"
                                        value="{{ old('salaire_base', 5000) }}"
                                        min="0" step="0.01" placeholder="Ex : 8 500" inputmode="decimal"
-                                       aria-describedby="salaireBaseHelp">
+                                       {{ $ariaChamp('salaire_base', 'salaireBaseHelp') }}>
                                 <span class="input-group-text">{{ __('ui.result.unit_mad_month_label') }}</span>
+                                <x-erreur-champ champ="salaire_base" id="salaire_base" />
                             </div>
-                            <div class="form-text" id="salaireBaseHelp">{{ __('ui.calculator.base_salary_help', ['smig' => number_format(config('payroll.smig.mensuel'), 2, ',', ' ')]) }}</div>
+                            <div class="form-text" id="salaireBaseHelp">{{ __('ui.calculator.base_salary_help', ['smig' => number_format(config('payroll.smig.mensuel'), 2, ',', "\u{00A0}")]) }}</div>
                         </div>
 
                         {{-- Exercice fiscal (#281, #349) : une seule année, fixe et visible,
@@ -527,7 +554,7 @@
                                 <option value="artiste"     {{ old('type_frais_pro','commun') === 'artiste'     ? 'selected' : '' }}>{{ __('ui.calculator.category_artist') }}</option>
                             </select>
                             {{-- Plafond mensuel lu dans le profil de l'exercice porté par le formulaire (#349). --}}
-                            <div class="form-text">{{ __('ui.calculator.category_help', ['cap' => number_format($ef['plafond_fp'], 2, ',', ' ')]) }} ({{ __('ui.fiscal_year.parameters_of', ['exercice' => $ef['exercice']]) }})</div>
+                            <div class="form-text">{{ __('ui.calculator.category_help', ['cap' => number_format($ef['plafond_fp'], 2, ',', "\u{00A0}")]) }} ({{ __('ui.fiscal_year.parameters_of', ['exercice' => $ef['exercice']]) }})</div>
                         </div>
 
                     </div>
@@ -603,9 +630,11 @@
                             <div class="input-group">
                                 <input type="number" name="autres_primes" id="autres_primes"
                                        class="form-control @error('autres_primes') is-invalid @enderror"
+                                       {{ $ariaChamp('autres_primes') }}
                                        value="{{ $oldPrimesImposables }}"
                                        min="0" step="0.01" placeholder="0">
                                 <span class="input-group-text">{{ __('ui.result.unit_mad_month_label') }}</span>
+                                <x-erreur-champ champ="autres_primes" id="autres_primes" />
                             </div>
                             <div class="form-text">{{ __('ui.calculator.taxable_bonuses_help') }}</div>
                         </div>
@@ -627,7 +656,8 @@
                                 <div class="hs-row row g-2 mb-3 align-items-end">
                                     <div class="col-12 col-md-7">
                                         <label class="form-label small mb-1" for="heures_sup_{{ $i }}_type">{{ __('ui.calculator.type_label') }}</label>
-                                        <select name="heures_sup[{{ $i }}][type]" id="heures_sup_{{ $i }}_type" class="form-select form-select-sm">
+                                        <select name="heures_sup[{{ $i }}][type]" id="heures_sup_{{ $i }}_type"
+                                                class="form-select form-select-sm @error("heures_sup.$i.type") is-invalid @enderror" {{ $ariaChamp("heures_sup.$i.type") }}>
                                             @foreach($hs_labels as $key => $label)
                                             <option value="{{ $key }}" {{ ($hs['type'] ?? '') === $key ? 'selected' : '' }}>{{ $label }}</option>
                                             @endforeach
@@ -641,7 +671,7 @@
                                         <label class="form-label small mb-1" for="{{ $idHeures }}">{{ __('ui.calculator.hours_label') }}</label>
                                         <input type="number" name="heures_sup[{{ $i }}][nb_heures]" id="{{ $idHeures }}"
                                                class="form-control form-control-sm @error($cleHeures) is-invalid @enderror"
-                                               @error($cleHeures) aria-invalid="true" aria-describedby="{{ $idHeures }}_erreur" @enderror
+                                               {{ $ariaChamp($cleHeures) }}
                                                value="{{ $hs['nb_heures'] ?? '' }}" min="0" step="0.5">
                                     </div>
                                     <div class="col-auto col-md-1">
@@ -649,9 +679,8 @@
                                             <i class="bi bi-trash" aria-hidden="true"></i>
                                         </button>
                                     </div>
-                                    @error($cleHeures)
-                                        <div id="{{ $idHeures }}_erreur" class="col-12 small text-danger-emphasis">{{ $message }}</div>
-                                    @enderror
+                                    <x-erreur-champ champ="heures_sup.{{ $i }}.type" id="heures_sup_{{ $i }}_type" ligne />
+                                    <x-erreur-champ :champ="$cleHeures" :id="$idHeures" ligne />
                                 </div>
                                 @endforeach
                             @endif
@@ -679,12 +708,14 @@
                                 <label class="form-label small mb-1 fw-semibold" for="joursTravailles">{{ __('ui.calculator.working_days_label') }}</label>
                                 <input type="number" name="jours_travailles" id="joursTravailles"
                                        class="form-control form-control-sm @error('jours_travailles') is-invalid @enderror"
+                                       {{ $ariaChamp('jours_travailles') }}
                                        value="{{ old('jours_travailles', config('payroll.jours_travailles_defaut')) }}"
                                        min="1" max="31" step="1">
                             </div>
                             <div class="col-5">
                                 <div class="form-text mb-1">{{ __('ui.calculator.working_days_help') }}</div>
                             </div>
+                            <x-erreur-champ champ="jours_travailles" id="joursTravailles" ligne />
                         </div>
                         <div id="indemniteContainer">
                             @if(old('indemnites'))
@@ -692,8 +723,9 @@
                                 <div class="ind-row row g-2 mb-3 align-items-end">
                                     <div class="col-12 col-md-7">
                                         <label class="form-label small mb-1" for="indemnites_{{ $i }}_type">{{ __('ui.calculator.allowance_type_label') }}</label>
-                                        <select name="indemnites[{{ $i }}][type]" id="indemnites_{{ $i }}_type" class="form-select form-select-sm ind-type-select"
-                                                aria-describedby="indemnites_{{ $i }}_plafond">
+                                        <select name="indemnites[{{ $i }}][type]" id="indemnites_{{ $i }}_type"
+                                                class="form-select form-select-sm ind-type-select @error("indemnites.$i.type") is-invalid @enderror"
+                                                {{ $ariaChamp("indemnites.$i.type", "indemnites_{$i}_plafond") }}>
                                             @foreach($indemnites_config as $key => $cfg)
                                             <option value="{{ $key }}" {{ ($ind['type'] ?? '') === $key ? 'selected' : '' }}>
                                                 {{ $cfg['label'] }}
@@ -705,7 +737,8 @@
                                         <label class="form-label small mb-1" for="indemnites_{{ $i }}_montant">{{ __('ui.calculator.allowance_amount_label') }}</label>
                                         <div class="input-group input-group-sm">
                                             <input type="number" name="indemnites[{{ $i }}][montant]" id="indemnites_{{ $i }}_montant"
-                                                   class="form-control form-control-sm" aria-describedby="indemnites_{{ $i }}_plafond"
+                                                   class="form-control form-control-sm @error("indemnites.$i.montant") is-invalid @enderror"
+                                                   {{ $ariaChamp("indemnites.$i.montant", "indemnites_{$i}_plafond") }}
                                                    value="{{ $ind['montant'] ?? '' }}" min="0" step="0.01">
                                             <span class="input-group-text">{{ __('ui.result.unit_mad_month_label') }}</span>
                                         </div>
@@ -715,6 +748,8 @@
                                             <i class="bi bi-trash" aria-hidden="true"></i>
                                         </button>
                                     </div>
+                                    <x-erreur-champ champ="indemnites.{{ $i }}.type" id="indemnites_{{ $i }}_type" ligne />
+                                    <x-erreur-champ champ="indemnites.{{ $i }}.montant" id="indemnites_{{ $i }}_montant" ligne />
                                     {{-- Sous les champs alignés en bas : l'aide ne les décale plus (#57). --}}
                                     <div class="col-12">
                                         <div class="form-text mt-0 ind-plafond-hint" id="indemnites_{{ $i }}_plafond"></div>
@@ -746,9 +781,11 @@
                             <div class="input-group">
                                 <input type="number" name="avantages_cnss" id="avantages_cnss"
                                        class="form-control @error('avantages_cnss') is-invalid @enderror"
+                                       {{ $ariaChamp('avantages_cnss') }}
                                        value="{{ old('avantages_cnss', 0) }}"
                                        min="0" step="0.01" placeholder="0">
                                 <span class="input-group-text">{{ __('ui.result.unit_mad_month_label') }}</span>
+                                <x-erreur-champ champ="avantages_cnss" id="avantages_cnss" />
                             </div>
                             <div class="form-text">{{ __('ui.calculator.cnss_exempt_consolidated_help') }}</div>
                         </div>
@@ -777,9 +814,11 @@
                                 <div class="input-group input-group-sm">
                                     <input type="number" name="cimr_taux" id="cimrTaux"
                                            class="form-control @error('cimr_taux') is-invalid @enderror"
+                                           {{ $ariaChamp('cimr_taux') }}
                                            value="{{ old('cimr_taux', 0) }}"
                                            min="0" max="50" step="0.5" placeholder="0" inputmode="decimal">
                                     <span class="input-group-text">%</span>
+                                    <x-erreur-champ champ="cimr_taux" id="cimrTaux" />
                                 </div>
                                 <div class="form-text">{{ __('ui.calculator.cimr_employee_help') }}</div>
                             </div>
@@ -788,9 +827,11 @@
                                 <div class="input-group input-group-sm js-inconnu-wrap" data-inconnu-wrap="cimr_taux_employeur">
                                     <input type="number" name="cimr_taux_employeur" id="cimrTauxEmployeur"
                                            class="form-control @error('cimr_taux_employeur') is-invalid @enderror"
+                                           {{ $ariaChamp('cimr_taux_employeur') }}
                                            value="{{ old('cimr_taux_employeur', 0) }}"
                                            min="0" max="50" step="0.5" placeholder="0" inputmode="decimal">
                                     <span class="input-group-text">%</span>
+                                    <x-erreur-champ champ="cimr_taux_employeur" id="cimrTauxEmployeur" />
                                 </div>
                                 <input type="hidden" name="cimr_taux_employeur_inconnu" id="cimr_taux_employeur_inconnu" value="{{ old('cimr_taux_employeur_inconnu') ? 1 : 0 }}">
                                 <div class="form-check mt-1">
@@ -815,8 +856,7 @@
                         <div class="mb-3">
                             <label for="rc_mode" class="form-label fw-semibold small">{{ __('ui.calculator.rc_mode_label') }}</label>
                             <select id="rc_mode" name="rc_mode" class="form-select @error('rc_mode') is-invalid @enderror"
-                                    aria-describedby="rc_help @error('rc_mode') rc_error @enderror"
-                                    @error('rc_mode') aria-invalid="true" @enderror>
+                                    {{ $ariaChamp('rc_mode', 'rc_help') }}>
                                 @if($rcLegacy)
                                     <option value="" selected>{{ __('ui.calculator.rc_legacy') }}</option>
                                 @endif
@@ -824,7 +864,7 @@
                                     <option value="{{ $modeRc }}" @selected($rcMode === $modeRc)>{{ __('ui.calculator.rc_'.$modeRc) }}</option>
                                 @endforeach
                             </select>
-                            @error('rc_mode')<div id="rc_error" class="invalid-feedback">{{ $message }}</div>@enderror
+                            <x-erreur-champ champ="rc_mode" id="rc_mode" />
                             <div class="form-text" id="rc_help">{{ __('ui.calculator.rc_section_help') }}</div>
                         </div>
 
@@ -836,9 +876,11 @@
                                 <div class="input-group input-group-sm">
                                     <input type="number" name="retraite_complementaire_mensuel" id="retraite_complementaire_mensuel"
                                            class="form-control @error('retraite_complementaire_mensuel') is-invalid @enderror"
+                                           {{ $ariaChamp('retraite_complementaire_mensuel') }}
                                            value="{{ old('retraite_complementaire_mensuel', 0) }}"
                                            min="0" step="0.01" placeholder="0">
                                     <span class="input-group-text">{{ __('ui.result.unit_mad_month_label') }}</span>
+                                    <x-erreur-champ champ="retraite_complementaire_mensuel" id="retraite_complementaire_mensuel" />
                                 </div>
                                 <div class="form-text">{{ __('ui.calculator.rc_employee_help') }}</div>
                             </div>
@@ -849,9 +891,11 @@
                                 <div class="input-group input-group-sm js-inconnu-wrap" data-inconnu-wrap="rc_part_employeur">
                                     <input type="number" name="rc_part_employeur" id="rc_part_employeur"
                                            class="form-control @error('rc_part_employeur') is-invalid @enderror"
+                                           {{ $ariaChamp('rc_part_employeur') }}
                                            value="{{ old('rc_part_employeur', 0) }}"
                                            min="0" step="0.01" placeholder="0">
                                     <span class="input-group-text">{{ __('ui.result.unit_mad_month_label') }}</span>
+                                    <x-erreur-champ champ="rc_part_employeur" id="rc_part_employeur" />
                                 </div>
                                 <input type="hidden" name="rc_part_employeur_inconnu" id="rc_part_employeur_inconnu" value="{{ old('rc_part_employeur_inconnu') ? 1 : 0 }}">
                                 <div class="form-check mt-1">
@@ -879,13 +923,12 @@
                         <div class="mb-3" data-amo-choice>
                             <label for="amo_mode" class="form-label fw-semibold small">{{ __('ui.calculator.amo_mode_label') }}</label>
                             <select name="amo_mode" id="amo_mode" class="form-select @error('amo_mode') is-invalid @enderror"
-                                    aria-describedby="amo_rates amo_help @error('amo_mode') amo_error @enderror"
-                                    @error('amo_mode') aria-invalid="true" @enderror>
+                                    {{ $ariaChamp('amo_mode', 'amo_rates amo_help') }}>
                                 @foreach(\App\Services\ModeAmo::cases() as $choix)
                                     <option value="{{ $choix->value }}" @selected($amoMode === $choix->value)>{{ __('ui.calculator.amo_'.$choix->value) }}</option>
                                 @endforeach
                             </select>
-                            @error('amo_mode')<div class="invalid-feedback" id="amo_error">{{ $message }}</div>@enderror
+                            <x-erreur-champ champ="amo_mode" id="amo_mode" />
                             <div class="form-text" id="amo_rates">{{ __('ui.calculator.amo_override_help', [
                                 'rate' => $amoPct(config('payroll.amo.taux')),
                                 'employer' => $amoPct(config('payroll.amo.taux_patronal')),
@@ -897,11 +940,11 @@
                                     <input type="number" name="amo_taux_salarie" id="amo_taux_salarie"
                                            class="form-control @error('amo_taux_salarie') is-invalid @enderror"
                                            value="{{ old('amo_taux_salarie') }}"
-                                           @error('amo_taux_salarie') aria-invalid="true" aria-describedby="amo_rate_error" @enderror
+                                           {{ $ariaChamp('amo_taux_salarie') }}
                                            min="0" max="100" step="any" inputmode="decimal">
                                     <span class="input-group-text">%</span>
+                                    <x-erreur-champ champ="amo_taux_salarie" id="amo_taux_salarie" />
                                 </div>
-                                @error('amo_taux_salarie')<div class="invalid-feedback d-block" id="amo_rate_error">{{ $message }}</div>@enderror
                             </div>
                         </div>
 
@@ -912,9 +955,11 @@
                             <div class="input-group">
                                 <input type="number" name="mutuelle_salarie" id="mutuelle_salarie"
                                        class="form-control @error('mutuelle_salarie') is-invalid @enderror"
+                                       {{ $ariaChamp('mutuelle_salarie') }}
                                        value="{{ old('mutuelle_salarie', 0) }}"
                                        min="0" step="0.01" placeholder="0">
                                 <span class="input-group-text">{{ __('ui.result.unit_mad_month_label') }}</span>
+                                <x-erreur-champ champ="mutuelle_salarie" id="mutuelle_salarie" />
                             </div>
                             <div class="form-text">{{ __('ui.calculator.mutual_employee_help') }}</div>
                         </div>
@@ -924,9 +969,11 @@
                             <div class="input-group js-inconnu-wrap" data-inconnu-wrap="mutuelle_patronale">
                                 <input type="number" name="mutuelle_patronale" id="mutuelle_patronale"
                                        class="form-control @error('mutuelle_patronale') is-invalid @enderror"
+                                       {{ $ariaChamp('mutuelle_patronale') }}
                                        value="{{ old('mutuelle_patronale', 0) }}"
                                        min="0" step="0.01" placeholder="0">
                                 <span class="input-group-text">{{ __('ui.result.unit_mad_month_label') }}</span>
+                                <x-erreur-champ champ="mutuelle_patronale" id="mutuelle_patronale" />
                             </div>
                             <input type="hidden" name="mutuelle_patronale_inconnu" id="mutuelle_patronale_inconnu" value="{{ old('mutuelle_patronale_inconnu') ? 1 : 0 }}">
                             <div class="form-check mt-1">
@@ -948,9 +995,11 @@
                                 <div class="input-group input-group-sm js-inconnu-wrap" data-inconnu-wrap="assurance_at_taux">
                                     <input type="number" name="assurance_at_taux" id="assurance_at_taux"
                                            class="form-control @error('assurance_at_taux') is-invalid @enderror"
+                                           {{ $ariaChamp('assurance_at_taux') }}
                                            value="{{ old('assurance_at_taux', 0) }}"
                                            min="0" max="100" step="0.001" placeholder="0" inputmode="decimal">
                                     <span class="input-group-text">%</span>
+                                    <x-erreur-champ champ="assurance_at_taux" id="assurance_at_taux" />
                                 </div>
                                 <input type="hidden" name="assurance_at_taux_inconnu" id="assurance_at_taux_inconnu" value="{{ old('assurance_at_taux_inconnu') ? 1 : 0 }}">
                                 <div class="form-check mt-1">
@@ -964,9 +1013,11 @@
                                 <div class="input-group input-group-sm js-inconnu-wrap" data-inconnu-wrap="assurance_rc_pro">
                                     <input type="number" name="assurance_rc_pro" id="assurance_rc_pro"
                                            class="form-control @error('assurance_rc_pro') is-invalid @enderror"
+                                           {{ $ariaChamp('assurance_rc_pro') }}
                                            value="{{ old('assurance_rc_pro', 0) }}"
                                            min="0" step="0.01" placeholder="0">
                                     <span class="input-group-text">{{ __('ui.result.unit_mad_month_label') }}</span>
+                                    <x-erreur-champ champ="assurance_rc_pro" id="assurance_rc_pro" />
                                 </div>
                                 <input type="hidden" name="assurance_rc_pro_inconnu" id="assurance_rc_pro_inconnu" value="{{ old('assurance_rc_pro_inconnu') ? 1 : 0 }}">
                                 <div class="form-check mt-1">
@@ -1012,7 +1063,7 @@
                                     <div class="form-text">{{ __('ui.calculator.spouse_help') }}</div>
                             </div>
                         </div>
-                        <div class="form-text mt-2">{{ __('ui.calculator.family_help', ['amount' => number_format($ef['charges']['par_personne_annuel'], 0, ',', ' '), 'ceiling' => number_format($ef['charges']['plafond_annuel'], 0, ',', ' ')]) }} ({{ __('ui.fiscal_year.parameters_of', ['exercice' => $ef['exercice']]) }})</div>
+                        <div class="form-text mt-2">{{ __('ui.calculator.family_help', ['amount' => number_format($ef['charges']['par_personne_annuel'], 0, ',', "\u{00A0}"), 'ceiling' => number_format($ef['charges']['plafond_annuel'], 0, ',', "\u{00A0}")]) }} ({{ __('ui.fiscal_year.parameters_of', ['exercice' => $ef['exercice']]) }})</div>
                     </div>
                 </details>
 
@@ -1028,8 +1079,10 @@
                             <label class="form-label fw-semibold small" for="retenues_exonerees_ir">{{ __('ui.calculator.retenues_exonerees_ir_label') }}</label>
                             <div class="input-group">
                                 <input type="number" name="retenues_exonerees_ir" id="retenues_exonerees_ir" class="form-control @error('retenues_exonerees_ir') is-invalid @enderror"
+                                       {{ $ariaChamp('retenues_exonerees_ir') }}
                                        value="{{ old('retenues_exonerees_ir', 0) }}" min="0" step="0.01" placeholder="0">
                                 <span class="input-group-text">{{ __('ui.result.unit_mad_month_label') }}</span>
+                                <x-erreur-champ champ="retenues_exonerees_ir" id="retenues_exonerees_ir" />
                             </div>
                             <div class="form-text">{{ __('ui.calculator.retenues_exonerees_ir_help') }}</div>
                         </div>
@@ -1038,8 +1091,10 @@
                             <label class="form-label fw-semibold small" for="retenues_imposees_ir">{{ __('ui.calculator.retenues_imposees_ir_label') }}</label>
                             <div class="input-group">
                                 <input type="number" name="retenues_imposees_ir" id="retenues_imposees_ir" class="form-control @error('retenues_imposees_ir') is-invalid @enderror"
+                                       {{ $ariaChamp('retenues_imposees_ir') }}
                                        value="{{ old('retenues_imposees_ir', 0) }}" min="0" step="0.01" placeholder="0">
                                 <span class="input-group-text">{{ __('ui.result.unit_mad_month_label') }}</span>
+                                <x-erreur-champ champ="retenues_imposees_ir" id="retenues_imposees_ir" />
                             </div>
                             <div class="form-text">{{ __('ui.calculator.retenues_imposees_ir_help') }}</div>
                         </div>
@@ -1569,6 +1624,7 @@ payrollForm.addEventListener('submit', (e) => {
     if (!requiredInput.value || isNaN(value) || value <= 0) {
         e.preventDefault();
         requiredInput.classList.add('is-invalid');
+        requiredInput.setAttribute('aria-invalid', 'true');
         const group = isNetToGross ? netCibleGroup : salaireBaseGroup;
         if (group) {
             const section = group.closest('[data-step-section]');
@@ -1580,7 +1636,10 @@ payrollForm.addEventListener('submit', (e) => {
 });
 
 [salaireBaseInput, netCibleInput].forEach(input => {
-    if (input) input.addEventListener('input', () => input.classList.remove('is-invalid'));
+    if (input) input.addEventListener('input', () => {
+        input.classList.remove('is-invalid');
+        input.removeAttribute('aria-invalid');
+    });
 });
 
 </script>
