@@ -143,7 +143,10 @@ class CalculatorController extends Controller
 
     public function calculer(Request $request)
     {
-        $mode = $request->input('mode', 'gross_to_net');
+        // Un mode absent ou vide vaut brut vers net. Un mode malformé suit les mêmes
+        // règles : la validation le refuse sur son champ.
+        $mode = $request->input('mode');
+        $mode = is_string($mode) ? $mode : 'gross_to_net';
 
         // Retour d'erreur vers le formulaire d'origine (#295) : sa cible postée,
         // revalidée, jamais la dernière URL de la session partagée entre onglets.
