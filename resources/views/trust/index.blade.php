@@ -137,14 +137,14 @@
                                 <td class="px-3 py-2 small">
                                     <span class="badge-legal">{{ $row['source'] }}</span>
                                 </td>
-                                <td class="px-3 py-2 text-center small" style="font-family:var(--f-mono);color:var(--ink-3)">{{ $row['derniere_verification'] }}</td>
+                                <td class="px-3 py-2 text-center small" style="font-family:var(--f-mono);color:var(--ink-2)">{{ $row['derniere_verification'] }}</td>
                                 <td class="px-3 py-2 text-center">
                                     @if($row['confiance'] === 'high')
                                         <span class="badge rounded-pill" style="background:var(--s-succ-bg);color:var(--s-succ);border:1px solid currentColor">
                                             <i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i>{{ __('ui.trust.confidence_high') }}
                                         </span>
                                     @elseif($row['confiance'] === 'medium')
-                                        <span class="badge rounded-pill" style="background:var(--s-warn-bg);color:var(--s-warn);border:1px solid currentColor">
+                                        <span class="badge rounded-pill" style="background:var(--s-warn-bg);color:var(--s-warn-ink);border:1px solid currentColor">
                                             <i class="bi bi-dash-circle-fill me-1" aria-hidden="true"></i>{{ __('ui.trust.confidence_medium') }}
                                         </span>
                                     @else

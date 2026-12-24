@@ -178,7 +178,7 @@
                     <span class="h3 fw-bold mb-0 cmp-num" style="color:{{ $toneColor[$t] }}">
                         <bdi dir="ltr">{{ $signed($metric['ecart']) }}</bdi>
                     </span>
-                    <span class="small" style="color:var(--ink-3)">{{ __('ui.result.unit_mad_month_label') }}</span>
+                    <span class="small" style="color:var(--ink-2)">{{ __('ui.result.unit_mad_month_label') }}</span>
                     @if ($metric['ecart_pct'] !== null)
                     <span class="badge rounded-pill" style="background:var(--g-50);color:var(--g-700)">
                         <bdi dir="ltr">{{ $signed($metric['ecart_pct']) }} %</bdi>
@@ -326,7 +326,7 @@
                 <i class="bi bi-clipboard me-1" aria-hidden="true"></i><span>{{ __('ui.result.share_copy') }}</span>
             </button>
         </div>
-        <p class="small mb-3" style="color:var(--s-warn)">
+        <p class="small mb-3" style="color:var(--s-warn-ink)">
             <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>{{ __('ui.result.share_privacy_warning') }}
         </p>
 

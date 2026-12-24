@@ -16,6 +16,14 @@
 - La page documentation distingue paramètres, hypothèses et références citées.
 - Le mode net → brut (V1.1) utilise le même formulaire avec un sélecteur de mode en tête — pas de page séparée.
 
+## Couleurs du texte (#458)
+
+Utiliser `--ink` ou `--ink-2` pour un texte, jamais `--ink-3`. Pour un texte
+d'avertissement, `--s-warn-ink` : `--s-warn` reste réservé aux icônes et aux
+bordures. Sur un fond de couleur portant du texte blanc, choisir une couleur
+fixe, car les couleurs sémantiques s'éclaircissent en thème sombre. Le contrat
+`pages-publiques` le vérifie sur cinq pages dans les deux thèmes.
+
 ## Aperçu de l’accueil (#114)
 
 « Et en net, ça fait combien ? » est la question de départ. Salma, salariée
@@ -299,5 +307,5 @@ Les captures durables et leur inventaire sont dans
 
 - Tester le parcours avec de vrais salariés, gestionnaires de paie et utilisateurs mobiles.
 - Mesurer le taux d'abandon du formulaire sans collecter de données salariales.
-- Traiter le contraste du jeton `--ink-3` au niveau de la charte : il plafonne à 3,7:1 sur fond blanc et reste non conforme AA sur les pages autres que le résultat.
+- Décider du jeton `--ink-3` dans la charte : il plafonne à 3,7:1 sur fond blanc. Les vues l’ont abandonné pour le texte (#458) et le gardent pour les bordures et les icônes décoratives.
 - Mesurer l'impact du toggle brut/net sur la complétion du formulaire.
