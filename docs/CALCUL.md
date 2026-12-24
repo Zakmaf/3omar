@@ -16,6 +16,7 @@ La [revue des hypothèses de paie](PAIE.md) relie chaque règle suivie aux sourc
 ## Hypothèses explicites
 
 - Les montants sont mensualisés sur 12 mois.
+- Chaque montant est arrondi au centime dès son calcul, le demi-centime vers le haut : 3 525 MAD × 2,26 % = 79,665 donne une AMO de 79,67 MAD. [Les tests](../tests/Unit/ArrondiCentimeTest.php) comparent les cotisations à un calcul en nombres entiers.
 - Toute simulation est calculée sous l'exercice 2027 (loi de finances n° 60-26, publiée au Bulletin officiel). Cotisations sociales, SMIG, indemnités et règles hors IR gardent les derniers paramètres publiés : aucun texte les modifiant pour 2027 n'avait été identifié au 22 décembre 2026 (voir « Exercices fiscaux »).
 - La retraite hors CIMR distingue le prélèvement effectif et la déduction fiscale selon le mode de paiement.
 - Les indemnités configurées sont traitées comme exonérées dans leurs plafonds. Leur éligibilité CNSS et IR réelle dépend de la nature, des justificatifs et de la situation contractuelle.
@@ -92,7 +93,7 @@ La méthode `PayrollCalculatorService::resoudreDepuisNet()` réutilise `calculer
 1. **Borne basse** : `salaire_base = 0`.
 2. **Borne haute** : `min(max(net_cible × 2, SMIG mensuel, 1 000), plafond technique)`. Si le net calculé est encore inférieur au cible, on double la borne haute, chaque doublement étant ramené au plafond technique, jusqu'à l'encadrer ou atteindre ce plafond. Le plafond technique est la borne de saisie de `salaire_base` (`PayrollValidation::MONTANT_MAX`, #167) : aucune borne explorée ni base rendue ne la dépasse, de sorte que la base retournée reste acceptée par une simulation brut vers net (#315). Si le net au plafond reste inférieur au cible, la résolution s'arrête sans convergence (`converge = false`), avec l'avertissement de cible inatteignable et le meilleur candidat exploré dans la plage.
 3. **Bisection** : à chaque itération, candidat = `(borneBasse + borneHaute) / 2`. On rétrécit l'intervalle selon le signe de l'écart.
-4. **Arrêt** : `écart ≤ 0,01 MAD` ou 80 itérations maximum.
+4. **Arrêt** : net demandé atteint au centime, ou 80 itérations maximum. Un écart final d'un centime respecte la précision et vaut convergence.
 5. **Résultat** : le candidat ayant produit le plus faible écart est retourné, enrichi de `resolution_net`.
 
 ### Résultat enrichi
@@ -116,7 +117,7 @@ Le tableau retourné est celui de `calculer()`, avec `mode = 'net_to_gross'` et 
 | `net_cible ≤ 0` | `InvalidArgumentException` |
 | Net déjà dépassé avec `salaire_base = 0` (indemnités fixes importantes) | Retourne `salaire_base = 0` + avertissement |
 | Net impossible à atteindre (plafond technique) | Retourne le meilleur candidat + avertissement |
-| Non-convergence en 80 itérations | Retourne le meilleur candidat, `converge = false` + avertissement |
+| Non-convergence en 80 itérations | Retourne le meilleur candidat, `converge = false` + avertissement. Cas courant avec des heures supplémentaires : leur taux horaire, arrondi au centime, fait varier le net par paliers de plusieurs centimes |
 
 ### Hypothèses du solver
 
