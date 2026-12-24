@@ -223,6 +223,54 @@ class PayrollValidation
         return array_merge([$primary], static::commonFields(), ['autres_retenues']);
     }
 
+    /**
+     * Chemins JSON des entrées que l'API ne lit pas (#301) : champ racine absent
+     * de apiFields(), clé absente des règles d'une ligne répétable, ou ligne qui
+     * n'est pas un objet. Les clés illisibles en UTF-8 sont nettoyées pour que la
+     * réponse JSON reste possible.
+     *
+     * @param  array<array-key, mixed>  $saisie
+     * @return list<string>
+     */
+    public static function champsInconnus(array $saisie, string $mode): array
+    {
+        $inconnus = array_keys(array_diff_key($saisie, array_flip(static::apiFields($mode))));
+
+        foreach (static::champsDeLigne() as $rubrique => $champs) {
+            if (! is_array($saisie[$rubrique] ?? null)) {
+                continue;
+            }
+
+            foreach ($saisie[$rubrique] as $cle => $ligne) {
+                $inconnues = is_array($ligne) ? array_keys(array_diff_key($ligne, array_flip($champs))) : [null];
+
+                foreach ($inconnues as $champ) {
+                    $inconnus[] = implode('.', array_filter([$rubrique, $cle, $champ], fn ($partie): bool => $partie !== null));
+                }
+            }
+        }
+
+        return array_map(fn (int|string $chemin): string => mb_scrub((string) $chemin, 'UTF-8'), $inconnus);
+    }
+
+    /**
+     * Champs de chaque ligne répétable, lus dans les règles `rubrique.*.champ`.
+     *
+     * @return array<string, list<string>>
+     */
+    private static function champsDeLigne(): array
+    {
+        $champs = [];
+
+        foreach (array_keys(static::commonRules()) as $regle) {
+            if (preg_match('/^(\w+)\.\*\.(\w+)$/', $regle, $parties) === 1) {
+                $champs[$parties[1]][] = $parties[2];
+            }
+        }
+
+        return $champs;
+    }
+
     public static function webFields(): array
     {
         return array_merge(
