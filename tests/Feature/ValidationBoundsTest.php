@@ -160,7 +160,7 @@ class ValidationBoundsTest extends TestCase
 
         $net = app(PayrollCalculatorService::class)->calculer($input)['salaire_net'];
         $this->assertLessThan(0, $net);
-        $montant = number_format($net, 2, ',', ' ');
+        $montant = number_format($net, 2, ',', "\u{00A0}");
 
         foreach (array_keys(config('app.supported_locales')) as $locale) {
             $message = trans('ui.result.warning_negative_net', ['montant' => $montant], $locale);

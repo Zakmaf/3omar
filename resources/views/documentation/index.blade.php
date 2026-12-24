@@ -204,15 +204,15 @@
                             @foreach($baremes as $t)
                             <tr style="{{ $t['taux'] == 0 ? 'background:var(--s-succ-bg)' : ($t['taux'] >= 0.34 ? 'background:var(--s-tax-bg)' : '') }}">
                                 <td>
-                                    {{ number_format($t['min'], 0, ',', ' ') }}
+                                    {{ number_format($t['min'], 0, ',', "\u{00A0}") }}
                                     @if($t['max'] !== null)
-                                        — {{ number_format($t['max'], 0, ',', ' ') }}
+                                        – {{ number_format($t['max'], 0, ',', "\u{00A0}") }}
                                     @else
                                         {{ __('ui.documentation.and_above') }}
                                     @endif
                                 </td>
                                 <td class="text-center fw-bold">{{ round($t['taux'] * 100) }}%</td>
-                                <td class="text-end">{{ number_format($t['deduction'], 0, ',', ' ') }}</td>
+                                <td class="text-end">{{ number_format($t['deduction'], 0, ',', "\u{00A0}") }}</td>
                             </tr>
                             @endforeach
                         </tbody>
@@ -242,7 +242,7 @@
                             <tr>
                                 <td>{{ __('ui.documentation.all_categories') }}</td>
                                 <td class="text-center fw-bold">{{ round($payroll['frais_pro']['taux'] * 100) }}%</td>
-                                <td class="text-end">{{ number_format($plafond_frais_pro, 2, ',', ' ') }} MAD</td>
+                                <td class="text-end">{{ number_format($plafond_frais_pro, 2, ',', "\u{00A0}") }} MAD</td>
                             </tr>
                         </tbody>
                     </table>
@@ -280,7 +280,7 @@
                                     @endif
                                 </td>
                                 <td class="text-center fw-bold" style="color:var(--s-info)">{{ round($t['taux'] * 100) }}%</td>
-                                <td class="text-muted">{{ number_format(5000 * $t['taux'], 2, ',', ' ') }} MAD</td>
+                                <td class="text-muted">{{ number_format(5000 * $t['taux'], 2, ',', "\u{00A0}") }} MAD</td>
                             </tr>
                             @endforeach
                         </tbody>
@@ -313,10 +313,10 @@
                                 <td>{{ __('ui.documentation.rc_example') }}</td>
                                 <td class="text-muted">
                                     {{ __('ui.documentation.rc_example_formula', [
-                                        'base' => number_format(8000, 0, ',', ' '),
+                                        'base' => number_format(8000, 0, ',', "\u{00A0}"),
                                         'months' => $payroll['ir']['nb_mois'],
                                         'pct' => round($payroll['retraite_complementaire']['deduction_ir_max_pct'] * 100),
-                                        'total' => number_format(8000 * $payroll['ir']['nb_mois'] * $payroll['retraite_complementaire']['deduction_ir_max_pct'], 0, ',', ' '),
+                                        'total' => number_format(8000 * $payroll['ir']['nb_mois'] * $payroll['retraite_complementaire']['deduction_ir_max_pct'], 0, ',', "\u{00A0}"),
                                     ]) }}
                                 </td>
                             </tr>
@@ -354,7 +354,7 @@
                                     @elseif(!empty($cfg['par_jour']))
                                         {{ __('ui.documentation.per_working_day', ['amount' => number_format($cfg['montant'], 2, ',', ' ')]) }}
                                     @else
-                                        {{ __('ui.documentation.per_month', ['amount' => number_format($cfg['montant'], 0, ',', ' ')]) }}
+                                        {{ __('ui.documentation.per_month', ['amount' => number_format($cfg['montant'], 0, ',', "\u{00A0}")]) }}
                                     @endif
                                 </td>
                             </tr>
@@ -378,7 +378,7 @@
                     <table class="table table-sm mb-4">
                         <tbody>
                             <tr><td>{{ __('ui.documentation.smig_hourly') }}</td><td class="fw-bold">{{ number_format($payroll['smig']['horaire'], 2, ',', ' ') }} MAD/h</td></tr>
-                            <tr><td>{{ __('ui.documentation.smig_monthly', ['hours' => $payroll['smig']['heures_legales']]) }}</td><td class="fw-bold">{{ __('ui.documentation.per_month', ['amount' => number_format($payroll['smig']['mensuel'], 2, ',', ' ')]) }}</td></tr>
+                            <tr><td>{{ __('ui.documentation.smig_monthly', ['hours' => $payroll['smig']['heures_legales']]) }}</td><td class="fw-bold">{{ __('ui.documentation.per_month', ['amount' => number_format($payroll['smig']['mensuel'], 2, ',', "\u{00A0}")]) }}</td></tr>
                             <tr><td>{{ __('ui.documentation.legal_hours') }}</td><td class="fw-bold">{{ $payroll['smig']['heures_legales'] }} {{ __('ui.documentation.hours_unit') }}</td></tr>
                         </tbody>
                     </table>

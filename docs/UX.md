@@ -83,6 +83,10 @@ Règles de composition :
   paragraphe arabe inverse les groupes de chiffres séparés par une espace
   (`254,50 14` au lieu de `14 254,50`). Les montants insérés dans une traduction passent
   par le même traitement.
+- **Autres pages (#440).** Un montant sans isolation LTR, dans une cellule ou une phrase
+  traduite, sépare ses milliers par une espace insécable (U+00A0). Un écart signé de la
+  comparaison est isolé dans `<bdi dir="ltr">`. Le contrat navigateur `montants-rtl` mesure
+  la position des groupes en français et en arabe.
 - **L'unité peut passer à la ligne, pas le nombre.** Dans les tableaux, l'unité figure dans
   l'en-tête de colonne et n'est pas répétée sur les totaux.
 - **Tableaux denses.** Sous 768 px (téléphone, tablette portrait, zoom 200 %), les tableaux

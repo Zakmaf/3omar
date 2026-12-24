@@ -46,7 +46,8 @@
 @section('content')
 <div class="container">
     @php
-        $mad = fn ($amount) => number_format((float) $amount, 2, ',', ' ');
+        // Espace insécable : une espace ordinaire inverse les groupes en arabe (#440).
+        $mad = fn ($amount) => number_format((float) $amount, 2, ',', "\u{00A0}");
         $madMonth = fn ($amount) => $mad($amount).__('ui.result.unit_mad_month');
         $signed = fn ($amount) => ((float) $amount > 0 ? '+ ' : ((float) $amount < 0 ? '- ' : '')).$mad(abs((float) $amount));
 
@@ -170,12 +171,12 @@
                 <div class="eyebrow mb-2">{{ __('ui.comparison.metrics.'.$metric['label']) }}</div>
                 <div class="d-flex align-items-baseline gap-2 flex-wrap">
                     <span class="h3 fw-bold mb-0 cmp-num" style="color:{{ $toneColor[$t] }}">
-                        {{ $signed($metric['ecart']) }}
+                        <bdi dir="ltr">{{ $signed($metric['ecart']) }}</bdi>
                     </span>
                     <span class="small" style="color:var(--ink-3)">{{ __('ui.result.unit_mad_month_label') }}</span>
                     @if ($metric['ecart_pct'] !== null)
                     <span class="badge rounded-pill" style="background:var(--g-50);color:var(--g-700)">
-                        {{ $signed($metric['ecart_pct']) }} %
+                        <bdi dir="ltr">{{ $signed($metric['ecart_pct']) }} %</bdi>
                     </span>
                     @endif
                 </div>
@@ -275,9 +276,9 @@
                         </th>
                         <td class="text-end cmp-num">{{ $mad($metric['a']) }}</td>
                         <td class="text-end cmp-num">{{ $mad($metric['b']) }}</td>
-                        <td class="text-end cmp-num fw-semibold" style="color:{{ $toneColor[$t] }}">{{ $signed($metric['ecart']) }}</td>
+                        <td class="text-end cmp-num fw-semibold" style="color:{{ $toneColor[$t] }}"><bdi dir="ltr">{{ $signed($metric['ecart']) }}</bdi></td>
                         <td class="text-end cmp-num" style="color:{{ $toneColor[$t] }}">
-                            {{ $metric['ecart_pct'] === null ? '-' : $signed($metric['ecart_pct']).' %' }}
+                            <bdi dir="ltr">{{ $metric['ecart_pct'] === null ? '-' : $signed($metric['ecart_pct']).' %' }}</bdi>
                         </td>
                     </tr>
                     @endforeach
@@ -299,7 +300,7 @@
         </h2>
         <ul class="small mb-0" style="color:var(--ink-2)">
             @foreach ($allWarnings as $warning)
-            <li>{{ $warning }}</li>
+            <li>{{ preg_replace('/(?<=\d) (?=\d{3}(?!\d))/u', "\u{00A0}", $warning) }}</li>
             @endforeach
         </ul>
     </section>

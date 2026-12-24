@@ -1,4 +1,5 @@
 // @ts-check
+const path = require('node:path');
 const { test, expect } = require('@playwright/test');
 const { setLocale, openResultPage, stabilize } = require('../helpers/simulation');
 
@@ -85,6 +86,8 @@ for (const locale of ['fr', 'ar']) {
         await page.goto(`/calculateur/comparer?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`, { waitUntil: 'domcontentloaded' });
         await stabilize(page);
         await expect(page.locator('.cmp-delta-card')).toHaveCount(2);
+        // Capture relue dans l'artefact CI preuves-navigation.
+        await page.locator('main').screenshot({ path: path.join(__dirname, '..', '.output', 'preuves-navigation', `montants-comparaison-${locale}.png`) });
         await verifier(page, 'comparaison');
 
         // Le signe d'un écart reste à gauche du nombre, comme sur le résultat.

@@ -130,8 +130,8 @@ class CalculatorStepSummariesLocalizationTest extends TestCase
     {
         $profil = config('payroll.exercices.2027.charges_famille');
         $montants = [
-            'amount' => number_format($profil['par_personne_annuel'], 0, ',', ' '),
-            'ceiling' => number_format($profil['plafond_annuel'], 0, ',', ' '),
+            'amount' => number_format($profil['par_personne_annuel'], 0, ',', "\u{00A0}"),
+            'ceiling' => number_format($profil['plafond_annuel'], 0, ',', "\u{00A0}"),
         ];
 
         foreach (array_keys(config('app.supported_locales')) as $locale) {

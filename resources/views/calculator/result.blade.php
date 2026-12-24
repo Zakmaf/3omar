@@ -353,7 +353,8 @@
             if (! array_key_exists((string) $categorie, $messagesParCategorie)) {
                 $categorie = \App\Services\PayrollCalculatorService::AVERTISSEMENT_VERIFICATION;
             }
-            $messagesParCategorie[$categorie][] = $message;
+            // Montants du moteur, partagés avec l'API : espace insécable au rendu seulement (#440).
+            $messagesParCategorie[$categorie][] = preg_replace('/(?<=\d) (?=\d{3}(?!\d))/u', "\u{00A0}", $message);
         }
         $reglementaires = $messagesParCategorie[\App\Services\PayrollCalculatorService::AVERTISSEMENT_REGLEMENTAIRE];
         $verifications = $messagesParCategorie[\App\Services\PayrollCalculatorService::AVERTISSEMENT_VERIFICATION];
