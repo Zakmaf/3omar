@@ -128,7 +128,7 @@ Verification de l'etat du service.
 ```json
 {
   "status": "ok",
-  "version": "v3.0.1",
+  "version": "v4.0.0",
   "timestamp": "2026-06-22T12:00:00+00:00"
 }
 ```
