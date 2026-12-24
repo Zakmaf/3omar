@@ -6,7 +6,7 @@
     // Le formulaire rouvert porte la même saisie et le même exercice que l'exemple.
     $ctaUrl = route('calculator.index', ['s' => $guide['cta_payload']]);
     $format = fn (array $v) => match ($v['type']) {
-        'money' => number_format($v['value'], 2, ',', ' ').__('ui.result.unit_mad_month'),
+        'money' => number_format($v['value'], 2, ',', "\u{00A0}").__('ui.result.unit_mad_month'),
         'pct' => rtrim(rtrim(number_format($v['value'] * 100, 2, ',', ' '), '0'), ',').' %',
         'years' => __('ui.guides.common.years', ['count' => $v['value']]),
     };
