@@ -21,7 +21,7 @@ class ApiCalculatorController extends Controller
         $result['mode'] = 'gross_to_net';
 
         // La catégorie web des avertissements (#208) n'est pas publiée.
-        return response()->json(PayrollCalculatorService::sansDonneesWeb($result));
+        return response()->json(PayrollCalculatorService::sansDonneesWeb($result), headers: $request->enTetesDeReponse());
     }
 
     public function simulerNetVersBrut(SimulerNetVersBrutRequest $request): JsonResponse
@@ -30,7 +30,7 @@ class ApiCalculatorController extends Controller
 
         $result = $this->calculator->resoudreDepuisNet($input);
 
-        return response()->json(PayrollCalculatorService::sansDonneesWeb($result));
+        return response()->json(PayrollCalculatorService::sansDonneesWeb($result), headers: $request->enTetesDeReponse());
     }
 
     public function parametres(): JsonResponse

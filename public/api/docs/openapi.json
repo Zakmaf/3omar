@@ -22,6 +22,9 @@
         "description": "Calcule le bulletin de paie complet (cotisations, IR, net) a partir du salaire de base brut et des parametres optionnels. Sans exercice ou avec exercice null, le calcul applique 2027.",
         "operationId": "simulerBrutVersNet",
         "tags": ["Simulation"],
+        "parameters": [
+          { "$ref": "#/components/parameters/Prefer" }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -42,6 +45,9 @@
         "responses": {
           "200": {
             "description": "Simulation reussie",
+            "headers": {
+              "Preference-Applied": { "$ref": "#/components/headers/PreferenceApplied" }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -65,6 +71,9 @@
           },
           "422": {
             "description": "Erreur de validation. Messages toujours en anglais, chaque champ nommé par sa clé JSON (exemple réel : requête sans salaire_base)",
+            "headers": {
+              "Preference-Applied": { "$ref": "#/components/headers/PreferenceApplied" }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -107,6 +116,9 @@
         "description": "Recherche par dichotomie le salaire de base brut qui produit le net cible souhaite. Sans exercice ou avec exercice null, le calcul applique 2027.",
         "operationId": "simulerNetVersBrut",
         "tags": ["Simulation"],
+        "parameters": [
+          { "$ref": "#/components/parameters/Prefer" }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -125,6 +137,9 @@
         "responses": {
           "200": {
             "description": "Resolution reussie",
+            "headers": {
+              "Preference-Applied": { "$ref": "#/components/headers/PreferenceApplied" }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -240,6 +255,22 @@
     }
   },
   "components": {
+    "parameters": {
+      "Prefer": {
+        "name": "Prefer",
+        "in": "header",
+        "required": false,
+        "description": "Avec handling=strict (RFC 7240, section 4.4), tout champ inconnu, à la racine ou dans une ligne de heures_sup ou d'indemnites, renvoie un 422 qui le nomme par son chemin JSON. Une ligne qui n'est pas un objet est refusée de la même façon. Sans cette préférence, ces entrées sont ignorées. Recommandé à tout nouveau client.",
+        "schema": { "type": "string" },
+        "example": "handling=strict"
+      }
+    },
+    "headers": {
+      "PreferenceApplied": {
+        "description": "Présent avec la valeur handling=strict quand le mode strict demandé par Prefer est appliqué. Absent sinon.",
+        "schema": { "type": "string", "enum": ["handling=strict"] }
+      }
+    },
     "schemas": {
       "BrutVersNetInput": {
         "type": "object",
