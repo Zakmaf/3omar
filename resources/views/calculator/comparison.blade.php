@@ -212,7 +212,7 @@
         </div>
 
         @if ($shownChanges === [] && $autresSaisies === [])
-        <p class="small mb-0" style="color:var(--ink-3)">
+        <p class="small mb-0" style="color:var(--ink-2)">
             <i class="bi bi-info-circle me-1" aria-hidden="true"></i>{{ __('ui.comparison.inputs_identical') }}
         </p>
         @else
