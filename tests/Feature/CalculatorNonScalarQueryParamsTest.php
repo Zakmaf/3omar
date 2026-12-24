@@ -145,4 +145,33 @@ class CalculatorNonScalarQueryParamsTest extends TestCase
             'comparer_a' => $payload,
         ]))->assertOk()->assertSee('Scénario A contre scénario B');
     }
+
+    // ------------------------------------------------------------------
+    // mode
+    // ------------------------------------------------------------------
+
+    public function test_un_mode_vide_vaut_brut_vers_net(): void
+    {
+        $saisie = ['salaire_base' => 10000, 'type_frais_pro' => 'commun'];
+        $net = $this->post('/calculateur/calculer', $saisie)->assertOk()->viewData('r')['salaire_net'];
+
+        $resultat = $this->post('/calculateur/calculer', ['mode' => ''] + $saisie)->assertOk()->viewData('r');
+
+        $this->assertSame('gross_to_net', $resultat['mode']);
+        $this->assertSame($net, $resultat['salaire_net']);
+    }
+
+    public function test_un_mode_sous_forme_de_tableau_est_une_erreur_de_saisie(): void
+    {
+        $saisie = ['mode' => ['net_to_gross'], 'salaire_base' => 10000, 'type_frais_pro' => 'commun'];
+
+        $this->from('/calculateur')->post('/calculateur/calculer', $saisie)
+            ->assertRedirect('/calculateur')
+            ->assertSessionHasErrors('mode');
+
+        // Le formulaire se rouvre avec la saisie refusée.
+        $this->get('/calculateur')->assertOk()->assertSee('10000', false);
+
+        $this->postJson('/calculateur/calculer', $saisie)->assertStatus(422)->assertJsonValidationErrors('mode');
+    }
 }

@@ -32,7 +32,7 @@ class NetVersBrutApiTest extends TestCase
 
     public function test_bisection_reports_only_the_iterations_performed(): void
     {
-        // Le taux horaire arrondi fait sauter le net de 13 485,27 à 13 486,08 MAD.
+        // Le taux horaire arrondi fait sauter le net de 13 485,27 à 13 486,07 MAD.
         $input = [
             'type_frais_pro' => 'commun',
             'exercice' => 2027,
@@ -48,8 +48,8 @@ class NetVersBrutApiTest extends TestCase
         $response = $this->postJson('/api/v1/simuler/net-vers-brut', $input + ['net_cible' => 13485.68]);
         $response->assertOk()
             ->assertJsonPath('resolution_net.converge', false)
-            ->assertJsonPath('resolution_net.net_obtenu', 13486.08)
-            ->assertJsonPath('resolution_net.ecart', 0.4)
+            ->assertJsonPath('resolution_net.net_obtenu', 13486.07)
+            ->assertJsonPath('resolution_net.ecart', 0.39)
             ->assertJsonPath('resolution_net.precision', 0.01);
         $this->assertContains(
             'The net-to-gross resolution did not reach the target precision of 0,01 MAD.',

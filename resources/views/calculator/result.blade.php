@@ -1173,7 +1173,7 @@
                             @if($r['charges_famille'] > 0)
                             <tr>
                                 <th scope="row" class="fw-normal result-muted">{{ __('ui.result.family_charges') }}</th>
-                                <td class="fw-semibold text-end" style="color:var(--s-succ)">{{ $money($r['charges_famille'], 'ui.result.unit_mad_year_label', '− ') }}</td>
+                                <td class="fw-semibold text-end" style="color:var(--s-succ)">{{ $money($r['charges_famille'], 'ui.result.unit_mad_month_label', '− ') }}</td>
                             </tr>
                             @endif
                             <tr class="table-warning">
