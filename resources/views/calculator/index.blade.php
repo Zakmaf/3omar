@@ -491,7 +491,7 @@
                                        aria-describedby="salaireBaseHelp">
                                 <span class="input-group-text">{{ __('ui.result.unit_mad_month_label') }}</span>
                             </div>
-                            <div class="form-text" id="salaireBaseHelp">{{ __('ui.calculator.base_salary_help', ['smig' => number_format(config('payroll.smig.mensuel'), 2, ',', ' ')]) }}</div>
+                            <div class="form-text" id="salaireBaseHelp">{{ __('ui.calculator.base_salary_help', ['smig' => number_format(config('payroll.smig.mensuel'), 2, ',', "\u{00A0}")]) }}</div>
                         </div>
 
                         {{-- Exercice fiscal (#281, #349) : une seule année, fixe et visible,
@@ -527,7 +527,7 @@
                                 <option value="artiste"     {{ old('type_frais_pro','commun') === 'artiste'     ? 'selected' : '' }}>{{ __('ui.calculator.category_artist') }}</option>
                             </select>
                             {{-- Plafond mensuel lu dans le profil de l'exercice porté par le formulaire (#349). --}}
-                            <div class="form-text">{{ __('ui.calculator.category_help', ['cap' => number_format($ef['plafond_fp'], 2, ',', ' ')]) }} ({{ __('ui.fiscal_year.parameters_of', ['exercice' => $ef['exercice']]) }})</div>
+                            <div class="form-text">{{ __('ui.calculator.category_help', ['cap' => number_format($ef['plafond_fp'], 2, ',', "\u{00A0}")]) }} ({{ __('ui.fiscal_year.parameters_of', ['exercice' => $ef['exercice']]) }})</div>
                         </div>
 
                     </div>
@@ -1012,7 +1012,7 @@
                                     <div class="form-text">{{ __('ui.calculator.spouse_help') }}</div>
                             </div>
                         </div>
-                        <div class="form-text mt-2">{{ __('ui.calculator.family_help', ['amount' => number_format($ef['charges']['par_personne_annuel'], 0, ',', ' '), 'ceiling' => number_format($ef['charges']['plafond_annuel'], 0, ',', ' ')]) }} ({{ __('ui.fiscal_year.parameters_of', ['exercice' => $ef['exercice']]) }})</div>
+                        <div class="form-text mt-2">{{ __('ui.calculator.family_help', ['amount' => number_format($ef['charges']['par_personne_annuel'], 0, ',', "\u{00A0}"), 'ceiling' => number_format($ef['charges']['plafond_annuel'], 0, ',', "\u{00A0}")]) }} ({{ __('ui.fiscal_year.parameters_of', ['exercice' => $ef['exercice']]) }})</div>
                     </div>
                 </details>
 

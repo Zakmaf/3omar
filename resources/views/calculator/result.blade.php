@@ -527,7 +527,7 @@
             <h3 class="h6 fw-bold mb-2"><i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>{{ __('ui.result.warnings_title') }}</h3>
             <ul class="mb-0">
                 @foreach ($reglementaires as $w)
-                <li>{{ $w }}</li>
+                <li><x-avertissement-moteur :message="$w" /></li>
                 @endforeach
             </ul>
         </div>
@@ -538,7 +538,7 @@
             <h3 class="h6 fw-bold mb-2"><i class="bi bi-exclamation-circle-fill me-2" aria-hidden="true"></i>{{ __('ui.result.checks_title') }}</h3>
             <ul class="mb-0">
                 @foreach ($verifications as $w)
-                <li>{{ $w }}</li>
+                <li><x-avertissement-moteur :message="$w" /></li>
                 @endforeach
             </ul>
         </div>
@@ -549,7 +549,7 @@
             <h3 class="h6 fw-bold mb-2"><i class="bi bi-info-circle-fill me-2" style="color:var(--s-info)" aria-hidden="true"></i>{{ __('ui.result.assumptions_title') }}</h3>
             <ul class="mb-0 small">
                 @foreach ($hypotheses as $w)
-                <li>{{ $w }}</li>
+                <li><x-avertissement-moteur :message="$w" /></li>
                 @endforeach
             </ul>
         </div>
