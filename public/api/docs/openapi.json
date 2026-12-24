@@ -244,7 +244,7 @@
                 },
                 "example": {
                   "status": "ok",
-                  "version": "v4.0.0",
+                  "version": "vX.Y.Z",
                   "timestamp": "2026-06-22T12:00:00+00:00"
                 }
               }
@@ -486,7 +486,7 @@
         "required": ["status", "version", "timestamp"],
         "properties": {
           "status": { "type": "string", "example": "ok" },
-          "version": { "type": "string", "example": "v4.0.0", "description": "Version de l'application actuellement deployee" },
+          "version": { "type": "string", "example": "vX.Y.Z", "description": "Version de l'application actuellement deployee, de la forme vX.Y.Z ou vX.Y.Z-dev.N" },
           "timestamp": { "type": "string", "format": "date-time" }
         }
       },
