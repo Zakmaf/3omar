@@ -353,8 +353,7 @@
             if (! array_key_exists((string) $categorie, $messagesParCategorie)) {
                 $categorie = \App\Services\PayrollCalculatorService::AVERTISSEMENT_VERIFICATION;
             }
-            // Montants du moteur, partagés avec l'API : espace insécable au rendu seulement (#440).
-            $messagesParCategorie[$categorie][] = preg_replace('/(?<=\d) (?=\d{3}(?!\d))/u', "\u{00A0}", $message);
+            $messagesParCategorie[$categorie][] = $message;
         }
         $reglementaires = $messagesParCategorie[\App\Services\PayrollCalculatorService::AVERTISSEMENT_REGLEMENTAIRE];
         $verifications = $messagesParCategorie[\App\Services\PayrollCalculatorService::AVERTISSEMENT_VERIFICATION];
@@ -528,7 +527,7 @@
             <h3 class="h6 fw-bold mb-2"><i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>{{ __('ui.result.warnings_title') }}</h3>
             <ul class="mb-0">
                 @foreach ($reglementaires as $w)
-                <li>{{ $w }}</li>
+                <li><x-avertissement-moteur :message="$w" /></li>
                 @endforeach
             </ul>
         </div>
@@ -539,7 +538,7 @@
             <h3 class="h6 fw-bold mb-2"><i class="bi bi-exclamation-circle-fill me-2" aria-hidden="true"></i>{{ __('ui.result.checks_title') }}</h3>
             <ul class="mb-0">
                 @foreach ($verifications as $w)
-                <li>{{ $w }}</li>
+                <li><x-avertissement-moteur :message="$w" /></li>
                 @endforeach
             </ul>
         </div>
@@ -550,7 +549,7 @@
             <h3 class="h6 fw-bold mb-2"><i class="bi bi-info-circle-fill me-2" style="color:var(--s-info)" aria-hidden="true"></i>{{ __('ui.result.assumptions_title') }}</h3>
             <ul class="mb-0 small">
                 @foreach ($hypotheses as $w)
-                <li>{{ $w }}</li>
+                <li><x-avertissement-moteur :message="$w" /></li>
                 @endforeach
             </ul>
         </div>

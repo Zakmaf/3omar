@@ -143,13 +143,14 @@ class EngineWarningsLocalizationTest extends TestCase
 
     public function test_result_page_shows_engine_warnings_translated_and_right_to_left_in_arabic(): void
     {
-        $smig = number_format(config('payroll.smig.mensuel'), 2, ',', "\u{00A0}");
+        $smig = number_format(config('payroll.smig.mensuel'), 2, ',', ' ');
 
         $this->withSession(['locale' => 'ar'])
             ->post('/calculateur/calculer', ['salaire_base' => 3000, 'type_frais_pro' => 'commun'])
             ->assertOk()
             ->assertSee('<html lang="ar" dir="rtl"', false)
-            ->assertSee(trans('ui.result.warning_below_smig', ['salaire' => "3\u{00A0}000,00", 'smig' => $smig], 'ar'))
+            ->assertSeeText(trans('ui.result.warning_below_smig', ['salaire' => '3 000,00', 'smig' => $smig], 'ar'))
+            ->assertSee('<bdi dir="ltr" class="text-nowrap">3 000,00</bdi>', false)
             ->assertDontSee('inférieur au SMIG');
     }
 }

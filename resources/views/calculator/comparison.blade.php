@@ -300,7 +300,7 @@
         </h2>
         <ul class="small mb-0" style="color:var(--ink-2)">
             @foreach ($allWarnings as $warning)
-            <li>{{ preg_replace('/(?<=\d) (?=\d{3}(?!\d))/u', "\u{00A0}", $warning) }}</li>
+            <li><x-avertissement-moteur :message="$warning" /></li>
             @endforeach
         </ul>
     </section>

@@ -160,7 +160,7 @@ class ValidationBoundsTest extends TestCase
 
         $net = app(PayrollCalculatorService::class)->calculer($input)['salaire_net'];
         $this->assertLessThan(0, $net);
-        $montant = number_format($net, 2, ',', "\u{00A0}");
+        $montant = number_format($net, 2, ',', ' ');
 
         foreach (array_keys(config('app.supported_locales')) as $locale) {
             $message = trans('ui.result.warning_negative_net', ['montant' => $montant], $locale);
@@ -170,15 +170,14 @@ class ValidationBoundsTest extends TestCase
             $this->withSession(['locale' => $locale])
                 ->post('/calculateur/calculer', $input)
                 ->assertOk()
-                ->assertSee($message);
+                ->assertSeeText($message);
         }
 
         $avertissements = $this->postJson('/api/v1/simuler/brut-vers-net', $input)
             ->assertOk()
             ->json('avertissements');
 
-        // L'API garde son format d'origine ; seul le rendu web change d'espace (#440).
-        $this->assertContains(trans('ui.result.warning_negative_net', ['montant' => number_format($net, 2, ',', ' ')], 'en'), $avertissements);
+        $this->assertContains(trans('ui.result.warning_negative_net', ['montant' => $montant], 'en'), $avertissements);
     }
 
     public function test_a_positive_net_has_no_negative_net_warning(): void
