@@ -158,7 +158,7 @@ labels:
 Deux sources, sans recouvrement :
 
 - `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` et `Referrer-Policy` : posés une seule fois par le Nginx de l'image (`docker/release/nginx.conf`), sur les pages, l'API et les fichiers statiques. Les mêmes en-têtes émis par le middleware `SecurityHeaders` sont masqués (`fastcgi_hide_header`) pour ne pas être envoyés deux fois. Les valeurs Nginx doivent rester celles du middleware : `SecurityHeadersTest` le vérifie.
-- `Referrer-Policy` est différenciée (#283, #295) : `no-referrer` sur les pages du calculateur (`/calculateur`, résultats, comparaison, et leurs redirections), dont l'URL porte les montants saisis, et sur le changement de langue (`/lang/...`), dont le paramètre `retour` peut porter l'adresse d'une simulation ; `strict-origin-when-cross-origin` partout ailleurs. Les journaux d'accès de l'image n'enregistrent que le chemin, jamais la chaîne de requête. Nginx choisit la valeur par une `map` sur `$request_uri` (URI d'origine, non réécrite vers `index.php`), reprend sinon la valeur du middleware, et à défaut la valeur éditoriale. La CI vérifie un seul en-tête et sa valeur sur l'image release. Un proxy placé devant l'image ne doit pas réécrire cet en-tête.
+- `Referrer-Policy` est différenciée (#283, #295) : `no-referrer` sur les pages du calculateur (`/calculateur`, résultats, comparaison, et leurs redirections), dont l'URL porte les montants saisis, et sur le changement de langue (`/lang/...`), dont le paramètre `retour` peut porter l'adresse d'une simulation ; `strict-origin-when-cross-origin` partout ailleurs. Nginx choisit la valeur par une `map` sur `$request_uri` (URI d'origine, non réécrite vers `index.php`), reprend sinon la valeur du middleware, et à défaut la valeur éditoriale. La CI vérifie un seul en-tête et sa valeur sur l'image release. Un proxy placé devant l'image ne doit pas réécrire cet en-tête.
 - `Content-Security-Policy` et, en HTTPS, `Strict-Transport-Security` : posés par le middleware `SecurityHeaders` sur les pages web.
 
 Le job CI `Build image release` démarre l'image et échoue si l'un des trois en-têtes Nginx manque ou apparaît deux fois sur `/`, `/api/v1/health` ou une image de `public/img/`. Pour vérifier en production :
@@ -178,6 +178,16 @@ Le conteneur embarque un `HEALTHCHECK` Docker via l'endpoint `/up` de Laravel :
 - Tentatives : 3
 
 `docker ps` affiche `(healthy)` dès que l'application répond. Traefik et les orchestrateurs peuvent s'appuyer sur ce statut pour ne pas router avant que le conteneur soit prêt.
+
+## Journaux et confidentialité
+
+Un lien de simulation contient les montants saisis, encodés mais lisibles. L'image les tient hors des journaux :
+
+- **Accès.** Méthode, chemin demandé, statut, agent, état de PHP-FPM (`php=`) et durée en secondes. Ni chaîne de requête, ni référent.
+- **Erreurs Nginx.** Niveau `crit`. Au niveau `error`, Nginx recopie la requête complète quand PHP-FPM ne répond pas. Une panne se lit dans le journal d'accès, avec un statut 502 ou 504 et `php=`, et dans les messages de Supervisor.
+- **Erreurs PHP.** Les traces ne contiennent pas les arguments des fonctions (`zend.exception_ignore_args`).
+
+Le job CI `Build image release` envoie un marqueur fictif, arrête PHP-FPM, puis vérifie que le marqueur n'apparaît nulle part. Un proxy placé devant le conteneur (Traefik, Cloudflare) tient ses propres journaux : y désactiver aussi la chaîne de requête.
 
 ## Déboguer en production
 
