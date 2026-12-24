@@ -186,7 +186,7 @@ return [
         'rc_employer_label' => 'Part employeur',
         'monthly' => '(mensuel)',
         'step7_title' => 'Indemnités traitées comme exonérées',
-        'allowance_help' => "Le simulateur traite ces indemnités comme exonérées dans les plafonds configurés. Vérifie leur éligibilité selon ta situation ; l'excédent est réintégré au brut imposable.",
+        'allowance_help' => "Le simulateur traite ces indemnités comme exonérées dans les plafonds configurés. Vérifiez leur éligibilité selon votre situation ; l'excédent est réintégré au brut imposable.",
         'working_days_label' => 'Jours travaillés dans le mois',
         'working_days_help' => 'Sert au plafond journalier (ex. panier)',
         'allowance_type_label' => "Type d'indemnité",

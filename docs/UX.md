@@ -171,13 +171,18 @@ paramètres utiles. Une page éditoriale écarte ainsi les données de simulatio
 Les tests couvrent les [anciens clients](../tests/Feature/RetourNavigationCompatibiliteTest.php)
 et [deux onglets réels](../tests/browser/contracts/retour-multi-onglets.spec.js).
 
-### Corriger une ligne d’heures supplémentaires (#324)
+### Corriger un champ refusé (#324, #442)
 
-Après un refus du serveur, le résumé reçoit le focus et relie le message au
-champ de la ligne concernée. Activer le lien ouvre la rubrique et place le
-focus sur ce champ, qui annonce le message associé. Les autres lignes
-restent inchangées. Le contrat navigateur `erreurs-heures` vérifie ce retour
-sur mobile en français et en arabe RTL.
+Après un refus du serveur, le résumé reçoit le focus et relie chaque message
+au champ concerné, lignes répétables comprises. Activer le lien ouvre la
+rubrique et place le focus sur ce champ, qui annonce son aide puis le message
+affiché dessous. Les autres champs restent inchangés.
+
+Pour un nouveau champ de saisie, ajouter son nom à `$champsRelies` dans la vue
+du calculateur, `{{ $ariaChamp('nom', 'idAide') }}` sur le champ et le composant
+`x-erreur-champ` après lui. `ErreursChampsCalculateurTest` vérifie les
+champs reliés dans les quatre langues. Les contrats navigateur `erreurs-champs` et
+`erreurs-heures` vérifient le retour sur mobile en français et en arabe RTL.
 
 ## Lignes répétables du formulaire (#57)
 
