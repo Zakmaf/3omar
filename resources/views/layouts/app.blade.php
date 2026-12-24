@@ -141,8 +141,19 @@
             color: var(--ink);
         }
         [data-bs-theme="dark"] .form-text {
-            color: var(--ink-3);
+            color: var(--ink-2);
         }
+        /* Bootstrap garde ses lignes teintées claires en thème sombre : l'encre claire
+           des tableaux y devient illisible. Fonds et encres suivent ici le thème. */
+        [data-bs-theme="dark"] .table-light,
+        [data-bs-theme="dark"] .table-danger,
+        [data-bs-theme="dark"] .table-warning {
+            --bs-table-color: var(--ink);
+            --bs-table-border-color: var(--hairline-strong);
+        }
+        [data-bs-theme="dark"] .table-light { --bs-table-bg: #2B3035; }
+        [data-bs-theme="dark"] .table-danger { --bs-table-bg: var(--s-tax-bg); }
+        [data-bs-theme="dark"] .table-warning { --bs-table-bg: var(--s-warn-bg); }
         [data-bs-theme="dark"] .btn-check:checked + .btn {
             background: #21704F;
             color: #fff !important;
@@ -657,6 +668,18 @@
     }
 
     updateIcon();
+
+    // Impression toujours en thème clair : les encres du thème sombre sont pâles et les
+    // navigateurs n'impriment pas les fonds. Le thème affiché revient ensuite.
+    var themeAvantImpression = null;
+    window.addEventListener('beforeprint', function() {
+        themeAvantImpression = document.documentElement.getAttribute('data-bs-theme');
+        document.documentElement.setAttribute('data-bs-theme', 'light');
+    });
+    window.addEventListener('afterprint', function() {
+        if (themeAvantImpression) document.documentElement.setAttribute('data-bs-theme', themeAvantImpression);
+        themeAvantImpression = null;
+    });
 
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function(e) {
         if (!localStorage.getItem('theme')) {

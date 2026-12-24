@@ -227,6 +227,15 @@ et [après](ux/58-regles/en390.png). Autres vues en
 en [espagnol à 320 px](ux/58-regles/es320.png) et
 [sur ordinateur](ux/58-regles/fr1440.png).
 
+## Thème sombre et impression (#456)
+
+Bootstrap garde `table-light`, `table-danger` et `table-warning` clairs en thème
+sombre. Le layout leur donne un fond et une encre du thème : ne pas fixer de
+couleur dans la vue. L'impression passe en thème clair, car les navigateurs
+n'impriment pas les fonds, puis rend le thème affiché sans modifier la préférence
+du visiteur. Le contrat `theme-sombre` mesure le contraste de ces lignes et
+imprime une page de résultat.
+
 ## Harnais de vérification navigateur
 
 Les exigences de mise en page et d'accessibilité sont vérifiées par mesure dans un
