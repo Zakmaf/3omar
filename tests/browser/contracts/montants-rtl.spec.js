@@ -24,7 +24,7 @@ async function lireMontants(page) {
     return page.evaluate(() => {
         for (const volet of document.querySelectorAll('details')) volet.open = true;
 
-        const motif = /(?<![\d,.])\d{1,3}(?:[ \u00A0\u202F]\d{3})+(?!\d)/g;
+        const motif = /(?<![\d,.])-?\d{1,3}(?:[ \u00A0\u202F]\d{3})+(?!\d)/g;
         const textes = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
         const inverses = [];
         let mesures = 0;
@@ -35,11 +35,13 @@ async function lireMontants(page) {
 
             for (const montant of texte.matchAll(motif)) {
                 let debut = montant.index;
-                const groupes = montant[0].split(/[ \u00A0\u202F]/).map((groupe) => {
+                // Un signe moins forme son propre groupe, attendu à gauche du nombre.
+                const parties = montant[0].split(/[ \u00A0\u202F]|(?<=-)/);
+                const groupes = parties.map((groupe) => {
                     const zone = document.createRange();
                     zone.setStart(noeud, debut);
                     zone.setEnd(noeud, debut + groupe.length);
-                    debut += groupe.length + 1;
+                    debut += groupe.length + (groupe === '-' ? 0 : 1);
                     return zone.getBoundingClientRect();
                 });
                 if (groupes.some((g) => g.width === 0)) continue;
@@ -64,6 +66,12 @@ async function verifier(page, nom) {
 }
 
 for (const locale of ['fr', 'ar']) {
+    test(`${locale} : un net négatif garde son signe à gauche dans l'avertissement`, async ({ page }) => {
+        await openResultPage(page, { locale, fields: { retenues_imposees_ir: 30000 } });
+        await expect(page.locator('[data-result-block="checks"]')).toContainText(/-\d{1,3}[\s\u00A0]\d{3},\d{2}/);
+        await verifier(page, 'résultat négatif');
+    });
+
     test(`${locale} : les pages publiques gardent l'ordre des chiffres d'un montant`, async ({ page }) => {
         await setLocale(page, locale);
         for (const chemin of PAGES) {
