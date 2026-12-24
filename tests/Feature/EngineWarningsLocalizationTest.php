@@ -149,7 +149,8 @@ class EngineWarningsLocalizationTest extends TestCase
             ->post('/calculateur/calculer', ['salaire_base' => 3000, 'type_frais_pro' => 'commun'])
             ->assertOk()
             ->assertSee('<html lang="ar" dir="rtl"', false)
-            ->assertSee(trans('ui.result.warning_below_smig', ['salaire' => '3 000,00', 'smig' => $smig], 'ar'))
+            ->assertSeeText(trans('ui.result.warning_below_smig', ['salaire' => '3 000,00', 'smig' => $smig], 'ar'))
+            ->assertSee('<bdi dir="ltr" class="text-nowrap">3 000,00</bdi>', false)
             ->assertDontSee('inférieur au SMIG');
     }
 }
