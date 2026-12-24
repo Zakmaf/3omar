@@ -708,6 +708,7 @@ return [
         'inputs_intro' => 'Les lignes mises en évidence sont celles qui expliquent les écarts de résultat.',
         'inputs_identical' => 'Les entrées comparées sont identiques : les deux scénarios produisent le même résultat.',
         'inputs_advanced_diff' => 'Les deux scénarios diffèrent sur des entrées avancées non listées ici :',
+        'list_separator' => ', ',
         'amounts_note' => 'Tous les montants sont mensuels et exprimés en MAD.',
         'armed_title' => 'Scénario A mémorisé',
         'armed_text' => 'Modifiez un montant, par exemple votre salaire de base. Le prochain calcul affichera les deux bulletins côte à côte.',
