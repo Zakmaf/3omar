@@ -209,6 +209,6 @@ class GuideService
 
     private function money(float $amount): string
     {
-        return number_format($amount, 2, ',', ' ').' MAD';
+        return number_format($amount, 2, ',', "\u{00A0}").' MAD';
     }
 }

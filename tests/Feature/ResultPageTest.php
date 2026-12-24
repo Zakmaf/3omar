@@ -139,4 +139,29 @@ class ResultPageTest extends TestCase
                 '8 446,35',
             ]);
     }
+
+    /**
+     * La réduction pour charges de famille est mensuelle dans le résultat du moteur.
+     * La carte du barème l'affichait en MAD/an : 116,67 au lieu de 1 400.
+     */
+    public function test_bracket_card_shows_the_family_reduction_with_its_monthly_unit(): void
+    {
+        foreach (['fr', 'en', 'ar', 'es'] as $locale) {
+            $response = $this->withSession(['locale' => $locale])->post('/calculateur/calculer', [
+                'salaire_base' => 20000,
+                'type_frais_pro' => 'commun',
+                'nb_enfants' => 2,
+            ])->assertOk();
+
+            $this->assertSame(116.67, $response->viewData('r')['charges_famille']);
+
+            $libelle = preg_quote(e(trans('ui.result.family_charges', [], $locale)), '~');
+            $this->assertSame(1, preg_match("~<th[^>]*>{$libelle}</th>\\s*<td[^>]*>(.*?)</td>~s", $response->getContent(), $ligne), $locale);
+            $valeur = html_entity_decode(strip_tags($ligne[1]), ENT_QUOTES);
+
+            $this->assertStringContainsString('116,67', $valeur, $locale);
+            $this->assertStringContainsString(trans('ui.result.unit_mad_month_label', [], $locale), $valeur, $locale);
+            $this->assertStringNotContainsString(trans('ui.result.unit_mad_year_label', [], $locale), $valeur, $locale);
+        }
+    }
 }

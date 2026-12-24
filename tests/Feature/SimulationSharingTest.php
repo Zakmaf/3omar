@@ -282,7 +282,7 @@ class SimulationSharingTest extends TestCase
 
         $this->get('/calculateur/comparer?a='.$a.'&b='.$b)
             ->assertOk()
-            ->assertSee('+ '.number_format($ecartNet, 2, ',', ' '))
+            ->assertSee('+ '.number_format($ecartNet, 2, ',', "\u{00A0}"))
             // Le brut passe de 10 000 à 12 000 MAD, soit +20%.
             ->assertSee('+ 20,00 %');
     }
