@@ -177,7 +177,8 @@ class ValidationBoundsTest extends TestCase
             ->assertOk()
             ->json('avertissements');
 
-        $this->assertContains(trans('ui.result.warning_negative_net', ['montant' => $montant], 'en'), $avertissements);
+        // L'API garde son format d'origine ; seul le rendu web change d'espace (#440).
+        $this->assertContains(trans('ui.result.warning_negative_net', ['montant' => number_format($net, 2, ',', ' ')], 'en'), $avertissements);
     }
 
     public function test_a_positive_net_has_no_negative_net_warning(): void
