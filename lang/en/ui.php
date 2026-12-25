@@ -501,7 +501,7 @@ return [
             'retraite-complementaire' => [
                 'nav' => 'Pension insurance',
                 'effect' => 'You save for later and pay less tax, up to the limit below. A payment taken from payroll lowers take-home pay.',
-                'note' => 'your contracts share one limit. When the employer pays more than :part%, 3omar flags a share that may be taxable, without adding it to the tax.',
+                'note' => 'your contracts share one limit. When the employer pays more than :part%, 3omar flags a share that may be taxable, without adding it to the tax. The law also offers a limit based on your total income. The calculator only knows your salary and does not apply it.',
             ],
             'indemnites' => [
                 'nav' => 'Allowances',

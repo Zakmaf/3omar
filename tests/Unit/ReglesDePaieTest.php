@@ -78,6 +78,9 @@ class ReglesDePaieTest extends TestCase
         $verification = config("regles.{$ancre}.verifiee_le");
 
         $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}$/', $verification);
+        [$an, $mois, $jour] = array_map(intval(...), explode('-', $verification));
+        $this->assertTrue(checkdate($mois, $jour, $an), "Règle « {$ancre} » : date impossible.");
+        $this->assertLessThanOrEqual(date('Y-m-d'), $verification, "Règle « {$ancre} » : vérification datée du futur.");
         $this->assertGreaterThanOrEqual($publication, $verification,
             "Règle « {$ancre} » : sources à relire depuis la loi publiée le {$publication}.");
     }
@@ -116,7 +119,7 @@ class ReglesDePaieTest extends TestCase
                 // 0 % : seuil d'ancienneté non atteint, vrai quel que soit le barème.
                 $texte = is_string($texte) ? preg_replace('/(?<![\d.,])0 ?%/u', '', $texte) : '';
 
-                if (preg_match('/(?<!\d)20[2-9]\d(?!\d)|\d\s?%|\d\s?(?:MAD|DH|درهم)/u', $texte) === 1) {
+                if (preg_match('/(?<!\d)20[2-9]\d(?!\d)|\d\s?(?:%|٪|pour ?cent|per ?cent|por ciento|في المائة|MAD|DH|dirham|dírham|درهم)/iu', $texte) === 1) {
                     $recopies[] = "{$langue}.{$cle}";
                 }
             }
@@ -143,12 +146,18 @@ class ReglesDePaieTest extends TestCase
         $this->assertGreaterThan(1, count($trajectoire));
 
         foreach (array_slice($trajectoire, 1) as $i => $annee) {
+            $avant = $trajectoire[$i]['tranches'];
+            $apres = $annee['tranches'];
+
+            // L'impôt est linéaire entre deux seuils : comparer aux seuils des deux
+            // barèmes, puis les derniers taux, couvre tous les revenus.
             $gain = 0.0;
-            for ($revenu = 0; $revenu <= 1_000_000; $revenu += 5_000) {
-                $ecart = $impot($trajectoire[$i]['tranches'], $revenu) - $impot($annee['tranches'], $revenu);
+            foreach (array_filter([...array_column($avant, 'max'), ...array_column($apres, 'max')]) as $revenu) {
+                $ecart = $impot($avant, (int) $revenu) - $impot($apres, (int) $revenu);
                 $this->assertGreaterThanOrEqual(-0.001, $ecart, "{$annee['exercice']} : {$revenu} MAD");
                 $gain = max($gain, $ecart);
             }
+            $this->assertLessThanOrEqual(end($avant)['taux'], end($apres)['taux'], "{$annee['exercice']} : dernier taux");
             $this->assertGreaterThan(0, $gain, "{$annee['exercice']} : barème inchangé");
         }
     }
