@@ -678,6 +678,7 @@ return [
         'recalculated' => 'Al menos un escenario procede de un enlace creado antes de las reglas del ejercicio :exercice. Los dos escenarios se recalculan con las reglas aplicables: los importes pueden diferir de los compartidos originalmente.',
         'scenario_a' => 'Escenario A',
         'scenario_b' => 'Escenario B',
+        'scenario_both' => 'Ambos escenarios',
         'delta' => 'Diferencia',
         'delta_pct' => 'Diferencia %',
         'metric_label' => 'Indicador',
