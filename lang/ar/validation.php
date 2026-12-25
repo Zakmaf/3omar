@@ -51,6 +51,7 @@ return [
         'amo_mode' => 'اقتطاع التأمين الإجباري عن المرض للأجير',
         'amo_taux_salarie_personnalise' => 'تخصيص نسبة AMO الخاصة بالأجير',
         'amo_taux_salarie' => 'نسبة AMO مخصّصة للأجير',
+        'amo_exoneration_partielle' => 'الإعفاء الجزئي للمشغّل من AMO',
         'rc_mode' => 'طريقة دفع اشتراك التقاعد التكميلي',
         'retraite_complementaire_mensuel' => 'التقاعد التكميلي (حصة الأجير)',
         'rc_part_employeur' => 'التقاعد التكميلي (حصة المشغل)',

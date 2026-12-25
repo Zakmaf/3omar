@@ -39,9 +39,9 @@ class BaremeIrTranchesTest extends TestCase
      */
     private function selectionner(float $rniAnnuel): array
     {
-        $methode = new \ReflectionMethod(PayrollCalculatorService::class, 'calculerIRAnnuelBrut');
+        $methode = new \ReflectionMethod(PayrollCalculatorService::class, 'appliquerBareme');
 
-        return $methode->invoke($this->calculator, $rniAnnuel);
+        return $methode->invoke($this->calculator, $rniAnnuel, config('payroll.ir.baremes'));
     }
 
     /**
