@@ -184,7 +184,8 @@ class PayrollValidation
 
     /**
      * Bornes des messages du formulaire web, milliers séparés par une espace
-     * insécable : « 10 000 000 ». L'API garde ses messages bruts.
+     * insécable : « 10 000 000 ». Quatre chiffres restent groupés, car une borne
+     * peut être une année. L'API garde ses messages bruts.
      */
     public static function formaterBornes(Validator $validator): void
     {
@@ -192,7 +193,7 @@ class PayrollValidation
             $validator->addReplacer($regle, function (string $message, string $attribute, string $rule, array $parameters) use ($regle): string {
                 $borne = (string) $parameters[0];
 
-                return str_replace(':'.$regle, ctype_digit($borne) ? number_format((int) $borne, 0, ',', "\u{00A0}") : $borne, $message);
+                return str_replace(':'.$regle, ctype_digit($borne) && strlen($borne) > 4 ? number_format((int) $borne, 0, ',', "\u{00A0}") : $borne, $message);
             });
         }
     }
