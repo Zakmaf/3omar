@@ -123,12 +123,17 @@ return [
             'ir_baremes' => $bareme2027,
             'frais_pro' => $fraisPro2027,
             'charges_famille' => $chargesFamille2027,
-            // Frontière #350 : l'art. 28-III-A (déduction des cotisations aux
-            // contrats d'assurance retraite, parts individuelle et collective)
-            // et l'art. 57-11° (exonération conditionnelle de la part employeur
-            // des contrats collectifs), modifiés par l'art. 7-I (p. 9542-9543 ;
-            // effet art. 7-IV-4 et 7-IV-7, p. 9566), ne sont PAS modélisés.
-            // Un avertissement signale les règles spécifiques non couvertes.
+            // Part employeur des contrats collectifs d'assurance retraite :
+            // exonérée d'IR jusqu'à 18 % du salaire net imposable régulier,
+            // cotisations versées dès le 1er janvier 2027 (art. 7-IV-7, p. 9566).
+            // Le moteur avertit au-delà, sans réintégrer l'excédent (#350).
+            'retraite_patronale' => [
+                'exoneration_max_pct' => 0.18,
+                'reference' => 'Art. 57-11° CGI (LF n° 60-26, art. 7 ; BO n° 7568 bis, p. 9543)',
+            ],
+            // Restent hors calcul : l'option de 18 % du revenu global imposable,
+            // inconnu du bulletin (art. 28-III-A, p. 9542), et la réintégration
+            // de l'excédent patronal (art. 57-11°).
             'limites_non_modelisees' => [
                 'retraite' => 'Art. 28-III-A et 57-11° CGI (LF n° 60-26, art. 7 ; BO n° 7568 bis, p. 9542-9543)',
             ],
@@ -233,7 +238,12 @@ return [
     // =========================================================================
     'amo' => [
         'taux' => 0.0226,   // Salarié
-        'taux_patronal' => 0.0411,   // Employeur
+        'taux_patronal' => 0.0411,   // Employeur, solidarité de 1,85 % comprise
+        // Exonération partielle : l'entreprise qui maintient une couverture de
+        // groupe antérieure à la loi 65-00 (art. 114) reste redevable de la seule
+        // cotisation de solidarité. Source : CNSS, paiement des cotisations,
+        // https://www.cnss.ma/fr/employeur/affilie/demarches-et-procedures/paiement-des-cotisations
+        'taux_solidarite' => 0.0185,
     ],
 
     // =========================================================================

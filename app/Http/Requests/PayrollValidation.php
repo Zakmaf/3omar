@@ -7,6 +7,7 @@ use App\Services\ExercicesFiscaux;
 use App\Services\ModeAmo;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class PayrollValidation
 {
@@ -35,6 +36,8 @@ class PayrollValidation
             'amo_mode' => ['nullable', 'string', Rule::in(ModeAmo::cases())],
             'amo_taux_salarie_personnalise' => 'nullable|boolean',
             'amo_taux_salarie' => 'required_if:amo_mode,personnalise|nullable|numeric|min:0|max:'.self::TAUX_MAX,
+            // Sans effet hors du mode sans_prelevement (#159).
+            'amo_exoneration_partielle' => 'nullable|boolean',
             'retraite_complementaire_mensuel' => 'nullable|numeric|min:0|max:'.self::MONTANT_MAX,
             'rc_mode' => ['nullable', 'string', Rule::in(['paie', 'paie_sans_deduction', 'hors_paie'])],
             'rc_part_employeur' => 'nullable|numeric|min:0|max:'.self::MONTANT_MAX,
@@ -182,6 +185,22 @@ class PayrollValidation
     }
 
     /**
+     * Bornes des messages du formulaire web, milliers séparés par une espace
+     * insécable : « 10 000 000 ». Quatre chiffres restent groupés, car une borne
+     * peut être une année. L'API garde ses messages bruts.
+     */
+    public static function formaterBornes(Validator $validator): void
+    {
+        foreach (['min', 'max'] as $regle) {
+            $validator->addReplacer($regle, function (string $message, string $attribute, string $rule, array $parameters) use ($regle): string {
+                $borne = (string) $parameters[0];
+
+                return str_replace(':'.$regle, ctype_digit($borne) && strlen($borne) > 4 ? number_format((int) $borne, 0, ',', "\u{00A0}") : $borne, $message);
+            });
+        }
+    }
+
+    /**
      * Noms de champs des messages de l'API (#187) : la clé JSON du contrat, index
      * compris (heures_sup.0.type), plutôt que le libellé lisible du formulaire web.
      */
@@ -204,7 +223,7 @@ class PayrollValidation
             'type_frais_pro', 'nb_enfants', 'conjoint_charge',
             'cimr_taux', 'cimr_taux_employeur',
             'amo_mode',
-            'amo_taux_salarie_personnalise', 'amo_taux_salarie',
+            'amo_taux_salarie_personnalise', 'amo_taux_salarie', 'amo_exoneration_partielle',
             'retraite_complementaire_mensuel', 'rc_mode', 'rc_part_employeur',
             'mutuelle_salarie', 'mutuelle_patronale',
             'assurance_at_taux', 'assurance_rc_pro',

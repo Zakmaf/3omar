@@ -105,7 +105,8 @@ class ExercicesProfilsTest extends TestCase
                 $this->assertIsArray($profil['frais_pro']);
                 $this->assertSame(['par_personne_annuel' => 700, 'plafond_annuel' => 4200], array_intersect_key($profil['charges_famille'], ['par_personne_annuel' => true, 'plafond_annuel' => true]));
                 $this->assertTrue(app(ExercicesFiscaux::class)->calculable($annee), '2027 : calculable');
-                $this->assertArrayHasKey('retraite', $profil['limites_non_modelisees'], '2027 : frontière #350 déclarée');
+                $this->assertSame(0.18, $profil['retraite_patronale']['exoneration_max_pct'], '2027 : CGI 57-11°, BO p. 9543');
+                $this->assertArrayHasKey('retraite', $profil['limites_non_modelisees'], '2027 : reste hors calcul');
             } else {
                 $this->assertSame('bareme_seul', $profil['portee'], "{$annee} : trajectoire");
                 $this->assertNull($profil['frais_pro'], "{$annee} : frais professionnels non modélisés");

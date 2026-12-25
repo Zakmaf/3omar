@@ -305,7 +305,7 @@
         $idsParticuliers = ['jours_travailles' => 'joursTravailles', 'cimr_taux' => 'cimrTaux', 'cimr_taux_employeur' => 'cimrTauxEmployeur'];
         $champsRelies = [
             'salaire_base', 'net_cible', 'autres_primes', 'avantages_cnss', 'rc_mode', 'retraite_complementaire_mensuel',
-            'rc_part_employeur', 'amo_mode', 'amo_taux_salarie', 'mutuelle_salarie', 'mutuelle_patronale',
+            'rc_part_employeur', 'amo_mode', 'amo_taux_salarie', 'amo_exoneration_partielle', 'mutuelle_salarie', 'mutuelle_patronale',
             'assurance_at_taux', 'assurance_rc_pro', 'retenues_exonerees_ir', 'retenues_imposees_ir', ...array_keys($idsParticuliers),
         ];
         $idChamp = function (string $champ) use ($idsParticuliers, $champsRelies): ?string {
@@ -891,7 +891,7 @@
                                 <div class="input-group input-group-sm js-inconnu-wrap" data-inconnu-wrap="rc_part_employeur">
                                     <input type="number" name="rc_part_employeur" id="rc_part_employeur"
                                            class="form-control @error('rc_part_employeur') is-invalid @enderror"
-                                           {{ $ariaChamp('rc_part_employeur') }}
+                                           {{ $ariaChamp('rc_part_employeur', 'rc_employer_help') }}
                                            value="{{ old('rc_part_employeur', 0) }}"
                                            min="0" step="0.01" placeholder="0">
                                     <span class="input-group-text">{{ __('ui.result.unit_mad_month_label') }}</span>
@@ -902,6 +902,7 @@
                                     <input class="form-check-input js-inconnu-toggle" type="checkbox" id="rc_part_employeur_toggle" data-inconnu-target="rc_part_employeur" {{ old('rc_part_employeur_inconnu') ? 'checked' : '' }}>
                                     <label class="form-check-label small text-muted" for="rc_part_employeur_toggle">{{ __('ui.calculator.unknown_value_label') }}</label>
                                 </div>
+                                <div class="form-text" id="rc_employer_help">{{ __('ui.calculator.rc_employer_help') }}</div>
                             </div>
                         </div>
 
@@ -945,6 +946,20 @@
                                     <span class="input-group-text">%</span>
                                     <x-erreur-champ champ="amo_taux_salarie" id="amo_taux_salarie" />
                                 </div>
+                            </div>
+                            <div id="amo_exoneration_wrap" class="mt-2">
+                                <label class="form-label fw-semibold small" for="amo_exoneration_partielle">{{ __('ui.calculator.amo_exemption_label') }}</label>
+                                <select name="amo_exoneration_partielle" id="amo_exoneration_partielle"
+                                        class="form-select form-select-sm @error('amo_exoneration_partielle') is-invalid @enderror"
+                                        {{ $ariaChamp('amo_exoneration_partielle', 'amo_exoneration_help') }}>
+                                    <option value="0">{{ __('ui.calculator.amo_exemption_unknown') }}</option>
+                                    <option value="1" @selected(old('amo_exoneration_partielle'))>{{ __('ui.calculator.amo_exemption_yes') }}</option>
+                                </select>
+                                <x-erreur-champ champ="amo_exoneration_partielle" id="amo_exoneration_partielle" />
+                                <div class="form-text" id="amo_exoneration_help">{{ __('ui.calculator.amo_exemption_help', [
+                                    'solidarity' => $amoPct(config('payroll.amo.taux_solidarite')),
+                                    'employer' => $amoPct(config('payroll.amo.taux_patronal')),
+                                ]) }}</div>
                             </div>
                         </div>
 
@@ -1609,6 +1624,9 @@ function afficherTauxAmo() {
     document.getElementById('amo_taux_salarie_wrap').hidden = !personnalise;
     amoRate.disabled = !personnalise;
     amoRate.required = personnalise;
+    const sansPrelevement = amoMode.value === 'sans_prelevement';
+    document.getElementById('amo_exoneration_wrap').hidden = !sansPrelevement;
+    document.getElementById('amo_exoneration_partielle').disabled = !sansPrelevement;
 }
 amoMode.addEventListener('change', afficherTauxAmo);
 afficherTauxAmo();

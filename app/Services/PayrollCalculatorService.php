@@ -90,23 +90,6 @@ class PayrollCalculatorService
         return rtrim(rtrim(number_format($taux * 100, 2, ',', ' '), '0'), ',');
     }
 
-    /**
-     * Barème de l'exercice demandé (exercice par défaut sinon). Seul le barème
-     * est requis ici : un exercice prospectif sans frais professionnels reste
-     * refusé par calculer() et resoudreDepuisNet().
-     *
-     * Sans appelant de production (le calcul passe par
-     * appliquerBareme() avec le barème du profil résolu) : point d'entrée
-     * conservé pour les tests de barème par exercice, même résultat.
-     */
-    private function calculerIRAnnuelBrut(float $rniAnnuel, ?int $exercice = null): array
-    {
-        return $this->appliquerBareme(
-            $rniAnnuel,
-            $this->exercices->parametre($exercice ?? $this->exercices->defaut(), 'ir_baremes'),
-        );
-    }
-
     /** Barème progressif annuel (Art. 73 CGI) appliqué aux tranches données. */
     private function appliquerBareme(float $rniAnnuel, array $baremes): array
     {
@@ -299,7 +282,7 @@ class PayrollCalculatorService
      * ExercicesFiscaux (exception explicite sinon). Tableau local en valeur :
      * aucune écriture dans la configuration.
      *
-     * @return array{ir_baremes: array, frais_pro: array, charges_famille: array, limites_non_modelisees: array, provenance: array{exercice: int, reference_fiscale: array}}
+     * @return array{ir_baremes: array, frais_pro: array, charges_famille: array, retraite_patronale: array|null, provenance: array{exercice: int, reference_fiscale: array}}
      */
     private function profilMoteur(mixed $exercice): array
     {
@@ -309,7 +292,7 @@ class PayrollCalculatorService
             'ir_baremes' => $profil['ir_baremes'],
             'frais_pro' => $profil['frais_pro'],
             'charges_famille' => $profil['charges_famille'],
-            'limites_non_modelisees' => $profil['limites_non_modelisees'],
+            'retraite_patronale' => $profil['retraite_patronale'],
             'provenance' => [
                 'exercice' => $profil['exercice'],
                 'reference_fiscale' => $profil['reference_fiscale'],
@@ -321,7 +304,7 @@ class PayrollCalculatorService
      * Calcul complet du bulletin avec des paramètres déjà résolus par
      * profilMoteur().
      *
-     * @param  array{ir_baremes: array, frais_pro: array, charges_famille: array{par_personne_annuel: float, plafond_annuel: float}, limites_non_modelisees: array, provenance: array{exercice: int, reference_fiscale: array}}  $profil
+     * @param  array{ir_baremes: array, frais_pro: array, charges_famille: array{par_personne_annuel: float, plafond_annuel: float}, retraite_patronale: array|null, provenance: array{exercice: int, reference_fiscale: array}}  $profil
      */
     private function calculerSelonProfil(array $input, array $profil): array
     {
@@ -367,7 +350,11 @@ class PayrollCalculatorService
             ModeAmo::SansPrelevement => 0.0,
             ModeAmo::Personnalise => (float) $input['amo_taux_salarie'] / 100,
         };
-        $amoTauxPatronal = config('payroll.amo.taux_patronal');
+        // Seule une exonération partielle déclarée change la part employeur : ni une
+        // ligne AMO absente, ni une mutuelle, ni le mois simulé ne suffisent.
+        $amoExonerationPartielle = $amoMode === ModeAmo::SansPrelevement
+            && filter_var($input['amo_exoneration_partielle'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        $amoTauxPatronal = config($amoExonerationPartielle ? 'payroll.amo.taux_solidarite' : 'payroll.amo.taux_patronal');
 
         // Champs patronaux pouvant être « inconnus » (null) plutôt que 0.
         // Un drapeau _inconnu = 1 (ou une valeur null explicite) signifie « non renseigné ».
@@ -641,7 +628,11 @@ class PayrollCalculatorService
         // Textes dans lang/{fr,en,ar,es}/ui.php (#207) : seuls les paramètres
         // chiffrés, issus de la configuration, sont injectés ici. La catégorie
         // de chaque message est fixée ici, à la source (#208).
-        if ($amoTauxSalariePersonnalise) {
+        if ($amoExonerationPartielle) {
+            $avertir(__('ui.result.warning_amo_partial_exemption', [
+                'taux' => $this->formaterTaux($amoTauxPatronal),
+            ]), self::AVERTISSEMENT_HYPOTHESE);
+        } elseif ($amoTauxSalariePersonnalise) {
             $avertir(__('ui.result.warning_amo_override', [
                 'saisi' => $this->formaterTaux($amoTauxSalarie),
                 'legal' => $this->formaterTaux($amoTauxSalarieLegal),
@@ -693,20 +684,25 @@ class PayrollCalculatorService
             ]), self::AVERTISSEMENT_REGLEMENTAIRE);
         }
 
-        if ($coutEmployeurPartiel) {
-            $avertir(__('ui.result.warning_partial_employer_cost'), self::AVERTISSEMENT_HYPOTHESE);
+        // Part employeur d'un contrat collectif au-delà de la limite exonérée (#350,
+        // CGI 57-11°). Base : net imposable du mois, avant l'assurance retraite.
+        // L'excédent n'est pas réintégré : son traitement dépend du contrat. La
+        // CIMR n'entre pas dans la comparaison, son libellé ne qualifie rien.
+        $limitePatronale = $profil['retraite_patronale'];
+        if ($limitePatronale !== null && $rcPartEmployeur > 0) {
+            $plafondPatronal = $this->r2(max(0.0, $rni) * $limitePatronale['exoneration_max_pct']);
+            if ($this->r2($rcPartEmployeur) > $plafondPatronal) {
+                $avertir(__('ui.result.warning_retirement_employer_cap', [
+                    'part' => $this->formaterMontant($rcPartEmployeur),
+                    'plafond' => $this->formaterMontant($plafondPatronal),
+                    'taux' => $this->formaterTaux($limitePatronale['exoneration_max_pct']),
+                    'excedent' => $this->formaterMontant($this->r2($rcPartEmployeur - $plafondPatronal)),
+                ]).($cotisationCIMRPatronale > 0 ? ' '.__('ui.result.warning_retirement_employer_cimr') : ''), self::AVERTISSEMENT_REGLEMENTAIRE);
+            }
         }
 
-        // Frontière #350 : règles de retraite du profil connues mais non
-        // modélisées (CGI 28-III-A et 57-11°). Signaler la limite
-        // même si le mode de paiement est explicite.
-        $limiteRetraite = $profil['limites_non_modelisees']['retraite'] ?? null;
-        if ($limiteRetraite !== null
-            && ($cimrTaux > 0 || $cimrTauxEmployeur > 0 || $retraiteComplementaireMensuel > 0 || $rcPartEmployeur > 0)) {
-            $avertir(__('ui.result.warning_retirement_rules_not_modelled', [
-                'exercice' => (string) $exercice,
-                'reference' => $limiteRetraite,
-            ]), self::AVERTISSEMENT_VERIFICATION);
+        if ($coutEmployeurPartiel) {
+            $avertir(__('ui.result.warning_partial_employer_cost'), self::AVERTISSEMENT_HYPOTHESE);
         }
 
         // Chaque saisie est bornée (#167), mais leur somme peut encore dépasser la
@@ -760,6 +756,7 @@ class PayrollCalculatorService
             'cotisation_cnss' => $cotisationCNSS,
             'cotisation_amo' => $cotisationAMO,
             'amo_mode' => $amoMode->value,
+            'amo_exoneration_partielle' => $amoExonerationPartielle,
             'amo_taux_patronal' => $amoTauxPatronal,
             'amo_taux_salarie' => $amoTauxSalarie,
             'amo_taux_salarie_legal' => $amoTauxSalarieLegal,
