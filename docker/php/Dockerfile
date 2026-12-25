@@ -24,7 +24,7 @@ COPY . .
 RUN composer dump-autoload --optimize --no-scripts
 
 # =========================================================================
-# Stage 2 — Image PHP-FPM 8.6 Alpine
+# Stage 2 : Image PHP-FPM 8.6 Alpine
 # =========================================================================
 # Patch PHP épinglé : 8.6.1, version de sécurité (https://www.php.net/ChangeLog-8.php#8.6.1).
 # Ne pas revenir à un tag flottant : le cache Buildx pourrait réutiliser une base vulnérable.
