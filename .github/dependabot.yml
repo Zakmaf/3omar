@@ -58,13 +58,6 @@ updates:
     labels:
       - dependencies
       - docker
-    # Rester sur les correctifs PHP 8.5 : sans cette règle, Dependabot propose
-    # seulement 8.6. À retirer avec la migration (#431).
-    ignore:
-      - dependency-name: php
-        update-types:
-          - version-update:semver-major
-          - version-update:semver-minor
     groups:
       images-docker:
         group-by: dependency-name

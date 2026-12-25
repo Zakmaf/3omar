@@ -24,20 +24,23 @@ COPY . .
 RUN composer dump-autoload --optimize --no-scripts
 
 # =========================================================================
-# Stage 2 — Image PHP-FPM 8.5 Alpine
+# Stage 2 — Image PHP-FPM 8.6 Alpine
 # =========================================================================
-# Patch PHP épinglé : 8.5.14, version de sécurité (https://www.php.net/ChangeLog-8.php#8.5.14).
+# Patch PHP épinglé : 8.6.1, version de sécurité (https://www.php.net/ChangeLog-8.php#8.6.1).
 # Ne pas revenir à un tag flottant : le cache Buildx pourrait réutiliser une base vulnérable.
-FROM php:8.5.14-fpm-alpine
+FROM php:8.6.1-fpm-alpine
 
-# ---- Extension zip (la seule non incluse dans l'image de base) ----
-RUN apk add --no-cache --virtual .build-deps libzip-dev \
-    && docker-php-ext-install zip \
+# ---- Extensions absentes de l'image de base ----
+# L'image officielle 8.6 ne compile plus mbstring (#431). oniguruma, sa
+# bibliothèque, reste installée avec les dépendances d'exécution.
+RUN apk add --no-cache --virtual .build-deps libzip-dev oniguruma-dev \
+    && docker-php-ext-install zip mbstring \
     && apk del .build-deps
 
 # ---- Dépendances runtime ----
 RUN apk add --no-cache \
         libzip \
+        oniguruma \
         curl
 
 # ---- Configuration PHP optimisée ----
