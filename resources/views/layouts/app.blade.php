@@ -111,11 +111,12 @@
             background: var(--paper);
             border-bottom-color: var(--hairline);
         }
-        [data-bs-theme="dark"] .navbar-brand img {
-            background: #fff;
-            border-radius: 6px;
-            padding: 4px 8px;
-        }
+        /* Le logotype n'a pas de version inversée : icône et nom sur fond foncé (#98). */
+        .brand-dark { display: none; align-items: center; gap: .5rem; height: 40px; }
+        .brand-dark img { border-radius: .5rem; }
+        .brand-dark span { font-family: var(--f-display); font-weight: 700; font-size: 1.6rem; letter-spacing: -.02em; color: #fff; }
+        [data-bs-theme="dark"] .brand-light { display: none; }
+        [data-bs-theme="dark"] .brand-dark { display: inline-flex; }
         [data-bs-theme="dark"] footer {
             background: #111315;
             color: #E8E6E1;
@@ -437,7 +438,7 @@
         }
 
         @media (max-width: 991.98px) {
-            .navbar-brand img {
+            .navbar-brand .brand-light {
                 max-width: clamp(100px, 40vw, 160px);
                 height: auto;
             }
@@ -495,7 +496,11 @@
 <nav class="navbar navbar-expand-lg navbar-light" aria-label="{{ __('ui.nav.main') }}">
     <div class="container">
         <a class="navbar-brand d-flex align-items-center" href="{{ route('home') }}">
-            <img src="{{ asset('img/logo_header_400x100.png') }}" alt="3omar" height="40" width="160">
+            <img class="brand-light" src="{{ asset('img/logo_header_400x100.png') }}" alt="3omar" height="40" width="160">
+            <span class="brand-dark" dir="ltr">
+                <img src="{{ asset('img/app_icon_192.png') }}" alt="" width="36" height="36">
+                <span>3omar</span>
+            </span>
         </a>
         <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#nav"
                 aria-controls="nav" aria-expanded="false" aria-label="{{ __('ui.toggle_nav_aria') }}">
