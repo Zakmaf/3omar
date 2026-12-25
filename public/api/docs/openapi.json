@@ -3,7 +3,7 @@
   "info": {
     "title": "3omar - Simulateur de salaire net marocain",
     "description": "API REST du simulateur de paie marocaine pour le secteur privé. Les calculs appliquent l'exercice 2027 (loi de finances n° 60-26, Bulletin officiel n° 7568 bis du 11 décembre 2026), avec ou sans exercice explicite. Un exercice antérieur est refusé (422 sur exercice).",
-    "version": "v3.10.1",
+    "version": "v4.0.0",
     "contact": {
       "name": "3omar",
       "url": "https://github.com/Zakmaf/3omar"
