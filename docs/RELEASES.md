@@ -4,22 +4,36 @@
 
 Notes mises à jour le 25 décembre 2026 à Casablanca pour une mise en ligne prévue le 1er janvier 2027. La date de publication figure sur GitHub.
 
-Cette version majeure retire l’exercice 2026 du site et de l’API v1. Si vous utilisez l’API, lisez la rubrique Migration avant la mise à jour.
+Cette version majeure retire l’exercice 2026 du site et de l’API v1. Elle change aussi le calcul de certaines indemnités. Si vous utilisez l’API, lisez la rubrique Migration avant la mise à jour.
 
 ### Nouveautés
 
 - Le site, l’API et les guides appliquent la loi de finances n° 60-26, publiée au [Bulletin officiel n° 7568 bis du 11 décembre 2026](https://www.sgg.gov.ma/BO/AR/3111/2026/BO_7568-bis_Ar.pdf). Les règles modélisées visent les revenus acquis à compter du 1er janvier 2027 : barème de l’IR, frais professionnels à 45 % dans la limite de 35 000 MAD par an, réduction de 700 MAD par personne à charge dans la limite de 4 200 MAD par an. #297 #349
 - Un lien de simulation créé en 2026 reste utilisable. La même saisie est recalculée en 2027 et un avis signale que les montants peuvent différer de ceux partagés à l’origine. #297
 - Un client de l’API peut faire refuser les champs inconnus avec l’en-tête `Prefer: handling=strict`. Une faute de frappe renvoie alors un 422 au lieu d’être ignorée. Sans cet en-tête, rien ne change. #301
+- Le formulaire s’adapte au salarié, à la paie ou à l’employeur. Changer de profil n’efface aucune saisie et ne change pas le calcul. Une aide indique où recopier les lignes d’un bulletin. #48 #129 #212
+- « Imprimer » produit un document dédié, avec la marque et l’ordre d’un bulletin. Un cas courant tient sur une page au lieu de quatre. #49 #211
+- Quatre types d’indemnités s’ajoutent : transport hors zone urbaine, titres-restaurant, logement fourni et aide sociale ponctuelle. #54 #127 #158
+- La prévoyance du salarié a son propre champ. Avec la mutuelle du salarié, l’accident du travail et la RC professionnelle, elle se saisit en pourcentage ou en MAD. #210
+- Quand aucune AMO n’est prélevée, le formulaire demande si l’employeur bénéficie de l’exonération partielle. Sa part passe alors de 4,11 % à 1,85 %. #128 #159
 
 ### Améliorations
 
+- **Des montants changent pour cinq indemnités et avantages.** L’IR et les cotisations sociales ont chacun leur plafond. L’indemnité de logement est entièrement soumise. La valeur d’une voiture de fonction entre dans les bases sans augmenter le net. Les plafonds d’outillage, de salissure et de tenue sont corrigés. #158
 - Le simulateur ne garde qu’un exercice, 2027. La page qui comparait 2026 et 2027 est supprimée et son adresse renvoie au calculateur avec la même saisie. #297
 - Les guides calculent leur exemple avec les règles 2027. Ils restaient jusqu’ici en 2026. #297
 - La provenance des règles cite le Bulletin officiel et sa date sur le site et dans l’API. #297
 - La comparaison nomme, dans la langue active, toutes les saisies qui diffèrent entre A et B, y compris les saisies avancées. #441 #451
 - Après un refus, chaque erreur du calculateur s’affiche sous son champ, avec un lien depuis le résumé. #442
 - La page API tient dans la largeur d’un téléphone. Les textes des pages publiques sont mieux contrastés, en thème clair comme en thème sombre. #458
+- Un avertissement précis signale une part employeur de retraite supérieure à 18 % du net imposable. #350
+- Les charges de l’employeur ont leur propre rubrique. Sur un nouveau formulaire, une charge non renseignée est inconnue et non plus nulle : le coût employeur est alors marqué « Incomplet ». Le net ne change pas. #210 #212
+- Une seule rubrique réunit les indemnités et signale un doublon, un couple incompatible ou un dépassement pendant la saisie. #57
+- Les heures supplémentaires s’affichent dans la langue active, à l’écran comme à l’impression. #17
+- La page Documentation donne un accès direct à dix règles et explique leur effet sur le résultat. Après un calcul, elle ramène à la simulation en cours. #58
+- En thème sombre, l’en-tête affiche l’icône et le nom « 3omar » sans cartouche blanc. #98
+- Le site publie un plan du site et une adresse de référence pour chaque page publique. Les liens de simulation restent hors des moteurs de recherche. #378
+- La comparaison regroupe ses remarques par scénario, et les limites de saisie s’affichent avec des espaces. #462
 
 ### Correctifs
 
@@ -31,6 +45,9 @@ Cette version majeure retire l’exercice 2026 du site et de l’API v1. Si vous
 - En arabe, les montants de 1 000 MAD et plus s’affichent avec leurs chiffres dans le bon ordre. #440
 - Les tableaux et l’impression restent lisibles en thème sombre. #456
 - Un mode de calcul vide ou malformé ne provoque plus d’erreur 500. #447
+- L’API répond 400 à un corps JSON mal formé. Elle renvoyait un 422 qui réclamait un champ pourtant envoyé. #462
+- Le changement de thème fonctionne quand le navigateur refuse le stockage local. #462
+- Le guide de l’API donne la limite de saisie d’une ligne d’indemnité, 1 000 000 MAD. #423
 - Quand PHP-FPM ne répond pas, les journaux du conteneur n’enregistrent plus le lien de simulation, qui contient les montants saisis. #460
 
 ### Mise à jour de la stack
@@ -47,12 +64,18 @@ Cette version majeure retire l’exercice 2026 du site et de l’API v1. Si vous
 - `reference_fiscale.statut` vaut `publie` et `reference_fiscale.source` décrit le Bulletin officiel. Les clés liées à l’adoption du projet de loi disparaissent.
 - Dans `/parametres`, `frais_pro` et `charges_famille` prennent la forme annuelle et `exercice_nouvelles_simulations` disparaît.
 - Un montant peut différer d’un centime de celui rendu par la `v3.10.1`, même avec `"exercice": 2027` dans les deux requêtes. #449
+- Les montants changent pour les types `logement`, `voiture_fonction`, `outillage`, `salissure` et `vestimentaire`. Pour une voiture de fonction, `salaire_net` ne comprend plus la valeur de l’avantage. Voir [Indemnités et avantages](API.md#indemnités-et-avantages). #158
+- Dans `detail_indemnites`, `plafond`, `retenu` et `excedent` décrivent l’IR. `plafond_social` et `excedent_social` décrivent la CNSS et l’AMO. #158
+- Un corps JSON mal formé renvoie un 400 au lieu d’un 422. #462
+- Les nouveaux champs de saisie sont facultatifs. Sans eux, les unités et les taux de la `v3.10.1` restent appliqués. #159 #210
 
 **Paie de décembre 2026.** Elle n’est plus simulable après la mise à jour. Une instance qui en a encore besoin peut rester sur `v3.10.1`.
 
 **Journaux du conteneur.** Chaque ligne du journal d’accès se termine par deux champs de plus, `php=` et `duree=`. Le journal d’erreurs de Nginx ne garde que les niveaux `crit` et supérieurs. Un proxy placé devant l’image tient ses propres journaux : voir [Journaux et confidentialité](DEPLOIEMENT.md#journaux-et-confidentialité). #460
 
-**Limite connue.** Les nouvelles règles des contrats d’assurance retraite restent hors calcul. Une saisie de retraite déclenche un avertissement. #350
+**Adresse publique.** Vérifiez que `APP_URL` contient l’adresse publique du site : le plan du site et les adresses de référence l’utilisent. #378
+
+**Limites connues.** Une part employeur de retraite supérieure à 18 % déclenche un avertissement, mais l’excédent n’est pas ajouté à la base de l’IR. L’option de 18 % du revenu global n’est pas calculée. #350
 
 Mise à jour directe depuis `v3.10.1`, sans migration de données. Une instance qui suit le tag `v3` ou `v3.10` ne reçoit pas cette version : adoptez le tag exact. Après publication sur GitHub, vérifiez que `v4.0.0`, `v4.0`, `v4` et `latest` ont le même digest sur GHCR et que `v3` n’a pas changé. Le déploiement reste manuel.
 
