@@ -1,8 +1,8 @@
 # Releases
 
-## v4.0.0 - 2027-01-01
+## v4.0.0 - 2026-12-25
 
-Notes mises à jour le 25 décembre 2026 à Casablanca pour une mise en ligne prévue le 1er janvier 2027. La date de publication figure sur GitHub.
+Notes préparées le 25 décembre 2026 à Casablanca. La date de publication figure sur GitHub. La mise en ligne sur 3omar.ma est prévue le 1er janvier 2027.
 
 Cette version majeure retire l’exercice 2026 du site et de l’API v1. Elle change aussi le calcul de certaines indemnités. Si vous utilisez l’API, lisez la rubrique Migration avant la mise à jour.
 
