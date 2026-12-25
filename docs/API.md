@@ -154,10 +154,16 @@ Le champ `version` reflete toujours la version de l'application actuellement dep
 | `retraite_complementaire_mensuel` | number (0-10000000) | Retraite complementaire (MAD) |
 | `rc_mode` | string ou null | `paie` prélève la totalité et applique la déduction admissible. `paie_sans_deduction` prélève sans avantage fiscal. `hors_paie` ne modifie ni la paie ni son IR. Absent ou null conserve le calcul historique. |
 | `rc_part_employeur` | number (0-10000000) | Part employeur retraite complementaire (MAD) |
-| `mutuelle_salarie` | number (0-10000000) | Cotisation mutuelle salarie (MAD) |
+| `mutuelle_salarie` | number (0-10000000) | Mutuelle, part salarié. MAD par mois par défaut |
+| `prevoyance_salarie` | number (0-10000000) | Prévoyance, part salarié. Pourcentage par défaut |
+| `prevoyance_deductible` | boolean ou null | Vrai par défaut : la prévoyance réduit la base IR et le net (CGI, art. 59-IV). Faux : elle réduit seulement le net |
+| `mutuelle_salarie_unite` | string ou null | `mad` (défaut) ou `pct`, pourcentage de `assiette_sociale` |
+| `prevoyance_salarie_unite` | string ou null | `pct` (défaut), pourcentage de `assiette_sociale`, ou `mad` |
+| `assurance_at_unite` | string ou null | `pct` (défaut), pourcentage du `sbi`, ou `mad` |
+| `assurance_rc_pro_unite` | string ou null | `mad` (défaut) ou `pct`, pourcentage du `sbi` |
 | `mutuelle_patronale` | number (0-10000000) | Cotisation mutuelle patronale (MAD) |
-| `assurance_at_taux` | number (0-100) | Taux d'assurance accident du travail en pourcentage, a la charge de l'employeur |
-| `assurance_rc_pro` | number (0-10000000) | Assurance RC professionnelle mensuelle a la charge de l'employeur (MAD) |
+| `assurance_at_taux` | number (0-10000000) | Assurance accident du travail, à la charge de l’employeur. Pourcentage par défaut, 100 au plus |
+| `assurance_rc_pro` | number (0-10000000) | Assurance RC professionnelle, à la charge de l’employeur. MAD par mois par défaut |
 | `retenues_exonerees_ir` | number (0-10000000) | Retenues exonerees d'IR (MAD) : prelevees sur la paie et deduites du revenu net imposable avant le bareme IR. Incluses dans `total_retenues`, donc retirees de `salaire_net`. |
 | `retenues_imposees_ir` | number (0-10000000) | Retenues imposees a l'IR (MAD) : retirees de `salaire_net` sans effet sur l'IR. Incluses dans `total_retenues`. |
 | `autres_retenues` | number (0-10000000) | Alias historique de `retenues_imposees_ir` (MAD), utilise si `retenues_imposees_ir` est absent ou `null` |

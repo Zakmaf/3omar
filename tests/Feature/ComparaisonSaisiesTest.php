@@ -85,6 +85,23 @@ class ComparaisonSaisiesTest extends TestCase
         ]));
     }
 
+    /** Une unité compte si elle change le montant ; une prévoyance non déductible reste signalée (#210). */
+    public function test_les_unites_et_la_deduction_ne_sont_signalees_que_si_elles_changent_le_calcul(): void
+    {
+        $this->assertNull($this->autresSaisies([], [
+            'salaire_base' => 13000, 'mutuelle_salarie_unite' => 'pct', 'prevoyance_salarie_unite' => 'mad',
+            'prevoyance_deductible' => '0', 'assurance_at_unite' => 'pct', 'assurance_rc_pro_unite' => 'pct',
+        ]));
+        $this->assertSame('unité de l’assurance accident du travail', $this->autresSaisies(
+            ['assurance_at_taux' => 1],
+            ['assurance_at_taux' => 1, 'assurance_at_unite' => 'mad'],
+        ));
+        $this->assertSame('risque couvert par la prévoyance', $this->autresSaisies(
+            ['prevoyance_salarie' => 0.3],
+            ['prevoyance_salarie' => 0.3, 'prevoyance_deductible' => '0'],
+        ));
+    }
+
     /** Texte des saisies signalées sous le tableau, null si la page n'en signale aucune. */
     private function autresSaisies(array $a, array $b, string $langue = 'fr'): ?string
     {

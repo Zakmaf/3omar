@@ -325,13 +325,13 @@
         // moteur ; ce tableau ne fait que l'afficher : libellé de la ligne du
         // détail employeur et rubrique du formulaire où compléter la valeur.
         $posteEmployeur = [
-            'cimr_taux_employeur' => ['label' => 'ui.result.cimr_employer', 'rubrique' => 'step-cimr'],
-            'rc_part_employeur' => ['label' => 'ui.result.rc_employer', 'rubrique' => 'step-cimr'],
-            'mutuelle_patronale' => ['label' => 'ui.result.mutual_employer', 'rubrique' => 'step-mutuelle'],
-            'assurance_at_taux' => ['label' => 'ui.result.assurance_at_line', 'rubrique' => 'step-mutuelle'],
-            'assurance_rc_pro' => ['label' => 'ui.result.assurance_rc_pro_line', 'rubrique' => 'step-mutuelle'],
+            'cimr_taux_employeur' => ['label' => 'ui.result.cimr_employer', 'rubrique' => 'step-employeur'],
+            'rc_part_employeur' => ['label' => 'ui.result.rc_employer', 'rubrique' => 'step-employeur'],
+            'mutuelle_patronale' => ['label' => 'ui.result.mutual_employer', 'rubrique' => 'step-employeur'],
+            'assurance_at_taux' => ['label' => 'ui.result.assurance_at_line', 'rubrique' => 'step-employeur'],
+            'assurance_rc_pro' => ['label' => 'ui.result.assurance_rc_pro_line', 'rubrique' => 'step-employeur'],
         ];
-        $titreRubrique = ['step-cimr' => 'ui.calculator.step4_title', 'step-mutuelle' => 'ui.calculator.step6_title'];
+        $titreRubrique = ['step-employeur' => 'ui.calculator.step10_title'];
         // Statut : booléen du moteur. La liste ne sert qu'aux noms et aux liens.
         $coutPartiel = (bool) ($r['cout_employeur_partiel'] ?? false);
         $chargesInconnues = array_values(array_intersect(array_keys($posteEmployeur), $r['champs_employeur_inconnus'] ?? []));
@@ -973,6 +973,22 @@
                         </tr>
                         @endif
 
+                        @if($r['prevoyance_salarie'] > 0)
+                        <tr class="row-retenue" data-prevoyance>
+                            <td class="px-3 py-2">
+                                {{ __('ui.result.prevoyance_employee') }}
+                                @if($r['prevoyance_deductible'])
+                                <span class="badge text-bg-light badge-legal ms-1">{{ $transNum('ui.result.legal_cgi', ['article' => '59-IV']) }}</span>
+                                @else
+                                <br><small class="result-muted">{{ __('ui.result.prevoyance_not_deductible') }}</small>
+                                @endif
+                            </td>
+                            <td class="text-end px-3 py-2 result-muted">-</td>
+                            <td class="text-end px-3 py-2 result-muted">-</td>
+                            <td class="text-end px-3 py-2 fw-semibold" style="color:var(--s-tax)"><span class="num">− {{ $fmt($r['prevoyance_salarie']) }}</span></td>
+                        </tr>
+                        @endif
+
                         @if($r['retenues_exonerees_ir'] > 0)
                         <tr class="row-retenue">
                             <td class="px-3 py-2">{{ __('ui.result.retenues_exonerees_ir_withheld_line') }}</td>
@@ -1105,8 +1121,8 @@
                             @if(($r['assurance_at'] ?? 0) > 0 || ($r['assurance_at_inconnue'] ?? false))
                             <tr class="row-patron">
                                 <td class="px-3 py-2">{{ __('ui.result.assurance_at_line') }}</td>
-                                <td class="text-end px-3 py-2 result-muted"><span class="num">{{ ($r['assurance_at_inconnue'] ?? false) ? '-' : $fmt($r['sbi']) }}</span></td>
-                                <td class="text-end px-3 py-2 result-muted"><span class="num">{{ ($r['assurance_at_inconnue'] ?? false) ? '-' : $trimPct($r['assurance_at_taux'] ?? 0, 3) }}</span></td>
+                                <td class="text-end px-3 py-2 result-muted"><span class="num">{{ ($r['assurance_at_taux'] ?? 0) <= 0 ? '-' : $fmt($r['sbi']) }}</span></td>
+                                <td class="text-end px-3 py-2 result-muted"><span class="num">{{ ($r['assurance_at_taux'] ?? 0) <= 0 ? '-' : $trimPct($r['assurance_at_taux'] ?? 0, 3) }}</span></td>
                                 <td class="text-end px-3 py-2 fw-semibold result-warn-ink"><span class="num">{{ ($r['assurance_at_inconnue'] ?? false) ? __('ui.result.not_provided') : '+ '.$fmt($r['assurance_at']) }}</span></td>
                             </tr>
                             @endif

@@ -355,7 +355,6 @@ class PayrollCalculatorService
         $retenuesExonereesIr = (float) ($input['retenues_exonerees_ir'] ?? 0);
         $retenuesImposeesIr = (float) ($input['retenues_imposees_ir'] ?? $input['autres_retenues'] ?? 0);
         $joursTravailles = (int) ($input['jours_travailles'] ?? config('payroll.jours_travailles_defaut'));
-        $mutuelleSalarie = (float) ($input['mutuelle_salarie'] ?? 0);
         $retraiteComplementaireMensuel = (float) ($input['retraite_complementaire_mensuel'] ?? 0);
 
         // #159. Une retenue absente sur le bulletin ne qualifie pas le régime employeur.
@@ -397,10 +396,12 @@ class PayrollCalculatorService
         $cimrTauxEmployeur = $cimrTauxEmployeurInconnu ? 0.0 : ((float) ($input['cimr_taux_employeur'] ?? 0)) / 100;
 
         $assuranceAtInconnue = $champInconnu('assurance_at_taux');
-        $tauxAT = $assuranceAtInconnue ? 0.0 : ((float) ($input['assurance_at_taux'] ?? 0)) / 100;
+        $assuranceAtEnMad = UniteCotisation::lire($input, 'assurance_at_unite') === UniteCotisation::MAD;
+        $assuranceAtSaisie = $assuranceAtInconnue ? 0.0 : (float) ($input['assurance_at_taux'] ?? 0);
+        $tauxAT = $assuranceAtEnMad ? 0.0 : $assuranceAtSaisie / 100;
 
         $assuranceRcProInconnue = $champInconnu('assurance_rc_pro');
-        $assuranceRCPro = $assuranceRcProInconnue ? 0.0 : (float) ($input['assurance_rc_pro'] ?? 0);
+        $assuranceRcProSaisie = $assuranceRcProInconnue ? 0.0 : (float) ($input['assurance_rc_pro'] ?? 0);
 
         $coutEmployeurPartiel = $champsEmployeurInconnus !== [];
 
@@ -565,7 +566,23 @@ class PayrollCalculatorService
         // ÉTAPE 7 — RNI mensuel
         // Les retenues exonérées d'IR (pré-fiscales) réduisent le RNI avant le barème.
         // =====================================================================
-        $rni = $this->r2($snc - $fraisPro - $retenuesExonereesIr - $mutuelleSalarie);
+        // Un pourcentage salarial s'applique à l'assiette sociale (#210) : convention
+        // du simulateur, affichée à côté du champ, à rapprocher du contrat.
+        $retenueSalariale = function (string $champ, string $champUnite) use ($input, $assietteSociale): float {
+            $valeur = (float) ($input[$champ] ?? 0);
+
+            return UniteCotisation::lire($input, $champUnite) === UniteCotisation::PCT
+                ? $this->r2($assietteSociale * $valeur / 100)
+                : $valeur;
+        };
+        $mutuelleSalarie = $retenueSalariale('mutuelle_salarie', 'mutuelle_salarie_unite');
+        $prevoyanceSalarie = $this->r2($retenueSalariale('prevoyance_salarie', 'prevoyance_salarie_unite'));
+        // CGI 59-IV : part salariale d'une assurance de groupe maladie, maternité,
+        // invalidité ou décès. Hors de ce champ, la retenue ne réduit que le net.
+        $prevoyanceDeductible = $prevoyanceSalarie > 0
+            && filter_var($input['prevoyance_deductible'] ?? true, FILTER_VALIDATE_BOOLEAN);
+
+        $rni = $this->r2($snc - $fraisPro - $retenuesExonereesIr - $mutuelleSalarie - ($prevoyanceDeductible ? $prevoyanceSalarie : 0.0));
 
         // =====================================================================
         // ÉTAPE 8 — IR (Art. 73 CGI) avec déduction retraite complémentaire
@@ -618,9 +635,10 @@ class PayrollCalculatorService
         // ÉTAPE 10 — Net à payer
         // =====================================================================
         // Net : toutes les retenues salariales sont prélevées sur la paie (#166).
-        // Les retenues exonérées d'IR et la mutuelle salarié ont en plus réduit le RNI
+        // Les retenues exonérées d'IR, la mutuelle salarié et la prévoyance déductible
+        // ont en plus réduit le RNI
         // (étape 7) ; les retenues imposées à l'IR n'agissent que sur le net.
-        $totalRetenues = $this->r2($retenuesExonereesIr + $retenuesImposeesIr + $mutuelleSalarie + $rcPrelevee);
+        $totalRetenues = $this->r2($retenuesExonereesIr + $retenuesImposeesIr + $mutuelleSalarie + $prevoyanceSalarie + $rcPrelevee);
         $salaireNet = $this->r2($sbi - $cotisationCNSS - $cotisationAMO - $cotisationCIMR - $irNet + $totalIndemnites - $totalRetenues);
         $salaireBrutTotal = $this->r2($sbi + $totalIndemnites);
 
@@ -633,8 +651,12 @@ class PayrollCalculatorService
         $coutAFPatronal = $this->r2($assietteSociale * config('payroll.allocations_familiales.taux_patronal'));
         $coutTFPPatronal = $this->r2($assietteSociale * config('payroll.taxe_formation.taux_patronal'));
 
-        // Assurances employeur (taux variable par contrat, hors config)
-        $assuranceAT = $tauxAT > 0 ? $this->r2($sbi * $tauxAT) : 0.0;
+        // Assurances employeur (taux variable par contrat, hors config). Un
+        // pourcentage s'applique au SBI.
+        $assuranceAT = $assuranceAtEnMad ? $this->r2($assuranceAtSaisie) : ($tauxAT > 0 ? $this->r2($sbi * $tauxAT) : 0.0);
+        $assuranceRCPro = UniteCotisation::lire($input, 'assurance_rc_pro_unite') === UniteCotisation::PCT
+            ? $this->r2($sbi * $assuranceRcProSaisie / 100)
+            : $assuranceRcProSaisie;
 
         $totalPatronal = $this->r2($coutCNSSPatronal + $coutAMOPatronal + $coutAFPatronal + $coutTFPPatronal + $mutuellePatronale + $cotisationCIMRPatronale + $rcPartEmployeur + $assuranceAT + $assuranceRCPro);
         $coutTotalEmployeur = $this->r2($salaireBrutTotal + $totalPatronal);
@@ -654,6 +676,10 @@ class PayrollCalculatorService
                 'saisi' => $this->formaterTaux($amoTauxSalarie),
                 'legal' => $this->formaterTaux($amoTauxSalarieLegal),
             ]), self::AVERTISSEMENT_HYPOTHESE);
+        }
+
+        if ($prevoyanceDeductible) {
+            $avertir(__('ui.result.warning_prevoyance_deductible'), self::AVERTISSEMENT_HYPOTHESE);
         }
 
         $smig = config('payroll.smig.mensuel');
@@ -828,6 +854,8 @@ class PayrollCalculatorService
 
             // — Net —
             'mutuelle_salarie' => $mutuelleSalarie,
+            'prevoyance_salarie' => $prevoyanceSalarie,
+            'prevoyance_deductible' => $prevoyanceDeductible,
             'retenues_exonerees_ir' => $this->r2($retenuesExonereesIr),
             'retenues_imposees_ir' => $this->r2($retenuesImposeesIr),
             'total_retenues' => $totalRetenues,

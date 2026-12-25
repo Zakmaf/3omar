@@ -6,7 +6,7 @@ test('assurance AT : accepte et restitue un taux à trois décimales', async ({ 
     await setLocale(page, 'fr');
     await page.goto('/calculateur');
     await page.locator('#salaire_base').fill('10000');
-    await page.locator('#step-mutuelle > summary').click();
+    await page.locator('#step-employeur > summary').click();
 
     const taux = page.locator('#assurance_at_taux');
     await taux.fill('0.35');

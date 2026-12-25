@@ -289,6 +289,7 @@
             ['key' => 'step8_title', 'icon' => 'bi-mortarboard', 'color' => 'var(--s-cot)'],
             ['key' => 'step4_title', 'icon' => 'bi-piggy-bank', 'color' => 'var(--s-cot)'],
             ['key' => 'step6_title', 'icon' => 'bi-heart-pulse-fill', 'color' => 'var(--s-tax)'],
+            ['key' => 'step10_title', 'icon' => 'bi-building', 'color' => 'var(--s-warn)'],
             ['key' => 'step5_title', 'icon' => 'bi-people-fill', 'color' => 'var(--s-succ)'],
             ['key' => 'step9_title', 'icon' => 'bi-dash-circle', 'color' => 'var(--s-neutral)'],
         ];
@@ -306,7 +307,7 @@
         $champsRelies = [
             'salaire_base', 'net_cible', 'autres_primes', 'avantages_cnss', 'rc_mode', 'retraite_complementaire_mensuel',
             'rc_part_employeur', 'amo_mode', 'amo_taux_salarie', 'amo_exoneration_partielle', 'mutuelle_salarie', 'mutuelle_patronale',
-            'assurance_at_taux', 'assurance_rc_pro', 'retenues_exonerees_ir', 'retenues_imposees_ir', ...array_keys($idsParticuliers),
+            'prevoyance_salarie', 'prevoyance_deductible', 'assurance_at_taux', 'assurance_rc_pro', ...array_keys(\App\Services\UniteCotisation::CHAMPS), 'retenues_exonerees_ir', 'retenues_imposees_ir', ...array_keys($idsParticuliers),
         ];
         $idChamp = function (string $champ) use ($idsParticuliers, $champsRelies): ?string {
             if (in_array($champ, $champsRelies, true)) {
@@ -801,7 +802,7 @@
                     </summary>
                     <div class="card-body px-4 py-3">
 
-                        {{-- Frontière #350 : règles des contrats d'assurance retraite non modélisées. --}}
+                        {{-- #350 : ce qui est couvert et ce qui ne l'est pas. --}}
                         <p class="form-text mt-0 mb-3" role="note" data-limite-retraite>{{ __('ui.fiscal_year.retirement_limit') }}</p>
 
                         <div class="fw-semibold small mb-2">
@@ -821,24 +822,6 @@
                                     <x-erreur-champ champ="cimr_taux" id="cimrTaux" />
                                 </div>
                                 <div class="form-text">{{ __('ui.calculator.cimr_employee_help') }}</div>
-                            </div>
-                            <div class="col-sm-6">
-                                <label class="form-label fw-semibold small" for="cimrTauxEmployeur">{{ __('ui.calculator.cimr_employer_rate') }}</label>
-                                <div class="input-group input-group-sm js-inconnu-wrap" data-inconnu-wrap="cimr_taux_employeur">
-                                    <input type="number" name="cimr_taux_employeur" id="cimrTauxEmployeur"
-                                           class="form-control @error('cimr_taux_employeur') is-invalid @enderror"
-                                           {{ $ariaChamp('cimr_taux_employeur') }}
-                                           value="{{ old('cimr_taux_employeur', 0) }}"
-                                           min="0" max="50" step="0.5" placeholder="0" inputmode="decimal">
-                                    <span class="input-group-text">%</span>
-                                    <x-erreur-champ champ="cimr_taux_employeur" id="cimrTauxEmployeur" />
-                                </div>
-                                <input type="hidden" name="cimr_taux_employeur_inconnu" id="cimr_taux_employeur_inconnu" value="{{ old('cimr_taux_employeur_inconnu') ? 1 : 0 }}">
-                                <div class="form-check mt-1">
-                                    <input class="form-check-input js-inconnu-toggle" type="checkbox" id="cimr_taux_employeur_toggle" data-inconnu-target="cimr_taux_employeur" {{ old('cimr_taux_employeur_inconnu') ? 'checked' : '' }}>
-                                    <label class="form-check-label small text-muted" for="cimr_taux_employeur_toggle">{{ __('ui.calculator.unknown_value_label') }}</label>
-                                </div>
-                                <div class="form-text">{{ __('ui.calculator.cimr_employer_help') }}</div>
                             </div>
                         </div>
 
@@ -884,37 +867,28 @@
                                 </div>
                                 <div class="form-text">{{ __('ui.calculator.rc_employee_help') }}</div>
                             </div>
-                            <div class="col-sm-6">
-                                <label class="form-label fw-semibold small" for="rc_part_employeur">
-                                    {{ __('ui.calculator.rc_employer_label') }} <span class="text-muted fw-normal">{{ __('ui.calculator.monthly') }}</span>
-                                </label>
-                                <div class="input-group input-group-sm js-inconnu-wrap" data-inconnu-wrap="rc_part_employeur">
-                                    <input type="number" name="rc_part_employeur" id="rc_part_employeur"
-                                           class="form-control @error('rc_part_employeur') is-invalid @enderror"
-                                           {{ $ariaChamp('rc_part_employeur', 'rc_employer_help') }}
-                                           value="{{ old('rc_part_employeur', 0) }}"
-                                           min="0" step="0.01" placeholder="0">
-                                    <span class="input-group-text">{{ __('ui.result.unit_mad_month_label') }}</span>
-                                    <x-erreur-champ champ="rc_part_employeur" id="rc_part_employeur" />
-                                </div>
-                                <input type="hidden" name="rc_part_employeur_inconnu" id="rc_part_employeur_inconnu" value="{{ old('rc_part_employeur_inconnu') ? 1 : 0 }}">
-                                <div class="form-check mt-1">
-                                    <input class="form-check-input js-inconnu-toggle" type="checkbox" id="rc_part_employeur_toggle" data-inconnu-target="rc_part_employeur" {{ old('rc_part_employeur_inconnu') ? 'checked' : '' }}>
-                                    <label class="form-check-label small text-muted" for="rc_part_employeur_toggle">{{ __('ui.calculator.unknown_value_label') }}</label>
-                                </div>
-                                <div class="form-text" id="rc_employer_help">{{ __('ui.calculator.rc_employer_help') }}</div>
-                            </div>
                         </div>
 
                     </div>
                 </details>
 
-                {{-- 7. AMO, mutuelle et assurances. Après erreur, conserver la saisie brute sans la convertir. --}}
+                {{-- 7. AMO, santé et prévoyance. Après erreur, conserver la saisie brute sans la convertir. --}}
                 @php
+                    // Un bulletin donne la mutuelle en taux : unité proposée sur un formulaire
+                    // vierge. Une ancienne saisie sans unité garde celle du moteur (#210).
+                    $uniteSaisie = function (string $champUnite): string {
+                        $regle = \App\Services\UniteCotisation::CHAMPS[$champUnite];
+                        $vierge = (float) (is_numeric(old($regle['valeur'])) ? old($regle['valeur']) : 0) === 0.0;
+                        $unite = old($champUnite) ?? ($vierge && $champUnite === 'mutuelle_salarie_unite' ? 'pct' : $regle['defaut']);
+
+                        return $unite === 'pct' ? 'pct' : 'mad';
+                    };
+                    $employeurRenseigne = collect(['cimr_taux_employeur', 'rc_part_employeur', 'mutuelle_patronale', 'assurance_at_taux', 'assurance_rc_pro'])
+                        ->contains(fn (string $champ) => old($champ) || old($champ.'_inconnu'));
                     $amoMode = old('amo_mode') ?? \App\Services\ModeAmo::depuisSaisie(old())->value;
                     $amoPct = fn ($taux) => number_format($taux * 100, 2, in_array(app()->getLocale(), ['en', 'ar'], true) ? '.' : ',', '');
                 @endphp
-                <details class="step-section section-card mb-3" id="step-mutuelle" data-step-section {{ $amoMode !== 'standard' || old('mutuelle_salarie') || old('mutuelle_patronale') || old('assurance_at_taux') || old('assurance_rc_pro') ? 'open' : '' }}>
+                <details class="step-section section-card mb-3" id="step-mutuelle" data-step-section {{ $amoMode !== 'standard' || old('mutuelle_salarie') || old('prevoyance_salarie') ? 'open' : '' }}>
                     <summary>
                         <span class="step-label"><i class="bi bi-heart-pulse-fill me-2" style="color:var(--s-tax)" aria-hidden="true"></i>{{ __('ui.calculator.step6_title') }}</span>
                         <span class="step-pill">{{ __('ui.calculator.step_optional') }}</span>
@@ -965,81 +939,121 @@
 
                         <hr class="my-3">
 
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold small" for="mutuelle_salarie">{{ __('ui.calculator.mutual_employee_label') }}</label>
-                            <div class="input-group">
-                                <input type="number" name="mutuelle_salarie" id="mutuelle_salarie"
-                                       class="form-control @error('mutuelle_salarie') is-invalid @enderror"
-                                       {{ $ariaChamp('mutuelle_salarie') }}
-                                       value="{{ old('mutuelle_salarie', 0) }}"
-                                       min="0" step="0.01" placeholder="0">
-                                <span class="input-group-text">{{ __('ui.result.unit_mad_month_label') }}</span>
-                                <x-erreur-champ champ="mutuelle_salarie" id="mutuelle_salarie" />
-                            </div>
-                            <div class="form-text">{{ __('ui.calculator.mutual_employee_help') }}</div>
-                        </div>
-
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold small" for="mutuelle_patronale">{{ __('ui.calculator.mutual_employer_label') }}</label>
-                            <div class="input-group js-inconnu-wrap" data-inconnu-wrap="mutuelle_patronale">
-                                <input type="number" name="mutuelle_patronale" id="mutuelle_patronale"
-                                       class="form-control @error('mutuelle_patronale') is-invalid @enderror"
-                                       {{ $ariaChamp('mutuelle_patronale') }}
-                                       value="{{ old('mutuelle_patronale', 0) }}"
-                                       min="0" step="0.01" placeholder="0">
-                                <span class="input-group-text">{{ __('ui.result.unit_mad_month_label') }}</span>
-                                <x-erreur-champ champ="mutuelle_patronale" id="mutuelle_patronale" />
-                            </div>
-                            <input type="hidden" name="mutuelle_patronale_inconnu" id="mutuelle_patronale_inconnu" value="{{ old('mutuelle_patronale_inconnu') ? 1 : 0 }}">
-                            <div class="form-check mt-1">
-                                <input class="form-check-input js-inconnu-toggle" type="checkbox" id="mutuelle_patronale_toggle" data-inconnu-target="mutuelle_patronale" {{ old('mutuelle_patronale_inconnu') ? 'checked' : '' }}>
-                                <label class="form-check-label small text-muted" for="mutuelle_patronale_toggle">{{ __('ui.calculator.unknown_value_label') }}</label>
-                            </div>
-                            <div class="form-text">{{ __('ui.calculator.mutual_employer_help') }}</div>
-                        </div>
-
-                        <hr class="my-3">
-
                         <div class="fw-semibold small mb-2">
-                            <i class="bi bi-shield-shaded me-1" style="color:var(--s-warn)" aria-hidden="true"></i>{{ __('ui.calculator.insurance_section_heading') }}
+                            <i class="bi bi-shield-plus me-1" style="color:var(--s-tax)" aria-hidden="true"></i>{{ __('ui.calculator.employee_cover_heading') }}
                         </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-sm-6">
+                                <label class="form-label fw-semibold small" for="mutuelle_salarie">{{ __('ui.calculator.mutual_employee_label') }}</label>
+                                <x-cotisation-unite champ="mutuelle_salarie" unite="mutuelle_salarie_unite" :choisie="$uniteSaisie('mutuelle_salarie_unite')" :aria="$ariaChamp('mutuelle_salarie', 'mutuelle_salarie_help')" />
+                                <div class="form-text" id="mutuelle_salarie_help">{{ __('ui.calculator.mutual_employee_help') }} {{ __('ui.calculator.unit_base_social') }}</div>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label fw-semibold small" for="prevoyance_salarie">{{ __('ui.calculator.prevoyance_label') }}</label>
+                                <x-cotisation-unite champ="prevoyance_salarie" unite="prevoyance_salarie_unite" :choisie="$uniteSaisie('prevoyance_salarie_unite')" :aria="$ariaChamp('prevoyance_salarie', 'prevoyance_salarie_help')" />
+                                <div class="form-text" id="prevoyance_salarie_help">{{ __('ui.calculator.prevoyance_help') }} {{ __('ui.calculator.unit_base_social') }}</div>
+                            </div>
+                        </div>
+
+                        <label class="form-label fw-semibold small" for="prevoyance_deductible">{{ __('ui.calculator.prevoyance_deductible_label') }}</label>
+                        <select name="prevoyance_deductible" id="prevoyance_deductible"
+                                class="form-select form-select-sm @error('prevoyance_deductible') is-invalid @enderror"
+                                {{ $ariaChamp('prevoyance_deductible', 'prevoyance_deductible_help') }}>
+                            <option value="1">{{ __('ui.calculator.prevoyance_deductible_yes') }}</option>
+                            <option value="0" @selected(! filter_var(old('prevoyance_deductible') ?? true, FILTER_VALIDATE_BOOLEAN))>{{ __('ui.calculator.prevoyance_deductible_no') }}</option>
+                        </select>
+                        <x-erreur-champ champ="prevoyance_deductible" id="prevoyance_deductible" />
+                        <div class="form-text" id="prevoyance_deductible_help">{{ __('ui.calculator.prevoyance_deductible_help') }}</div>
+
+                    </div>
+                </details>
+
+                {{-- 8. Côté employeur (#210) : aucun de ces champs ne change le net. --}}
+                <details class="step-section section-card mb-3" id="step-employeur" data-step-section {{ $employeurRenseigne ? 'open' : '' }}>
+                    <summary>
+                        <span class="step-label"><i class="bi bi-building me-2" style="color:var(--s-warn)" aria-hidden="true"></i>{{ __('ui.calculator.step10_title') }}</span>
+                        <span class="step-pill">{{ __('ui.calculator.step_optional') }}</span>
+                    </summary>
+                    <div class="card-body px-4 py-3">
+                        <p class="form-text mt-0 mb-3" role="note">{{ __('ui.calculator.employer_section_help') }}</p>
 
                         <div class="row g-3">
                             <div class="col-sm-6">
-                                <label class="form-label fw-semibold small" for="assurance_at_taux">{{ __('ui.calculator.assurance_at_label') }}</label>
-                                <div class="input-group input-group-sm js-inconnu-wrap" data-inconnu-wrap="assurance_at_taux">
-                                    <input type="number" name="assurance_at_taux" id="assurance_at_taux"
-                                           class="form-control @error('assurance_at_taux') is-invalid @enderror"
-                                           {{ $ariaChamp('assurance_at_taux') }}
-                                           value="{{ old('assurance_at_taux', 0) }}"
-                                           min="0" max="100" step="0.001" placeholder="0" inputmode="decimal">
-                                    <span class="input-group-text">%</span>
-                                    <x-erreur-champ champ="assurance_at_taux" id="assurance_at_taux" />
+                                <label class="form-label fw-semibold small" for="mutuelle_patronale">{{ __('ui.calculator.mutual_employer_label') }}</label>
+                                <div class="input-group input-group-sm js-inconnu-wrap" data-inconnu-wrap="mutuelle_patronale">
+                                    <input type="number" name="mutuelle_patronale" id="mutuelle_patronale"
+                                           class="form-control @error('mutuelle_patronale') is-invalid @enderror"
+                                           {{ $ariaChamp('mutuelle_patronale') }}
+                                           value="{{ old('mutuelle_patronale', 0) }}"
+                                           min="0" step="0.01" placeholder="0">
+                                    <span class="input-group-text">{{ __('ui.result.unit_mad_month_label') }}</span>
+                                    <x-erreur-champ champ="mutuelle_patronale" id="mutuelle_patronale" />
                                 </div>
+                                <input type="hidden" name="mutuelle_patronale_inconnu" id="mutuelle_patronale_inconnu" value="{{ old('mutuelle_patronale_inconnu') ? 1 : 0 }}">
+                                <div class="form-check mt-1">
+                                    <input class="form-check-input js-inconnu-toggle" type="checkbox" id="mutuelle_patronale_toggle" data-inconnu-target="mutuelle_patronale" {{ old('mutuelle_patronale_inconnu') ? 'checked' : '' }}>
+                                    <label class="form-check-label small text-muted" for="mutuelle_patronale_toggle">{{ __('ui.calculator.unknown_value_label') }}</label>
+                                </div>
+                                <div class="form-text">{{ __('ui.calculator.mutual_employer_help') }}</div>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label fw-semibold small" for="cimrTauxEmployeur">{{ __('ui.calculator.cimr_employer_rate') }}</label>
+                                <div class="input-group input-group-sm js-inconnu-wrap" data-inconnu-wrap="cimr_taux_employeur">
+                                    <input type="number" name="cimr_taux_employeur" id="cimrTauxEmployeur"
+                                           class="form-control @error('cimr_taux_employeur') is-invalid @enderror"
+                                           {{ $ariaChamp('cimr_taux_employeur') }}
+                                           value="{{ old('cimr_taux_employeur', 0) }}"
+                                           min="0" max="50" step="0.5" placeholder="0" inputmode="decimal">
+                                    <span class="input-group-text">%</span>
+                                    <x-erreur-champ champ="cimr_taux_employeur" id="cimrTauxEmployeur" />
+                                </div>
+                                <input type="hidden" name="cimr_taux_employeur_inconnu" id="cimr_taux_employeur_inconnu" value="{{ old('cimr_taux_employeur_inconnu') ? 1 : 0 }}">
+                                <div class="form-check mt-1">
+                                    <input class="form-check-input js-inconnu-toggle" type="checkbox" id="cimr_taux_employeur_toggle" data-inconnu-target="cimr_taux_employeur" {{ old('cimr_taux_employeur_inconnu') ? 'checked' : '' }}>
+                                    <label class="form-check-label small text-muted" for="cimr_taux_employeur_toggle">{{ __('ui.calculator.unknown_value_label') }}</label>
+                                </div>
+                                <div class="form-text">{{ __('ui.calculator.cimr_employer_help') }}</div>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label fw-semibold small" for="rc_part_employeur">
+                                    {{ __('ui.calculator.rc_employer_label') }} <span class="text-muted fw-normal">{{ __('ui.calculator.monthly') }}</span>
+                                </label>
+                                <div class="input-group input-group-sm js-inconnu-wrap" data-inconnu-wrap="rc_part_employeur">
+                                    <input type="number" name="rc_part_employeur" id="rc_part_employeur"
+                                           class="form-control @error('rc_part_employeur') is-invalid @enderror"
+                                           {{ $ariaChamp('rc_part_employeur', 'rc_employer_help') }}
+                                           value="{{ old('rc_part_employeur', 0) }}"
+                                           min="0" step="0.01" placeholder="0">
+                                    <span class="input-group-text">{{ __('ui.result.unit_mad_month_label') }}</span>
+                                    <x-erreur-champ champ="rc_part_employeur" id="rc_part_employeur" />
+                                </div>
+                                <input type="hidden" name="rc_part_employeur_inconnu" id="rc_part_employeur_inconnu" value="{{ old('rc_part_employeur_inconnu') ? 1 : 0 }}">
+                                <div class="form-check mt-1">
+                                    <input class="form-check-input js-inconnu-toggle" type="checkbox" id="rc_part_employeur_toggle" data-inconnu-target="rc_part_employeur" {{ old('rc_part_employeur_inconnu') ? 'checked' : '' }}>
+                                    <label class="form-check-label small text-muted" for="rc_part_employeur_toggle">{{ __('ui.calculator.unknown_value_label') }}</label>
+                                </div>
+                                <div class="form-text" id="rc_employer_help">{{ __('ui.calculator.rc_employer_help') }}</div>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label fw-semibold small" for="assurance_at_taux">{{ __('ui.calculator.assurance_at_label') }}</label>
+                                <x-cotisation-unite champ="assurance_at_taux" unite="assurance_at_unite" :choisie="$uniteSaisie('assurance_at_unite')" :aria="$ariaChamp('assurance_at_taux', 'assurance_at_taux_help')" inconnu />
                                 <input type="hidden" name="assurance_at_taux_inconnu" id="assurance_at_taux_inconnu" value="{{ old('assurance_at_taux_inconnu') ? 1 : 0 }}">
                                 <div class="form-check mt-1">
                                     <input class="form-check-input js-inconnu-toggle" type="checkbox" id="assurance_at_taux_toggle" data-inconnu-target="assurance_at_taux" {{ old('assurance_at_taux_inconnu') ? 'checked' : '' }}>
                                     <label class="form-check-label small text-muted" for="assurance_at_taux_toggle">{{ __('ui.calculator.unknown_value_label') }}</label>
                                 </div>
-                                <div class="form-text">{{ __('ui.calculator.assurance_at_help') }}</div>
+                                <div class="form-text" id="assurance_at_taux_help">{{ __('ui.calculator.assurance_at_help') }} {{ __('ui.calculator.unit_base_sbi') }}</div>
                             </div>
                             <div class="col-sm-6">
                                 <label class="form-label fw-semibold small" for="assurance_rc_pro">{{ __('ui.calculator.assurance_rc_pro_label') }}</label>
-                                <div class="input-group input-group-sm js-inconnu-wrap" data-inconnu-wrap="assurance_rc_pro">
-                                    <input type="number" name="assurance_rc_pro" id="assurance_rc_pro"
-                                           class="form-control @error('assurance_rc_pro') is-invalid @enderror"
-                                           {{ $ariaChamp('assurance_rc_pro') }}
-                                           value="{{ old('assurance_rc_pro', 0) }}"
-                                           min="0" step="0.01" placeholder="0">
-                                    <span class="input-group-text">{{ __('ui.result.unit_mad_month_label') }}</span>
-                                    <x-erreur-champ champ="assurance_rc_pro" id="assurance_rc_pro" />
-                                </div>
+                                <x-cotisation-unite champ="assurance_rc_pro" unite="assurance_rc_pro_unite" :choisie="$uniteSaisie('assurance_rc_pro_unite')" :aria="$ariaChamp('assurance_rc_pro', 'assurance_rc_pro_help')" inconnu />
                                 <input type="hidden" name="assurance_rc_pro_inconnu" id="assurance_rc_pro_inconnu" value="{{ old('assurance_rc_pro_inconnu') ? 1 : 0 }}">
                                 <div class="form-check mt-1">
                                     <input class="form-check-input js-inconnu-toggle" type="checkbox" id="assurance_rc_pro_toggle" data-inconnu-target="assurance_rc_pro" {{ old('assurance_rc_pro_inconnu') ? 'checked' : '' }}>
                                     <label class="form-check-label small text-muted" for="assurance_rc_pro_toggle">{{ __('ui.calculator.unknown_value_label') }}</label>
                                 </div>
-                                <div class="form-text">{{ __('ui.calculator.assurance_rc_pro_help') }}</div>
+                                <div class="form-text" id="assurance_rc_pro_help">{{ __('ui.calculator.assurance_rc_pro_help') }} {{ __('ui.calculator.unit_base_sbi') }}</div>
                             </div>
                         </div>
 
@@ -1150,6 +1164,7 @@
         'allowancesOther' => __('ui.calculator.summary_allowances_other'),
         'cnssBenefits' => __('ui.calculator.summary_cnss_benefits'),
         'mutual' => __('ui.calculator.summary_mutual'),
+        'prevoyance' => __('ui.calculator.summary_prevoyance'),
         'childrenOne' => __('ui.calculator.summary_children_one'),
         'childrenOther' => __('ui.calculator.summary_children_other'),
         'spouse' => __('ui.calculator.summary_spouse'),
@@ -1271,6 +1286,22 @@ function formatMAD(val) {
     return val.toLocaleString(INTL_LOCALE, {maximumFractionDigits: 0}) + ' MAD';
 }
 
+// Cotisation saisie en % ou en MAD (#210) : texte du résumé, vide si nulle.
+function cotisationSaisie(champ, unite) {
+    const val = parseFloat(document.getElementById(champ).value) || 0;
+    if (val <= 0) return '';
+    return document.getElementById(unite).value === 'pct' ? val + '%' : formatMAD(val);
+}
+
+// Les bornes du champ suivent l'unité ; la valeur saisie n'est jamais convertie.
+document.querySelectorAll('[data-cotisation-unite] select').forEach(select => {
+    select.addEventListener('change', () => {
+        const champ = select.parentElement.querySelector('input');
+        champ.max = select.value === 'pct' ? 100 : 10000000;
+        champ.step = select.value === 'pct' ? '0.001' : '0.01';
+    });
+});
+
 function getStepSummary(index) {
     const section = stepSections[index];
     if (!section) return '';
@@ -1315,22 +1346,32 @@ function getStepSummary(index) {
         }
         case 6: {
             const parts = [];
-            const mut = parseFloat(document.getElementById('mutuelle_salarie').value) || 0;
-            if (mut > 0) parts.push(transReplace(TRANS_SUMMARY.mutual, {amount: formatMAD(mut)}));
-            const at = parseFloat(document.getElementById('assurance_at_taux').value) || 0;
-            if (at > 0) parts.push('AT ' + at + '%');
-            const rc = parseFloat(document.getElementById('assurance_rc_pro').value) || 0;
-            if (rc > 0) parts.push('RC ' + formatMAD(rc));
+            const mut = cotisationSaisie('mutuelle_salarie', 'mutuelle_salarie_unite');
+            if (mut) parts.push(transReplace(TRANS_SUMMARY.mutual, {amount: mut}));
+            const prev = cotisationSaisie('prevoyance_salarie', 'prevoyance_salarie_unite');
+            if (prev) parts.push(transReplace(TRANS_SUMMARY.prevoyance, {amount: prev}));
             return parts.join(' + ');
         }
         case 7: {
+            const parts = [];
+            const mut = parseFloat(document.getElementById('mutuelle_patronale').value) || 0;
+            if (mut > 0) parts.push(transReplace(TRANS_SUMMARY.mutual, {amount: formatMAD(mut)}));
+            const cimr = parseFloat(document.getElementById('cimrTauxEmployeur').value) || 0;
+            if (cimr > 0) parts.push('CIMR ' + cimr + '%');
+            const at = cotisationSaisie('assurance_at_taux', 'assurance_at_unite');
+            if (at) parts.push('AT ' + at);
+            const rc = cotisationSaisie('assurance_rc_pro', 'assurance_rc_pro_unite');
+            if (rc) parts.push('RC ' + rc);
+            return parts.join(' + ');
+        }
+        case 8: {
             const parts = [];
             const nb = parseInt(document.getElementById('nb_enfants').value) || 0;
             if (nb > 0) parts.push(transReplace(nb > 1 ? TRANS_SUMMARY.childrenOther : TRANS_SUMMARY.childrenOne, {count: nb}));
             if (document.getElementById('conjointCharge').checked) parts.push(TRANS_SUMMARY.spouse);
             return parts.join(' + ');
         }
-        case 8: {
+        case 9: {
             const exo = parseFloat(document.getElementById('retenues_exonerees_ir').value) || 0;
             const imp = parseFloat(document.getElementById('retenues_imposees_ir').value) || 0;
             const val = exo + imp;

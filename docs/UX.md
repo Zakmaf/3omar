@@ -120,8 +120,8 @@ seulement à nommer les charges et à choisir les liens.
 - **Charges nommées.** La carte liste les charges non renseignées avec le libellé de leur
   ligne dans le détail employeur, jamais une charge connue.
 - **Une action par rubrique utile.** « Compléter la rubrique » renvoie au formulaire avec la
-  simulation d'origine (`s` du lien de partage) puis l'ancre `#step-cimr` (CIMR et retraite)
-  ou `#step-mutuelle` (mutuelle, AT, RC pro), qui ouvre la rubrique par l'assistant actuel.
+  simulation d'origine (`s` du lien de partage) puis l'ancre `#step-employeur`, qui réunit
+  toutes les charges patronales et ouvre la rubrique par l'assistant actuel.
   Le point clé du diagnostic renvoie à la carte au lieu d'un formulaire vide.
 - **Impression.** Statut, minimum, montants et liste restent imprimés ; les liens sont masqués.
 - **Messages classés à la source.** Le moteur fixe la catégorie de chaque message, réservée au

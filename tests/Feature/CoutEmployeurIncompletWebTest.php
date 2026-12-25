@@ -76,14 +76,12 @@ class CoutEmployeurIncompletWebTest extends TestCase
 
         $this->assertSame(1, preg_match('/id="shareUrl" value="([^"]+)"/', $html, $m));
         $partage = html_entity_decode($m[1]);
-        foreach (['step-cimr', 'step-mutuelle'] as $rubrique) {
-            $this->assertStringContainsString('href="'.e($partage.'#'.$rubrique).'"', $html, $rubrique);
-        }
-        $this->assertStringContainsString(e(__('ui.result.employer_complete_cta', ['section' => __('ui.calculator.step4_title')])), $html);
-        $this->assertStringContainsString(e(__('ui.result.employer_complete_cta', ['section' => __('ui.calculator.step6_title')])), $html);
+        // Une seule rubrique réunit les charges patronales (#210) : un seul lien.
+        $this->assertSame(1, substr_count($html, 'href="'.e($partage.'#step-employeur').'"'));
+        $this->assertStringContainsString(e(__('ui.result.employer_complete_cta', ['section' => __('ui.calculator.step10_title')])), $html);
 
         // Plus aucun lien vers un formulaire vide pour compléter les valeurs.
-        $this->assertStringNotContainsString('href="'.route('calculator.index').'#step-mutuelle"', $html);
+        $this->assertStringNotContainsString('href="'.route('calculator.index').'#step-employeur"', $html);
     }
 
     public function test_partial_cost_message_is_an_assumption_not_a_regulatory_warning(): void

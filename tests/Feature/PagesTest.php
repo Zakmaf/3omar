@@ -83,13 +83,13 @@ class PagesTest extends TestCase
             ->assertSessionHasErrors('indemnites.0.type');
     }
 
-    public function test_calculator_has_nine_step_sections_with_auto_numbering(): void
+    public function test_calculator_has_ten_step_sections_with_auto_numbering(): void
     {
         $response = $this->get('/calculateur')->assertOk();
         $html = $response->getContent();
 
         preg_match_all('/<details[^>]*data-step-section/', $html, $matches);
-        $this->assertCount(9, $matches[0], "Le formulaire doit contenir exactement 9 sections d'étape");
+        $this->assertCount(10, $matches[0], "Le formulaire doit contenir exactement 10 sections d'étape");
 
         $this->assertStringContainsString('class="step-label"', $html);
         $this->assertStringContainsString('counter-reset: step', $html);
@@ -300,7 +300,7 @@ class PagesTest extends TestCase
 
         foreach ([
             'step-remuneration', 'step-primes', 'step-heures-sup', 'step-indemnites',
-            'step-avantages-cnss', 'step-cimr', 'step-mutuelle', 'step-charges-famille', 'step-retenues',
+            'step-avantages-cnss', 'step-cimr', 'step-mutuelle', 'step-employeur', 'step-charges-famille', 'step-retenues',
         ] as $anchor) {
             $this->assertStringContainsString('id="'.$anchor.'"', $html);
         }

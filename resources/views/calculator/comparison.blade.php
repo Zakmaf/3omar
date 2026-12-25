@@ -89,6 +89,7 @@
             ['label' => 'retirement_amount', 'champs' => ['retraite_complementaire_mensuel'], 'a' => $inputRow($a, 'retraite_complementaire_mensuel'), 'b' => $inputRow($b, 'retraite_complementaire_mensuel'), 'format' => 'mad'],
             ['label' => 'retirement_mode', 'champs' => ['rc_mode'], 'a' => $rcMode($a), 'b' => $rcMode($b), 'format' => 'text'],
             ['label' => 'employee_mutuelle', 'champs' => ['mutuelle_salarie'], 'a' => $a['mutuelle_salarie'], 'b' => $b['mutuelle_salarie'], 'format' => 'mad'],
+            ['label' => 'employee_prevoyance', 'champs' => ['prevoyance_salarie'], 'a' => $a['prevoyance_salarie'], 'b' => $b['prevoyance_salarie'], 'format' => 'mad'],
             ['label' => 'dependents', 'champs' => ['nb_enfants', 'conjoint_charge'], 'a' => $a['nb_personnes'], 'b' => $b['nb_personnes'], 'format' => 'count'],
             ['label' => 'pro_expenses', 'champs' => ['type_frais_pro'], 'a' => $inputRow($a, 'type_frais_pro') ?? 'commun', 'b' => $inputRow($b, 'type_frais_pro') ?? 'commun', 'format' => 'category'],
         ];

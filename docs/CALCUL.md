@@ -8,9 +8,9 @@ La [revue des hypothèses de paie](PAIE.md) relie chaque règle suivie aux sourc
 
 1. Le **SBI** (salaire brut imposable) additionne salaire de base, primes imposables, ancienneté, heures supplémentaires, excédents d'indemnités dépassant leur plafond exonéré et avantages CNSS exonérés (imposables IR mais exclus de l'assiette CNSS/AMO).
 2. **CNSS et AMO** sont calculées sur l'**assiette sociale** (SBI hors avantages CNSS exonérés). La **CIMR** comporte une part salarié et une part employeur, chacune selon son propre taux ; seule la part salarié est déduite du SNC.
-3. Le **RNI** (revenu net imposable) déduit les cotisations sociales, la mutuelle salariale, les frais professionnels et les retenues exonérées d'IR (`retenues_exonerees_ir`) du SBI.
+3. Le **RNI** (revenu net imposable) déduit les cotisations sociales, la mutuelle salariale, la prévoyance déductible, les frais professionnels et les retenues exonérées d'IR (`retenues_exonerees_ir`) du SBI.
 4. L'**IR** est calculé sur le RNI annualisé avec le barème de l'exercice, puis diminué de la réduction pour charges de famille de l'exercice (montant annuel mensualisé une seule fois, IR borné à zéro).
-5. Le **net à payer** ajoute les parts d'indemnités traitées comme exonérées et retire toutes les retenues salariales (`total_retenues`) : retenues exonérées d'IR, retenues imposées à l’IR, mutuelle salariale et retraite prélevée sur paie. La mutuelle salariale et les retenues exonérées d'IR réduisent aussi l'assiette IR, sans être agrégées aux cotisations sociales CNSS/AMO/CIMR.
+5. Le **net à payer** ajoute les parts d'indemnités traitées comme exonérées et retire toutes les retenues salariales (`total_retenues`) : retenues exonérées d'IR, retenues imposées à l’IR, mutuelle salariale, prévoyance et retraite prélevée sur paie. La mutuelle salariale et les retenues exonérées d'IR réduisent aussi l'assiette IR, sans être agrégées aux cotisations sociales CNSS/AMO/CIMR.
 6. Le **coût total employeur** additionne le salaire brut total versé (indemnités comprises) et les charges patronales (CNSS, AMO, AF, TFP, mutuelle patronale, CIMR part employeur, retraite complémentaire part employeur, assurance accident du travail `SBI × assurance_at_taux`, assurance RC professionnelle `assurance_rc_pro`). Le formulaire accepte les taux d’assurance accident du travail à trois décimales de point de pourcentage (par exemple `0,347 %`). Le taux est transmis sans arrondi préalable ; seul le montant de la cotisation est arrondi au centime.
 
 ## Hypothèses explicites
@@ -22,7 +22,7 @@ La [revue des hypothèses de paie](PAIE.md) relie chaque règle suivie aux sourc
 - Les indemnités configurées sont traitées comme exonérées dans leurs plafonds. Leur éligibilité CNSS et IR réelle dépend de la nature, des justificatifs et de la situation contractuelle.
 - Les déclarations d'une même indemnité sont agrégées avant application d'un plafond unique.
 - Les frais professionnels utilisent le SBI et le plafond mensuel configuré.
-- La mutuelle salariale est traitée comme une cotisation salariale pré-fiscale pour le calcul de l'IR, puis retirée du net à payer.
+- La mutuelle salariale est traitée comme une cotisation salariale pré-fiscale pour le calcul de l'IR, puis retirée du net à payer. La prévoyance suit la même règle si elle est déductible : voir [Santé, prévoyance et assurances](#santé-prévoyance-et-assurances-210).
 - Les retenues exonérées d'IR (`retenues_exonerees_ir`) sont des retenues réellement prélevées sur la paie et déductibles de l'IR : elles réduisent le RNI avant le barème, puis sont retirées du net à payer (décision Product owner, #165 question 3, #166). Le net baisse donc du montant saisi moins l'économie d'IR.
 - Les retenues imposées à l'IR (`retenues_imposees_ir`, alias API `autres_retenues`) sont retirées du net à payer sans effet sur l'IR.
 - L'avertissement SMIG compare le SMIG mensuel au **salaire de base** saisi, pas au SBI total.
@@ -182,6 +182,21 @@ Les barèmes votés pour 2028, 2029 et 2030 (CGI 247-XXXXVII) et le barème cibl
 - les autres paramètres (frais professionnels, charges de famille, cotisations) inconnus ou non modélisés pour ces années, et la possibilité qu'une loi de finances ultérieure modifie la trajectoire.
 
 Tableau accessible : légende, en-têtes de colonnes et de lignes, zone défilante focalisable au clavier (`tabindex="0"`, `role="region"` nommée) pour les écrans étroits, nombres et dates isolés en LTR dans les pages RTL.
+
+## Santé, prévoyance et assurances (#210)
+
+Le payeur et le risque couvert déterminent l'effet. Exemple pour 30 MAD par mois :
+
+| Qui paie ? | Net versé | Base IR | Coût employeur |
+|---|---:|---:|---:|
+| Salarié, assurance de groupe maladie, maternité, invalidité ou décès | -30, plus l'IR économisé | -30 | 0 |
+| Salarié, autre contrat ou incapacité seule | -30 | 0 | 0 |
+| Employeur | 0 | 0 | +30 |
+
+- **Fondement.** Le [CGI, art. 59-IV](https://www.finances.gov.ma/Publication/dgi/2025/cgi-2026-fr.pdf#page=99) déduit la part salariale des assurances de groupe citées. L'[art. 57-12°](https://www.finances.gov.ma/Publication/dgi/2025/cgi-2026-fr.pdf#page=90) exonère la part patronale correspondante. Le mot « incapacité » n'y figure pas : l'utilisateur choisit le cas de son contrat avec `prevoyance_deductible`.
+- **Unités.** La mutuelle, la prévoyance, l'assurance accident du travail et la RC professionnelle se saisissent en pourcentage ou en MAD par mois. Une valeur en pourcentage est arrondie au centime après multiplication.
+- **Assiette d'un pourcentage.** Assiette sociale non plafonnée pour les parts salariales, SBI pour les assurances employeur. C'est une convention du simulateur, car le contrat peut en fixer une autre.
+- **Anciennes saisies.** Sans unité, la mutuelle et la RC professionnelle restent en MAD, l'assurance accident du travail en pourcentage. Les montants ne changent pas.
 
 ## Contrats d'assurance retraite en 2027 (#350)
 
