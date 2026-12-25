@@ -258,28 +258,40 @@
     }
 
 
+    /* Impression (#211) : seul le gabarit dédié sort, en noir sur blanc. */
+    .impression { display: none; }
+
     @media print {
-        .result-section {
-            margin-bottom: 1.25rem;
+        @page { size: A4; margin: 11mm 12mm; }
+
+        .result-page { display: none !important; }
+
+        .impression {
+            display: block;
+            color: #000;
+            font-size: 8.6pt;
+            line-height: 1.3;
         }
 
-        .result-section,
-        .result-flow > li,
-        .section-card {
-            break-inside: avoid;
-        }
-
-        .result-table-scroll {
-            overflow: visible;
-        }
-
-        .result-table-wide {
-            min-width: 0;
-        }
-
-        .result-flow {
-            flex-direction: row;
-        }
+        .impression table { width: 100%; border-collapse: collapse; }
+        .impression td, .impression th { padding: 0; color: #000; background: none; }
+        .impression small { font-size: 7.2pt; }
+        .impression-entete { display: flex; align-items: center; justify-content: space-between; gap: 6mm; padding-bottom: 2mm; margin-bottom: 2.5mm; border-bottom: 1.2pt solid #000; }
+        .impression-entete > div { text-align: end; }
+        .impression-pied { margin-top: 3mm; padding-top: 1.5mm; border-top: .6pt solid #000; text-align: center; }
+        .impression-hypotheses { margin: 0 0 2.5mm; padding: 0; list-style: none; }
+        .impression-lignes { margin-bottom: 3mm; }
+        .impression-lignes td, .impression-lignes th { padding: .75mm 1.2mm; border-bottom: .3pt solid #999; text-align: end; vertical-align: top; }
+        .impression-lignes td:first-child, .impression-lignes th:first-child { text-align: start; }
+        .impression-lignes th { border-bottom: .8pt solid #000; }
+        .impression-lignes tr { break-inside: avoid; }
+        .impression-lignes td[colspan="4"] { text-align: start; font-size: 7.6pt; }
+        .impression-total { break-before: avoid; }
+        .impression-total td { font-weight: 700; border-bottom: .8pt solid #000; }
+        .impression-net td { font-size: 11pt; border-top: .8pt solid #000; }
+        .impression-messages { font-size: 7.6pt; margin-bottom: 1.5mm; }
+        .impression-messages ul { margin: 0; padding-inline-start: 4mm; }
+        .impression-messages li { break-inside: avoid; }
     }
 </style>
 @endpush
@@ -1289,6 +1301,7 @@
     </section>
 
 </div>
+@include('calculator._impression')
 @endsection
 
 @push('scripts')

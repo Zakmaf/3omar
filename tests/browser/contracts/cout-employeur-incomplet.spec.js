@@ -299,32 +299,24 @@ test.describe('Cout employeur incomplet - page resultat (desktop fr)', () => {
                 }
             });
 
-            test('impression : detail exact, liens d\'ecran masques', async ({ page }) => {
-                const { carte, ligneTotal, rappel } = await ouvrirResultat(page, champsInconnus(cas.inconnus));
+            // Le gabarit d'impression remplace la page (#211) : statut, minimum et charges nommées y restent.
+            test('impression : statut, minimum et charges manquantes dans le gabarit', async ({ page }) => {
+                await ouvrirResultat(page, champsInconnus(cas.inconnus));
                 const { manquants, connus } = await libellesDuCas(page, cas.inconnus);
-                const attendues = rubriquesAttendues(cas.inconnus);
-
                 await page.emulateMedia({ media: 'print' });
                 await stabilize(page);
 
-                await expect(carte).toBeVisible();
-                await expect.soft(carte, 'impression : minimum dans la carte').toContainText(AU_MOINS);
-                await expect.soft(carte.locator('.badge', { hasText: /^\s*Incomplet\s*$/ }), 'impression : badge Incomplet').toBeVisible();
-                await expect.soft(ligneTotal, 'impression : minimum sur la ligne total').toContainText(AU_MOINS);
-                await expect.soft(rappel, 'impression : minimum dans le rappel').toContainText(AU_MOINS);
+                const employeur = page.locator('[data-impression-employeur]');
+                await expect(employeur).toBeVisible();
+                await expect.soft(employeur, 'badge').toContainText('Incomplet');
+                await expect.soft(employeur.locator('.impression-total'), 'minimum').toContainText(AU_MOINS);
                 for (const libelle of manquants) {
-                    await expect.soft(carte, `impression : charge manquante citee : ${libelle}`).toContainText(libelle);
+                    await expect.soft(employeur.locator('tr', { hasText: libelle }), `non renseigné : ${libelle}`).toContainText('Non renseigné');
                 }
                 for (const libelle of connus) {
-                    await expect.soft(carte, `impression : charge connue non citee : ${libelle}`).not.toContainText(libelle);
+                    await expect.soft(employeur.locator('tr', { hasText: libelle }), `connu : ${libelle}`).not.toContainText('Non renseigné');
                 }
-
-                // Le lien d'ecran existe mais n'est pas imprime.
-                const liens = liensRubrique(carte);
-                await expect(liens, 'impression : liens de rubrique presents dans le document').toHaveCount(attendues.length);
-                for (let i = 0; i < attendues.length; i += 1) {
-                    await expect(liens.nth(i), 'impression : lien d\'ecran masque').toBeHidden();
-                }
+                await expect(page.locator('[data-impression] a')).toHaveCount(0);
             });
 
             test('hypotheses : l\'information manquante quitte les avertissements reglementaires', async ({ page }) => {
@@ -490,7 +482,7 @@ test.describe('Cout employeur incomplet - captures de preuve', () => {
         await libellesDuCas(page, CAS_DEUX_CHARGES.inconnus);
         await page.emulateMedia({ media: 'print' });
         await stabilize(page);
-        await capturer(page, 'print-fr-partiel');
+        await page.locator('[data-impression]').screenshot({ path: path.join(CAPTURE_DIR, 'print-fr-partiel.png') });
     });
 
     test('desktop fr complet', async ({ page }) => {

@@ -804,6 +804,23 @@ return [
         'note_future_law' => 'قد يغير قانون مالية لاحق هذا المسار.',
         'jump_link' => 'عرض مسار جدول الضريبة على الدخل (2027 إلى 2031)',
     ],
+    // Gabarit d'impression du résultat (#211).
+    'print' => [
+        'title' => 'محاكاة الأجر',
+        'generated' => 'أُنجزت في :date',
+        'period' => 'مبالغ شهر واحد بالدرهم',
+        'disclaimer' => 'محاكاة تعليمية، وليست ورقة أداء رسمية',
+        'mode_gross' => 'اتجاه الحساب: من الخام إلى الصافي.',
+        'mode_net' => 'اتجاه الحساب: من الصافي إلى الخام.',
+        'dependents' => '{0} لا أحد تحت الكفالة|{1} شخص واحد تحت الكفالة|{2} شخصان تحت الكفالة|[3,10] :count أشخاص تحت الكفالة|[11,*] :count شخصا تحت الكفالة',
+        'days' => 'أيام العمل: :days',
+        'nothing_unknown' => 'لا قيمة مصرّح بأنها مجهولة.',
+        'col_base' => 'الأساس',
+        'col_amount' => 'المبلغ',
+        'gross_total' => 'مجموع الأجر الخام مع الامتيازات',
+        'tax_steps' => 'حساب الضريبة: الخام الخاضع للضريبة :sbi، المصاريف المهنية :fees، الصافي الخاضع للضريبة :rni، الضريبة الخام :gross_tax، خصم الأعباء العائلية :family.',
+    ],
+
     // Indemnités et avantages (#158) : noms, conditions et plafonds. Règles : config('payroll.indemnites').
     'allowances' => [
         'types' => [

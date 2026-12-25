@@ -797,6 +797,23 @@ return [
         'note_future_law' => 'Una ley de finanzas posterior puede modificar esta trayectoria.',
         'jump_link' => 'Ver la trayectoria de la escala del IR (2027 a 2031)',
     ],
+    // Gabarit d'impression du résultat (#211).
+    'print' => [
+        'title' => 'Simulación de nómina',
+        'generated' => 'Generada el :date',
+        'period' => 'Importes de un mes, en MAD',
+        'disclaimer' => 'Simulación educativa, no es una nómina oficial',
+        'mode_gross' => 'Sentido del cálculo: del bruto al neto.',
+        'mode_net' => 'Sentido del cálculo: del neto al bruto.',
+        'dependents' => '{0} Ninguna persona a cargo|{1} 1 persona a cargo|[2,*] :count personas a cargo',
+        'days' => ':days días trabajados',
+        'nothing_unknown' => 'Ningún valor declarado como desconocido.',
+        'col_base' => 'Base',
+        'col_amount' => 'Importe',
+        'gross_total' => 'Salario bruto total, ventajas incluidas',
+        'tax_steps' => 'Cálculo del IR: bruto imponible :sbi, gastos profesionales :fees, neto imponible :rni, IR bruto :gross_tax, reducción por cargas familiares :family.',
+    ],
+
     // Indemnités et avantages (#158) : noms, conditions et plafonds. Règles : config('payroll.indemnites').
     'allowances' => [
         'types' => [

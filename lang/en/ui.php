@@ -739,6 +739,23 @@ return [
         'note_future_law' => 'A later finance law may change this path.',
         'jump_link' => 'See the income tax schedule path (2027 to 2031)',
     ],
+    // Gabarit d'impression du résultat (#211).
+    'print' => [
+        'title' => 'Payslip simulation',
+        'generated' => 'Generated on :date',
+        'period' => 'Amounts for one month, in MAD',
+        'disclaimer' => 'Educational simulation, not an official payslip',
+        'mode_gross' => 'Calculation: from gross to net.',
+        'mode_net' => 'Calculation: from net to gross.',
+        'dependents' => '{0} No dependents|{1} 1 dependent|[2,*] :count dependents',
+        'days' => ':days days worked',
+        'nothing_unknown' => 'No value reported as unknown.',
+        'col_base' => 'Base',
+        'col_amount' => 'Amount',
+        'gross_total' => 'Total gross pay, benefits included',
+        'tax_steps' => 'Income tax: taxable gross :sbi, professional expenses :fees, net taxable pay :rni, gross tax :gross_tax, family reduction :family.',
+    ],
+
     // Indemnités et avantages (#158) : noms, conditions et plafonds. Règles : config('payroll.indemnites').
     'allowances' => [
         'types' => [

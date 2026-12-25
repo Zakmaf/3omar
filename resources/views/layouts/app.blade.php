@@ -428,7 +428,7 @@
             }
         }
         @media print {
-            .navbar, footer, .no-print { display: none !important; }
+            .navbar, footer, .skip-link, .no-print { display: none !important; }
             main { padding: 0 !important; }
             body { background: #fff; }
             .section-card, .card { box-shadow: none !important; border: 1px solid var(--hairline-strong) !important; }

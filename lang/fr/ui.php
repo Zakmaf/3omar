@@ -817,6 +817,23 @@ return [
         'note_future_law' => 'Une loi de finances ultérieure peut modifier cette trajectoire.',
         'jump_link' => "Voir la trajectoire du barème de l'IR (2027 à 2031)",
     ],
+    // Gabarit d'impression du résultat (#211).
+    'print' => [
+        'title' => 'Simulation de paie',
+        'generated' => 'Générée le :date',
+        'period' => 'Montants d’un mois, en MAD',
+        'disclaimer' => 'Simulation pédagogique, pas un bulletin de paie officiel',
+        'mode_gross' => 'Sens du calcul : du brut vers le net.',
+        'mode_net' => 'Sens du calcul : du net vers le brut.',
+        'dependents' => '{0} Aucune personne à charge|{1} 1 personne à charge|[2,*] :count personnes à charge',
+        'days' => ':days jours travaillés',
+        'nothing_unknown' => 'Aucune valeur déclarée inconnue.',
+        'col_base' => 'Base',
+        'col_amount' => 'Montant',
+        'gross_total' => 'Salaire brut total, avantages compris',
+        'tax_steps' => 'Calcul de l’IR : brut imposable :sbi, frais professionnels :fees, net imposable :rni, IR brut :gross_tax, réduction pour charges de famille :family.',
+    ],
+
     // Indemnités et avantages (#158) : noms, conditions et plafonds. Règles : config('payroll.indemnites').
     'allowances' => [
         'types' => [
