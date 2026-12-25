@@ -233,7 +233,12 @@ return [
     // =========================================================================
     'amo' => [
         'taux' => 0.0226,   // Salarié
-        'taux_patronal' => 0.0411,   // Employeur
+        'taux_patronal' => 0.0411,   // Employeur, solidarité de 1,85 % comprise
+        // Exonération partielle : l'entreprise qui maintient une couverture de
+        // groupe antérieure à la loi 65-00 (art. 114) reste redevable de la seule
+        // cotisation de solidarité. Source : CNSS, paiement des cotisations,
+        // https://www.cnss.ma/fr/employeur/affilie/demarches-et-procedures/paiement-des-cotisations
+        'taux_solidarite' => 0.0185,
     ],
 
     // =========================================================================

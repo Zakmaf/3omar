@@ -36,6 +36,8 @@ class PayrollValidation
             'amo_mode' => ['nullable', 'string', Rule::in(ModeAmo::cases())],
             'amo_taux_salarie_personnalise' => 'nullable|boolean',
             'amo_taux_salarie' => 'required_if:amo_mode,personnalise|nullable|numeric|min:0|max:'.self::TAUX_MAX,
+            // Sans effet hors du mode sans_prelevement (#159).
+            'amo_exoneration_partielle' => 'nullable|boolean',
             'retraite_complementaire_mensuel' => 'nullable|numeric|min:0|max:'.self::MONTANT_MAX,
             'rc_mode' => ['nullable', 'string', Rule::in(['paie', 'paie_sans_deduction', 'hors_paie'])],
             'rc_part_employeur' => 'nullable|numeric|min:0|max:'.self::MONTANT_MAX,
@@ -221,7 +223,7 @@ class PayrollValidation
             'type_frais_pro', 'nb_enfants', 'conjoint_charge',
             'cimr_taux', 'cimr_taux_employeur',
             'amo_mode',
-            'amo_taux_salarie_personnalise', 'amo_taux_salarie',
+            'amo_taux_salarie_personnalise', 'amo_taux_salarie', 'amo_exoneration_partielle',
             'retraite_complementaire_mensuel', 'rc_mode', 'rc_part_employeur',
             'mutuelle_salarie', 'mutuelle_patronale',
             'assurance_at_taux', 'assurance_rc_pro',

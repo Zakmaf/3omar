@@ -52,6 +52,7 @@ return [
         'amo_mode' => 'employee AMO deduction',
         'amo_taux_salarie_personnalise' => 'custom employee AMO rate option',
         'amo_taux_salarie' => 'custom employee AMO rate',
+        'amo_exoneration_partielle' => 'employer’s partial AMO exemption',
         'rc_mode' => 'supplementary pension payment method',
         'retraite_complementaire_mensuel' => 'supplementary pension (employee share)',
         'rc_part_employeur' => 'supplementary pension (employer share)',

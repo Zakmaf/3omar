@@ -350,7 +350,11 @@ class PayrollCalculatorService
             ModeAmo::SansPrelevement => 0.0,
             ModeAmo::Personnalise => (float) $input['amo_taux_salarie'] / 100,
         };
-        $amoTauxPatronal = config('payroll.amo.taux_patronal');
+        // Seule une exonération partielle déclarée change la part employeur : ni une
+        // ligne AMO absente, ni une mutuelle, ni le mois simulé ne suffisent.
+        $amoExonerationPartielle = $amoMode === ModeAmo::SansPrelevement
+            && filter_var($input['amo_exoneration_partielle'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        $amoTauxPatronal = config($amoExonerationPartielle ? 'payroll.amo.taux_solidarite' : 'payroll.amo.taux_patronal');
 
         // Champs patronaux pouvant être « inconnus » (null) plutôt que 0.
         // Un drapeau _inconnu = 1 (ou une valeur null explicite) signifie « non renseigné ».
@@ -624,7 +628,11 @@ class PayrollCalculatorService
         // Textes dans lang/{fr,en,ar,es}/ui.php (#207) : seuls les paramètres
         // chiffrés, issus de la configuration, sont injectés ici. La catégorie
         // de chaque message est fixée ici, à la source (#208).
-        if ($amoTauxSalariePersonnalise) {
+        if ($amoExonerationPartielle) {
+            $avertir(__('ui.result.warning_amo_partial_exemption', [
+                'taux' => $this->formaterTaux($amoTauxPatronal),
+            ]), self::AVERTISSEMENT_HYPOTHESE);
+        } elseif ($amoTauxSalariePersonnalise) {
             $avertir(__('ui.result.warning_amo_override', [
                 'saisi' => $this->formaterTaux($amoTauxSalarie),
                 'legal' => $this->formaterTaux($amoTauxSalarieLegal),
@@ -743,6 +751,7 @@ class PayrollCalculatorService
             'cotisation_cnss' => $cotisationCNSS,
             'cotisation_amo' => $cotisationAMO,
             'amo_mode' => $amoMode->value,
+            'amo_exoneration_partielle' => $amoExonerationPartielle,
             'amo_taux_patronal' => $amoTauxPatronal,
             'amo_taux_salarie' => $amoTauxSalarie,
             'amo_taux_salarie_legal' => $amoTauxSalarieLegal,
