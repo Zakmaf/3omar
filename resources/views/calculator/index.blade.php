@@ -452,7 +452,7 @@
             <legend class="float-none w-auto small fw-semibold mb-0">{{ __('ui.parcours.public_label') }}</legend>
             @foreach (array_keys(\App\Services\ParcoursSaisie::NIVEAUX) as $choix)
             <div class="form-check mb-0">
-                <input class="form-check-input" type="radio" name="public" id="public_{{ $choix }}" value="{{ $choix }}" autocomplete="off" @checked($public === $choix)>
+                <input class="form-check-input" type="radio" name="public" id="public_{{ $choix }}" value="{{ $choix }}" @checked($public === $choix)>
                 <label class="form-check-label" for="public_{{ $choix }}">{{ __('ui.parcours.publics.'.$choix) }}</label>
             </div>
             @endforeach
@@ -1520,7 +1520,8 @@ function rubriqueRenseignee(section) {
     return section.hasAttribute('data-remplie') || section.querySelector('.hs-row, .ind-row, .is-invalid') !== null
         || Array.from(section.querySelectorAll('input:not([type="hidden"]), select')).some(champ => {
             if (champ.type === 'checkbox') return champ.checked !== champ.defaultChecked;
-            if (champ.tagName === 'INPUT') return champ.value !== champ.defaultValue;
+            // Un champ vidé vaut zéro, comme sa valeur par défaut.
+            if (champ.tagName === 'INPUT') return (champ.value || '0') !== (champ.defaultValue || '0');
             const defaut = Array.from(champ.options).find(option => option.defaultSelected) || champ.options[0];
             return champ.value !== defaut?.value;
         });
@@ -1576,6 +1577,14 @@ appliquerPublic(false);
 if (!new URLSearchParams(location.search).has('s')) {
     try { sessionStorage.removeItem('simulation'); } catch (e) {}
 }
+
+// Au retour du navigateur, les champs sont restaurés après ce script et sans événement :
+// une charge saisie resterait masquée et partirait comme inconnue (#474).
+window.addEventListener('pageshow', () => {
+    document.querySelectorAll('.js-inconnu-toggle, #amo_mode, select[name$="_unite"]').forEach(champ => champ.dispatchEvent(new Event('change')));
+    // Public restauré différent de celui de la page : ouvrir ses rubriques, comme au clic.
+    appliquerPublic(!document.querySelector('input[name="public"]:checked').defaultChecked);
+});
 
 // Lien profond depuis la documentation ou le resultat (#step-xxx) : ouvre l'etape ciblee
 const hashStepIndex = stepSections.indexOf(document.getElementById(window.location.hash.slice(1))?.closest('[data-step-section]'));
