@@ -18,7 +18,7 @@ Aucune authentification requise. L'API est publique.
 - Un exercice anterieur, dont `2026`, est refuse : 422 sur `exercice`. Il n'est jamais remplace en silence.
 - 2028 a 2031 : declares (trajectoire du bareme seule), non calculables : 422 sur `exercice`.
 - Statut : `publie`. Source : loi de finances n° 60-26, promulguee par le dahir n° 1.26.95 du 10 decembre 2026 et publiee au [Bulletin officiel n° 7568 bis du 11 decembre 2026](https://www.sgg.gov.ma/BO/AR/3111/2026/BO_7568-bis_Ar.pdf). Elle s'applique aux revenus acquis a compter du 1er janvier 2027. Cotisations sociales, SMIG et indemnites gardent les derniers parametres publies.
-- Limite (frontiere #350) : les regles 2027 des contrats d'assurance retraite (CGI 28-III-A et 57-11°) ne sont pas modelisees. Toute saisie de retraite ajoute un avertissement dans `avertissements`.
+- Assurance retraite 2027 (#350) : une `rc_part_employeur` au-delà de 18 % du net imposable (CGI 57-11°) ajoute un avertissement dans `avertissements`, sans changer les montants. L'option de 18 % du revenu global (CGI 28-III-A) n'est pas calculée.
 
 ### Rupture de contrat (#297)
 

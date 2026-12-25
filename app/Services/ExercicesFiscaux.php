@@ -306,7 +306,7 @@ class ExercicesFiscaux
      * Paramètres d'un exercice calculable, ou exception explicite avant tout
      * calcul.
      *
-     * @return array{exercice: int, ir_baremes: array, frais_pro: array, charges_famille: array, reference_fiscale: array}
+     * @return array{exercice: int, ir_baremes: array, frais_pro: array, charges_famille: array, retraite_patronale: array|null, reference_fiscale: array}
      */
     public function profilCalculable(mixed $exercice): array
     {
@@ -323,9 +323,9 @@ class ExercicesFiscaux
             'ir_baremes' => $this->parametre($annee, 'ir_baremes'),
             'frais_pro' => $this->parametre($annee, 'frais_pro'),
             'charges_famille' => $this->chargesFamille($annee),
-            // Dispositions connues mais non modélisées (frontière #350) : le
-            // moteur n'en tire qu'un avertissement, jamais un calcul.
-            'limites_non_modelisees' => (array) (config("payroll.exercices.{$annee}.limites_non_modelisees") ?? []),
+            // Limite de la part employeur de retraite (#350) : le moteur n'en
+            // tire qu'un avertissement, jamais un calcul.
+            'retraite_patronale' => config("payroll.exercices.{$annee}.retraite_patronale"),
             'reference_fiscale' => $this->referenceFiscale($annee),
         ];
     }

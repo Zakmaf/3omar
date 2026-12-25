@@ -282,7 +282,7 @@ class PayrollCalculatorService
      * ExercicesFiscaux (exception explicite sinon). Tableau local en valeur :
      * aucune écriture dans la configuration.
      *
-     * @return array{ir_baremes: array, frais_pro: array, charges_famille: array, limites_non_modelisees: array, provenance: array{exercice: int, reference_fiscale: array}}
+     * @return array{ir_baremes: array, frais_pro: array, charges_famille: array, retraite_patronale: array|null, provenance: array{exercice: int, reference_fiscale: array}}
      */
     private function profilMoteur(mixed $exercice): array
     {
@@ -292,7 +292,7 @@ class PayrollCalculatorService
             'ir_baremes' => $profil['ir_baremes'],
             'frais_pro' => $profil['frais_pro'],
             'charges_famille' => $profil['charges_famille'],
-            'limites_non_modelisees' => $profil['limites_non_modelisees'],
+            'retraite_patronale' => $profil['retraite_patronale'],
             'provenance' => [
                 'exercice' => $profil['exercice'],
                 'reference_fiscale' => $profil['reference_fiscale'],
@@ -304,7 +304,7 @@ class PayrollCalculatorService
      * Calcul complet du bulletin avec des paramètres déjà résolus par
      * profilMoteur().
      *
-     * @param  array{ir_baremes: array, frais_pro: array, charges_famille: array{par_personne_annuel: float, plafond_annuel: float}, limites_non_modelisees: array, provenance: array{exercice: int, reference_fiscale: array}}  $profil
+     * @param  array{ir_baremes: array, frais_pro: array, charges_famille: array{par_personne_annuel: float, plafond_annuel: float}, retraite_patronale: array|null, provenance: array{exercice: int, reference_fiscale: array}}  $profil
      */
     private function calculerSelonProfil(array $input, array $profil): array
     {
@@ -684,20 +684,25 @@ class PayrollCalculatorService
             ]), self::AVERTISSEMENT_REGLEMENTAIRE);
         }
 
-        if ($coutEmployeurPartiel) {
-            $avertir(__('ui.result.warning_partial_employer_cost'), self::AVERTISSEMENT_HYPOTHESE);
+        // Part employeur d'un contrat collectif au-delà de la limite exonérée (#350,
+        // CGI 57-11°). Base : net imposable du mois, avant l'assurance retraite.
+        // L'excédent n'est pas réintégré : son traitement dépend du contrat. La
+        // CIMR n'entre pas dans la comparaison, son libellé ne qualifie rien.
+        $limitePatronale = $profil['retraite_patronale'];
+        if ($limitePatronale !== null && $rcPartEmployeur > 0) {
+            $plafondPatronal = $this->r2(max(0.0, $rni) * $limitePatronale['exoneration_max_pct']);
+            if ($this->r2($rcPartEmployeur) > $plafondPatronal) {
+                $avertir(__('ui.result.warning_retirement_employer_cap', [
+                    'part' => $this->formaterMontant($rcPartEmployeur),
+                    'plafond' => $this->formaterMontant($plafondPatronal),
+                    'taux' => $this->formaterTaux($limitePatronale['exoneration_max_pct']),
+                    'excedent' => $this->formaterMontant($this->r2($rcPartEmployeur - $plafondPatronal)),
+                ]).($cotisationCIMRPatronale > 0 ? ' '.__('ui.result.warning_retirement_employer_cimr') : ''), self::AVERTISSEMENT_REGLEMENTAIRE);
+            }
         }
 
-        // Frontière #350 : règles de retraite du profil connues mais non
-        // modélisées (CGI 28-III-A et 57-11°). Signaler la limite
-        // même si le mode de paiement est explicite.
-        $limiteRetraite = $profil['limites_non_modelisees']['retraite'] ?? null;
-        if ($limiteRetraite !== null
-            && ($cimrTaux > 0 || $cimrTauxEmployeur > 0 || $retraiteComplementaireMensuel > 0 || $rcPartEmployeur > 0)) {
-            $avertir(__('ui.result.warning_retirement_rules_not_modelled', [
-                'exercice' => (string) $exercice,
-                'reference' => $limiteRetraite,
-            ]), self::AVERTISSEMENT_VERIFICATION);
+        if ($coutEmployeurPartiel) {
+            $avertir(__('ui.result.warning_partial_employer_cost'), self::AVERTISSEMENT_HYPOTHESE);
         }
 
         // Chaque saisie est bornée (#167), mais leur somme peut encore dépasser la
