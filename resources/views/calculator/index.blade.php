@@ -304,7 +304,7 @@
     <header class="mb-3">
         <div class="eyebrow mb-2">{{ __('ui.calculator.eyebrow') }}</div>
         <h1 class="h2 fw-bold mb-2">{{ __('ui.calculator.title') }}</h1>
-        <p class="page-intro mb-0" style="color:var(--ink-2)">{{ __('ui.calculator.submit_hint') }}</p>
+        <p class="page-intro mb-0 text-tone-muted">{{ __('ui.calculator.submit_hint') }}</p>
     </header>
 
     @php
@@ -399,17 +399,17 @@
     <div class="calculator-help d-sm-flex flex-wrap column-gap-4 mb-3 no-print">
         <details>
             <summary>{{ __('ui.calculator.profiles_title') }}</summary>
-            <p class="small mb-3" style="color:var(--ink-2)">{{ __('ui.calculator.profiles_intro') }}</p>
+            <p class="small mb-3 text-tone-muted">{{ __('ui.calculator.profiles_intro') }}</p>
             <div class="row g-2">
                 @foreach ($profiles as $slug => $profile)
                 <div class="col-12 col-sm-6 col-lg-4">
                     <a href="{{ route('calculator.index', ['profil' => $slug]) }}"
                        class="d-flex align-items-start gap-2 p-3 h-100 rounded-3 text-decoration-none profile-card"
                        @if ($profile_loaded === $slug) aria-current="true" @endif>
-                        <i class="bi {{ $profile['icon'] }} flex-shrink-0 mt-1" style="color:var(--g-500)" aria-hidden="true"></i>
+                        <i class="bi {{ $profile['icon'] }} flex-shrink-0 mt-1 text-tone-brand" aria-hidden="true"></i>
                         <span>
-                            <span class="d-block small fw-semibold" style="color:var(--ink)">{{ __('ui.calculator.profiles.'.$slug.'.label') }}</span>
-                            <span class="d-block small" style="color:var(--ink-2)">{{ __('ui.calculator.profiles.'.$slug.'.text') }}</span>
+                            <span class="d-block small fw-semibold text-tone-ink">{{ __('ui.calculator.profiles.'.$slug.'.label') }}</span>
+                            <span class="d-block small text-tone-muted">{{ __('ui.calculator.profiles.'.$slug.'.text') }}</span>
                         </span>
                     </a>
                 </div>
@@ -519,13 +519,13 @@
                 {{-- 1. Remuneration de base --}}
                 <details class="step-section section-card mb-3" id="step-remuneration" open data-step-section>
                     <summary>
-                        <span class="step-label"><i class="bi bi-cash-coin me-2" style="color:var(--s-info)" aria-hidden="true"></i>{{ __('ui.calculator.step1_title') }}</span>
+                        <span class="step-label"><i class="bi bi-cash-coin me-2 text-tone-info" aria-hidden="true"></i>{{ __('ui.calculator.step1_title') }}</span>
                         <span class="step-pill">{{ __('ui.calculator.step_required') }}</span>
                     </summary>
                     <div class="card-body px-4 py-3">
 
                         <div class="mb-3" id="netCibleGroup">
-                            <label class="form-label fw-semibold" for="net_cible">{{ __('ui.calculator.net_target_label') }} <span style="color:var(--s-tax)">*</span></label>
+                            <label class="form-label fw-semibold" for="net_cible">{{ __('ui.calculator.net_target_label') }} <span class="text-tone-tax">*</span></label>
                             <div class="input-group">
                                 <input type="number" name="net_cible" id="net_cible"
                                        class="form-control @error('net_cible') is-invalid @enderror"
@@ -539,7 +539,7 @@
                         </div>
 
                         <div class="mb-3" id="salaireBaseGroup">
-                            <label class="form-label fw-semibold" for="salaire_base">{{ __('ui.calculator.base_salary_label') }} <span style="color:var(--s-tax)">*</span></label>
+                            <label class="form-label fw-semibold" for="salaire_base">{{ __('ui.calculator.base_salary_label') }} <span class="text-tone-tax">*</span></label>
                             <div class="input-group">
                                 <input type="number" name="salaire_base" id="salaire_base"
                                        class="form-control @error('salaire_base') is-invalid @enderror"
@@ -563,11 +563,11 @@
                             <p class="form-label fw-semibold mb-1" id="exerciceLabel">{{ __('ui.fiscal_year.label') }}</p>
                             <p class="mb-1" id="exerciceResume" aria-labelledby="exerciceLabel exerciceResume" aria-describedby="exerciceHelp{{ $ef['refuse'] !== null ? ' exerciceUnsupported' : '' }}">
                                 <span class="fw-bold" style="direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums">{{ $ef['exercice'] }}</span>
-                                <span class="badge rounded-pill ms-1" style="border:1px solid var(--hairline-strong);color:var(--ink);background:transparent">{{ __('ui.fiscal_year.status_'.$ef['statut']) }}</span>
+                                <span class="badge rounded-pill ms-1 line-strong text-tone-ink" style="background:transparent">{{ __('ui.fiscal_year.status_'.$ef['statut']) }}</span>
                             </p>
                             <div class="form-text" id="exerciceHelp">
                                 {{ __('ui.fiscal_year.form_help', ['date' => \Illuminate\Support\Carbon::parse($ef['reference']['periode']['debut'])->format('d/m/Y')]) }}
-                                <a href="{{ route('trust') }}#trajectoire-ir" data-trajectoire-lien style="color:var(--s-info)">{{ __('ui.trajectory.jump_link') }}</a>
+                                <a href="{{ route('trust') }}#trajectoire-ir" data-trajectoire-lien class="text-tone-info">{{ __('ui.trajectory.jump_link') }}</a>
                             </div>
                             @if ($ef['refuse'] !== null)
                             <div class="invalid-feedback d-block" id="exerciceUnsupported">
@@ -578,7 +578,7 @@
                         </div>
 
                         <details class="mb-2" id="categorieFraisPro" @if (old('type_frais_pro', 'commun') !== 'commun') open @endif>
-                            <summary class="small fw-semibold py-2" style="color:var(--g-600)">{{ __('ui.parcours.category_summary') }}</summary>
+                            <summary class="small fw-semibold py-2 text-tone-link">{{ __('ui.parcours.category_summary') }}</summary>
                         <div class="mb-2">
                             <label class="form-label fw-semibold" for="type_frais_pro">{{ __('ui.calculator.category_label') }}</label>
                             <select name="type_frais_pro" id="type_frais_pro" class="form-select">
@@ -597,7 +597,7 @@
                 {{-- 2. Charges de famille --}}
                 <details class="step-section section-card mb-3" id="step-charges-famille" data-step-section {{ (old('nb_enfants') || old('conjoint_charge')) || $niveaux['step-charges-famille'] === 'direct' ? 'open' : '' }} @if (old('nb_enfants') || old('conjoint_charge')) data-remplie @endif>
                     <summary>
-                        <span class="step-label"><i class="bi bi-people-fill me-2" style="color:var(--s-succ)" aria-hidden="true"></i>{{ __('ui.calculator.step5_title') }}<span class="step-question">{{ __('ui.parcours.questions.step-charges-famille') }}</span></span>
+                        <span class="step-label"><i class="bi bi-people-fill me-2 text-tone-succ" aria-hidden="true"></i>{{ __('ui.calculator.step5_title') }}<span class="step-question">{{ __('ui.parcours.questions.step-charges-famille') }}</span></span>
                         <span class="step-pill">{{ __('ui.calculator.step_optional') }}</span>
                     </summary>
                     <div class="card-body px-4 py-3">
@@ -618,7 +618,7 @@
                                 </select>
                             </div>
                         </div>
-                        <div class="mt-3 p-3 rounded-2" style="background:var(--g-50); border:1px solid var(--g-200)">
+                        <div class="mt-3 p-3 rounded-2 bg-soft-brand line-brand-soft">
                             <div class="form-check mb-0">
                                     <input class="form-check-input" type="checkbox" name="conjoint_charge"
                                            id="conjointCharge" value="1" {{ $conjointChecked ? 'checked' : '' }}>
@@ -643,7 +643,7 @@
                 {{-- 2. Primes et anciennete --}}
                 <details class="step-section section-card mb-3" id="step-primes" data-step-section {{ (old('nb_annees_anciennete') || old('prime_bilan') || old('prime_rendement') || old('autres_primes')) || $niveaux['step-primes'] === 'direct' ? 'open' : '' }} @if (old('nb_annees_anciennete') || old('prime_bilan') || old('prime_rendement') || old('autres_primes')) data-remplie @endif>
                     <summary>
-                        <span class="step-label"><i class="bi bi-cash-stack me-2" style="color:var(--s-warn)" aria-hidden="true"></i>{{ __('ui.calculator.step2_title') }}<span class="step-question">{{ __('ui.parcours.questions.step-primes') }}</span></span>
+                        <span class="step-label"><i class="bi bi-cash-stack me-2 text-tone-warn" aria-hidden="true"></i>{{ __('ui.calculator.step2_title') }}<span class="step-question">{{ __('ui.parcours.questions.step-primes') }}</span></span>
                         <span class="step-pill">{{ __('ui.calculator.step_optional') }}</span>
                     </summary>
                     <div class="card-body px-4 py-3">
@@ -670,9 +670,9 @@
                         @endphp
 
                         {{-- Anciennete --}}
-                        <div class="p-3 rounded-2 mb-3" style="background:var(--s-warn-bg); border:1px solid rgba(217,119,6,0.2);">
+                        <div class="p-3 rounded-2 mb-3 bg-soft-warn" style="border:1px solid rgba(217,119,6,0.2)">
                             <div class="fw-semibold small mb-2">
-                                <i class="bi bi-hourglass-split me-1" style="color:var(--s-warn)" aria-hidden="true"></i>{{ __('ui.calculator.seniority_heading') }}
+                                <i class="bi bi-hourglass-split me-1 text-tone-warn" aria-hidden="true"></i>{{ __('ui.calculator.seniority_heading') }}
                             </div>
                             <div class="row g-2 align-items-end">
                                 <div class="col-7">
@@ -686,7 +686,7 @@
                                 <div class="col-5 text-end">
                                     <div class="small text-muted">{{ __('ui.calculator.seniority_rate') }}</div>
                                     <div class="fw-bold" id="anciennete_taux_label">-</div>
-                                    <div class="small" id="anciennete_montant_label" style="color:var(--s-succ)"></div>
+                                    <div class="small text-tone-succ" id="anciennete_montant_label"></div>
                                 </div>
                             </div>
                             <div class="form-text mt-1">{{ __('ui.calculator.seniority_help') }}</div>
@@ -715,7 +715,7 @@
                 {{-- 3. Heures supplementaires --}}
                 <details class="step-section section-card mb-3" id="step-heures-sup" data-step-section {{ (old('heures_sup')) || $niveaux['step-heures-sup'] === 'direct' ? 'open' : '' }} @if (old('heures_sup')) data-remplie @endif>
                     <summary>
-                        <span class="step-label"><i class="bi bi-clock-history me-2" style="color:var(--s-info)" aria-hidden="true"></i>{{ __('ui.calculator.step3_title') }}<span class="step-question">{{ __('ui.parcours.questions.step-heures-sup') }}</span></span>
+                        <span class="step-label"><i class="bi bi-clock-history me-2 text-tone-info" aria-hidden="true"></i>{{ __('ui.calculator.step3_title') }}<span class="step-question">{{ __('ui.parcours.questions.step-heures-sup') }}</span></span>
                         <span class="step-pill">{{ __('ui.calculator.step_optional') }}</span>
                     </summary>
                     <div class="card-body px-4 py-3">
@@ -759,7 +759,7 @@
                             <i class="bi bi-info-circle me-1" aria-hidden="true"></i>{{ __('ui.calculator.overtime_placeholder') }}
                         </p>
                         {{-- Seul bouton d'ajout, sous la liste : il suit le message vide et une nouvelle ligne apparaît juste au-dessus (#57). --}}
-                        <button type="button" class="btn btn-sm" id="addHS" style="border:1px solid var(--s-info);color:var(--s-info)">
+                        <button type="button" class="btn btn-sm text-tone-info" id="addHS" style="border:1px solid var(--s-info)">
                             <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>{{ __('ui.calculator.add_overtime') }}
                         </button>
                     </div>
@@ -768,7 +768,7 @@
                 {{-- 4. Indemnites traitees comme exonerees --}}
                 <details class="step-section section-card mb-3" id="step-indemnites" data-step-section {{ (old('indemnites') || old('avantages_cnss')) || $niveaux['step-indemnites'] === 'direct' ? 'open' : '' }} @if (old('indemnites') || old('avantages_cnss')) data-remplie @endif>
                     <summary>
-                        <span class="step-label"><i class="bi bi-gift me-2" style="color:var(--s-succ)" aria-hidden="true"></i>{{ __('ui.calculator.step7_title') }}<span class="step-question">{{ __('ui.parcours.questions.step-indemnites') }}</span></span>
+                        <span class="step-label"><i class="bi bi-gift me-2 text-tone-succ" aria-hidden="true"></i>{{ __('ui.calculator.step7_title') }}<span class="step-question">{{ __('ui.parcours.questions.step-indemnites') }}</span></span>
                         <span class="step-pill">{{ __('ui.calculator.step_optional') }}</span>
                     </summary>
                     <div class="card-body px-4 py-3">
@@ -832,7 +832,7 @@
                         <p class="text-muted small mb-2" id="indemnitePlaceholder" {{ old('indemnites') ? 'style=display:none' : '' }}>
                             <i class="bi bi-info-circle me-1" aria-hidden="true"></i>{{ __('ui.calculator.allowance_placeholder') }}
                         </p>
-                        <button type="button" class="btn btn-sm" id="addIndemnite" style="border:1px solid var(--s-succ);color:var(--s-succ)">
+                        <button type="button" class="btn btn-sm text-tone-succ" id="addIndemnite" style="border:1px solid var(--s-succ)">
                             <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>{{ __('ui.calculator.add_allowance') }}
                         </button>
 
@@ -873,7 +873,7 @@
                 {{-- 6. CIMR & epargne retraite --}}
                 <details class="step-section section-card mb-3" id="step-cimr" data-step-section {{ (old('cimr_taux') || old('retraite_complementaire_mensuel')) || $niveaux['step-cimr'] === 'direct' ? 'open' : '' }} @if (old('cimr_taux') || old('retraite_complementaire_mensuel')) data-remplie @endif>
                     <summary>
-                        <span class="step-label"><i class="bi bi-piggy-bank me-2" style="color:var(--s-cot)" aria-hidden="true"></i>{{ __('ui.calculator.step4_title') }}<span class="step-question">{{ __('ui.parcours.questions.step-cimr') }}</span></span>
+                        <span class="step-label"><i class="bi bi-piggy-bank me-2 text-tone-cot" aria-hidden="true"></i>{{ __('ui.calculator.step4_title') }}<span class="step-question">{{ __('ui.parcours.questions.step-cimr') }}</span></span>
                         <span class="step-pill">{{ __('ui.calculator.step_optional') }}</span>
                     </summary>
                     <div class="card-body px-4 py-3">
@@ -882,7 +882,7 @@
                         <p class="form-text mt-0 mb-3" role="note" data-limite-retraite>{{ __('ui.fiscal_year.retirement_limit') }}</p>
 
                         <div class="fw-semibold small mb-2">
-                            <i class="bi bi-bank me-1" style="color:var(--s-cot)" aria-hidden="true"></i>{{ __('ui.calculator.cimr_section_heading') }}
+                            <i class="bi bi-bank me-1 text-tone-cot" aria-hidden="true"></i>{{ __('ui.calculator.cimr_section_heading') }}
                         </div>
 
                         <div class="row g-3 mb-3">
@@ -904,7 +904,7 @@
                         <hr class="my-3">
 
                         <div class="fw-semibold small mb-1">
-                            <i class="bi bi-shield-check me-1" style="color:var(--s-info)" aria-hidden="true"></i>{{ __('ui.calculator.rc_section_heading') }}
+                            <i class="bi bi-shield-check me-1 text-tone-info" aria-hidden="true"></i>{{ __('ui.calculator.rc_section_heading') }}
                         </div>
                         @php
                             // Une ancienne saisie avec cotisation ne précise pas qui la verse.
@@ -966,7 +966,7 @@
                 @endphp
                 <details class="step-section section-card mb-3" id="step-mutuelle" data-step-section {{ ($amoMode !== 'standard' || old('mutuelle_salarie') || old('prevoyance_salarie')) || $niveaux['step-mutuelle'] === 'direct' ? 'open' : '' }} @if ($amoMode !== 'standard' || old('mutuelle_salarie') || old('prevoyance_salarie')) data-remplie @endif>
                     <summary>
-                        <span class="step-label"><i class="bi bi-heart-pulse-fill me-2" style="color:var(--s-tax)" aria-hidden="true"></i>{{ __('ui.calculator.step6_title') }}<span class="step-question">{{ __('ui.parcours.questions.step-mutuelle') }}</span></span>
+                        <span class="step-label"><i class="bi bi-heart-pulse-fill me-2 text-tone-tax" aria-hidden="true"></i>{{ __('ui.calculator.step6_title') }}<span class="step-question">{{ __('ui.parcours.questions.step-mutuelle') }}</span></span>
                         <span class="step-pill">{{ __('ui.calculator.step_optional') }}</span>
                     </summary>
                     <div class="card-body px-4 py-3">
@@ -1016,7 +1016,7 @@
                         <hr class="my-3">
 
                         <div class="fw-semibold small mb-2">
-                            <i class="bi bi-shield-plus me-1" style="color:var(--s-tax)" aria-hidden="true"></i>{{ __('ui.calculator.employee_cover_heading') }}
+                            <i class="bi bi-shield-plus me-1 text-tone-tax" aria-hidden="true"></i>{{ __('ui.calculator.employee_cover_heading') }}
                         </div>
 
                         <div class="row g-3 mb-3">
@@ -1048,7 +1048,7 @@
                 {{-- 8. Côté employeur (#210) : aucun de ces champs ne change le net. --}}
                 <details class="step-section section-card mb-3" id="step-employeur" data-step-section {{ ($employeurRenseigne) || $niveaux['step-employeur'] === 'direct' ? 'open' : '' }} @if ($employeurRenseigne) data-remplie @endif>
                     <summary>
-                        <span class="step-label"><i class="bi bi-building me-2" style="color:var(--s-warn)" aria-hidden="true"></i>{{ __('ui.calculator.step10_title') }}<span class="step-question">{{ __('ui.parcours.questions.step-employeur') }}</span></span>
+                        <span class="step-label"><i class="bi bi-building me-2 text-tone-warn" aria-hidden="true"></i>{{ __('ui.calculator.step10_title') }}<span class="step-question">{{ __('ui.parcours.questions.step-employeur') }}</span></span>
                         <span class="step-pill">{{ __('ui.calculator.step_optional') }}</span>
                     </summary>
                     <div class="card-body px-4 py-3">
@@ -1139,7 +1139,7 @@
                 {{-- 9. Retenues --}}
                 <details class="step-section section-card mb-3" id="step-retenues" data-step-section {{ (old('retenues_exonerees_ir') || old('retenues_imposees_ir')) || $niveaux['step-retenues'] === 'direct' ? 'open' : '' }} @if (old('retenues_exonerees_ir') || old('retenues_imposees_ir')) data-remplie @endif>
                     <summary>
-                        <span class="step-label"><i class="bi bi-dash-circle me-2" style="color:var(--s-neutral)" aria-hidden="true"></i>{{ __('ui.calculator.step9_title') }}<span class="step-question">{{ __('ui.parcours.questions.step-retenues') }}</span></span>
+                        <span class="step-label"><i class="bi bi-dash-circle me-2 text-tone-neutral" aria-hidden="true"></i>{{ __('ui.calculator.step9_title') }}<span class="step-question">{{ __('ui.parcours.questions.step-retenues') }}</span></span>
                         <span class="step-pill">{{ __('ui.calculator.step_optional') }}</span>
                     </summary>
                     <div class="card-body px-4 py-3">
@@ -1172,7 +1172,7 @@
                 </details>
 
                 {{-- Rubriques rares pour ce public (#212) : masquées par le script, toutes visibles sans lui. --}}
-                <button type="button" class="btn w-100 fw-semibold mb-3" id="autresRubriques" style="border:1px dashed var(--g-600);color:var(--g-600)" hidden></button>
+                <button type="button" class="btn w-100 fw-semibold mb-3 text-tone-link" id="autresRubriques" style="border:1px dashed var(--g-600)" hidden></button>
                 <p class="form-text mb-0" data-hypotheses>{{ __('ui.parcours.assumptions', ['days' => config('payroll.jours_travailles_defaut')]) }}</p>
 
                 </div>
@@ -1182,11 +1182,10 @@
         {{-- Submit --}}
         <div class="row mb-5">
             <div class="col d-flex flex-column flex-sm-row justify-content-center gap-2 action-bar p-3">
-                <button type="submit" class="btn btn-lg px-5 text-white fw-bold"
-                        style="background:var(--g-500); min-width:240px; font-family:var(--f-body)">
+                <button type="submit" class="btn btn-brand btn-lg px-5 fw-bold" style="min-width:240px;font-family:var(--f-body)">
                     <i class="bi bi-calculator-fill me-2" aria-hidden="true"></i>{{ __('ui.calculator.submit') }}
                 </button>
-                <a href="{{ route('calculator.index') }}" class="btn btn-lg px-4" style="border:1px solid var(--ink-3);color:var(--ink-2);font-family:var(--f-body)">
+                <a href="{{ route('calculator.index') }}" class="btn btn-lg px-4 line-ink text-tone-muted" style="font-family:var(--f-body)">
                     <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>{{ __('ui.calculator.reset') }}
                 </a>
             </div>

@@ -161,10 +161,6 @@
             color: #fff !important;
             border-color: #21704F;
         }
-        [data-bs-theme="dark"] [style*="background:var(--g-500)"],
-        [data-bs-theme="dark"] [style*="background: var(--g-500)"] {
-            background: #21704F !important;
-        }
         [data-bs-theme="dark"] .language-switcher-link.active {
             color: #fff;
             background: #21704F;
@@ -368,6 +364,47 @@
         .alert-danger  { background: var(--s-tax-bg); }
         .alert-info    { background: var(--s-info-bg); }
 
+        /* Classes communes (#59) : une couleur se choisit par son rôle, jamais en ligne dans une vue.
+           Comme les utilitaires de Bootstrap, elles priment sur les règles d'une page. */
+        .text-tone-ink { color: var(--ink) !important; }
+        .text-tone-muted { color: var(--ink-2) !important; }
+        .text-tone-info { color: var(--s-info) !important; }
+        .text-tone-succ { color: var(--s-succ) !important; }
+        .text-tone-tax { color: var(--s-tax) !important; }
+        .text-tone-warn { color: var(--s-warn) !important; }
+        .text-tone-warn-ink { color: var(--s-warn-ink) !important; }
+        .text-tone-cot { color: var(--s-cot) !important; }
+        .text-tone-neutral { color: var(--s-neutral) !important; }
+        .text-tone-brand { color: var(--g-500) !important; }
+        .text-tone-link { color: var(--g-600) !important; }
+        .text-tone-brand-ink { color: var(--g-700) !important; }
+        .text-tone-danger { color: var(--r-500) !important; }
+        .bg-tone-info { background: var(--s-info) !important; }
+        .bg-tone-succ { background: var(--s-succ) !important; }
+        .bg-tone-tax { background: var(--s-tax) !important; }
+        .bg-tone-warn { background: var(--s-warn) !important; }
+        .bg-tone-cot { background: var(--s-cot) !important; }
+        .bg-soft-brand { background: var(--g-50) !important; }
+        .bg-soft-info { background: var(--s-info-bg) !important; }
+        .bg-soft-succ { background: var(--s-succ-bg) !important; }
+        .bg-soft-tax { background: var(--s-tax-bg) !important; }
+        .bg-soft-warn { background: var(--s-warn-bg) !important; }
+        .bg-soft-cot { background: var(--s-cot-bg) !important; }
+        .line-soft { border: 1px solid var(--hairline) !important; }
+        .line-strong { border: 1px solid var(--hairline-strong) !important; }
+        .line-brand { border: 1px solid var(--g-500) !important; }
+        .line-brand-soft { border: 1px solid var(--g-200) !important; }
+        .line-ink { border: 1px solid var(--ink-3) !important; }
+        .font-code { font-family: var(--f-mono) !important; }
+        .font-display { font-family: var(--f-display) !important; }
+
+        /* Boutons : action principale, action secondaire de marque, action neutre. */
+        .btn-brand { background: var(--g-500) !important; color: #fff !important; }
+        .btn-brand-outline { border: 1px solid var(--g-500) !important; color: var(--g-500) !important; }
+        .btn-line { border: 1px solid var(--hairline-strong) !important; }
+        /* Le vert clair du thème sombre ne porte pas de texte blanc : le vert de marque reste fixe. */
+        [data-bs-theme="dark"] .btn-brand { background: #21704F !important; }
+
         /* Footer */
         footer {
             background: var(--g-800);
@@ -527,9 +564,8 @@
                     </div>
                 </li>
                 <li class="nav-item mt-2 mt-lg-0 ms-lg-1">
-                    <button type="button" class="btn btn-sm border-0 p-2" id="themeToggle"
-                            aria-label="{{ __('ui.theme_toggle_aria') }}"
-                            style="color:var(--ink-2);min-height:38px;min-width:38px">
+                    <button type="button" class="btn btn-sm border-0 p-2 text-tone-muted" id="themeToggle"
+                            aria-label="{{ __('ui.theme_toggle_aria') }}" style="min-height:38px;min-width:38px">
                         <i class="bi bi-sun-fill" id="themeIcon" aria-hidden="true"></i>
                     </button>
                 </li>
@@ -550,7 +586,7 @@
             <div class="col-md-4">
                 <div class="d-flex align-items-center gap-2 mb-3">
                     <img src="{{ asset('img/app_icon_192.png') }}" alt="" width="36" height="36" style="border-radius:.5rem">
-                    <span class="footer-brand-text" style="font-family:var(--f-display);font-weight:700;font-size:1.3rem">3omar</span>
+                    <span class="footer-brand-text font-display" style="font-weight:700;font-size:1.3rem">3omar</span>
                 </div>
                 <p class="footer-body-text small mb-2" style="font-family:var(--f-body)">
                     {{ __('ui.footer.tagline') }}
@@ -567,7 +603,7 @@
 
             {{-- Colonne 2 : Navigation --}}
             <div class="col-md-4">
-                <h2 class="h6 fw-semibold mb-3" style="font-family:var(--f-display)">
+                <h2 class="h6 fw-semibold mb-3 font-display">
                     <i class="bi bi-signpost-split me-1" aria-hidden="true"></i>{{ __('ui.footer.navigation') }}
                 </h2>
                 <ul class="list-unstyled small mb-0">
@@ -604,7 +640,7 @@
                 </ul>
 
                 @inject('guideService', 'App\Services\GuideService')
-                <h2 class="h6 fw-semibold mb-3 mt-4" style="font-family:var(--f-display)">
+                <h2 class="h6 fw-semibold mb-3 mt-4 font-display">
                     <i class="bi bi-book me-1" aria-hidden="true"></i>{{ __('ui.guides.common.footer_heading') }}
                 </h2>
                 <ul class="list-unstyled small mb-0">
@@ -620,7 +656,7 @@
 
             {{-- Colonne 3 : Disclaimer --}}
             <div class="col-md-4">
-                <h2 class="h6 fw-semibold mb-3" style="font-family:var(--f-display);color:#F59E0B">
+                <h2 class="h6 fw-semibold mb-3 font-display" style="color:#F59E0B">
                     <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>{{ __('ui.footer.warning') }}
                 </h2>
                 <p class="footer-body-text small mb-2">

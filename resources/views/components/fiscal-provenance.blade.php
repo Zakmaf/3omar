@@ -108,7 +108,7 @@
             <dt>{{ __('ui.fiscal_year.source') }}</dt>
             <dd lang="fr">
                 @if (! empty($source['url']))
-                <a href="{{ $source['url'] }}" target="_blank" rel="noopener noreferrer" style="color:var(--s-info);text-decoration:underline">{{ $source['texte'] ?? '' }}</a>
+                <a href="{{ $source['url'] }}" target="_blank" rel="noopener noreferrer" class="text-tone-info" style="text-decoration:underline">{{ $source['texte'] ?? '' }}</a>
                 @else
                 {{ $source['texte'] ?? '' }}
                 @endif
@@ -142,8 +142,8 @@
         @endif
     </dl>
     @if ($reserve !== null)
-    <p class="small mb-0 mt-2" style="color:var(--ink-2)">
-        <i class="bi bi-exclamation-triangle-fill me-1" style="color:var(--s-warn)" aria-hidden="true"></i>{{ __($reserve) }}
+    <p class="small mb-0 mt-2 text-tone-muted">
+        <i class="bi bi-exclamation-triangle-fill me-1 text-tone-warn" aria-hidden="true"></i>{{ __($reserve) }}
     </p>
     @endif
 </div>

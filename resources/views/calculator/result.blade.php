@@ -384,8 +384,7 @@
                 'net' => $fmt($r['salaire_net']),
             ]) }}</p>
             @if ($compareUrl)
-                <a class="d-inline-flex align-items-center gap-2 no-print" href="{{ $compareUrl }}"
-                   style="color:var(--g-600);min-height:44px" data-compare-pay>
+                <a class="d-inline-flex align-items-center gap-2 no-print text-tone-link" href="{{ $compareUrl }}" style="min-height:44px" data-compare-pay>
                     <i class="bi bi-columns-gap" aria-hidden="true"></i>
                     {{ __(($r['mode'] ?? 'gross_to_net') === 'net_to_gross' ? 'ui.result.try_another_net' : 'ui.result.try_raise') }}
                 </a>
@@ -393,10 +392,10 @@
         </div>
         <div class="d-flex flex-column flex-sm-row gap-2 no-print flex-shrink-0">
             {{-- Même saisie que le lien partagé : le formulaire revient prérempli. --}}
-            <a href="{{ route('calculator.index', ['s' => $share_payload ?? null] + $parametrePublic) }}" class="btn text-white fw-semibold" style="background:var(--g-500)" data-modifier-simulation>
+            <a href="{{ route('calculator.index', ['s' => $share_payload ?? null] + $parametrePublic) }}" class="btn btn-brand fw-semibold" data-modifier-simulation>
                 <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>{{ __('ui.result.edit') }}
             </a>
-            <button type="button" onclick="window.print()" class="btn fw-semibold" style="border:1px solid var(--ink-2);color:var(--ink-2)">
+            <button type="button" onclick="window.print()" class="btn fw-semibold text-tone-muted" style="border:1px solid var(--ink-2)">
                 <i class="bi bi-printer me-1" aria-hidden="true"></i>{{ __('ui.result.print') }}
             </button>
         </div>
@@ -407,21 +406,21 @@
 
     {{-- Trajectoire des barèmes votés (#349) : page publique sans données de simulation. --}}
     <p class="small mb-3 no-print">
-        <a href="{{ route('trust') }}#trajectoire-ir" data-trajectoire-lien style="color:var(--s-info)">{{ __('ui.trajectory.jump_link') }}</a>
+        <a href="{{ route('trust') }}#trajectoire-ir" data-trajectoire-lien class="text-tone-info">{{ __('ui.trajectory.jump_link') }}</a>
     </p>
 
-    <div class="d-flex align-items-center gap-2 rounded-3 px-3 py-2 mb-4 no-print" style="background:var(--s-succ-bg);border:1px solid var(--hairline)">
-        <i class="bi bi-shield-check-fill flex-shrink-0" style="color:var(--s-succ)" aria-hidden="true"></i>
+    <div class="d-flex align-items-center gap-2 rounded-3 px-3 py-2 mb-4 no-print bg-soft-succ line-soft">
+        <i class="bi bi-shield-check-fill flex-shrink-0 text-tone-succ" aria-hidden="true"></i>
         <p class="small mb-0 result-muted">
             {{ __('ui.result.trust_banner_text') }}
-            <a href="{{ route('trust') }}" class="ms-1" style="color:var(--s-succ)">{{ __('ui.result.trust_banner_link') }}</a>
+            <a href="{{ route('trust') }}" class="ms-1 text-tone-succ">{{ __('ui.result.trust_banner_link') }}</a>
         </p>
     </div>
 
     {{-- 1. Montants clés --}}
     <section class="result-section" data-result-section="synthese" aria-labelledby="result-summary-title">
         @if(($r['mode'] ?? 'gross_to_net') === 'net_to_gross')
-        <div class="section-card p-3 p-md-4 mb-3" style="background:var(--s-info-bg)" data-result-block="net-to-gross">
+        <div class="section-card p-3 p-md-4 mb-3 bg-soft-info" data-result-block="net-to-gross">
             <div class="eyebrow mb-1">{{ __('ui.result.net_to_gross_badge') }}</div>
             <h2 class="h5 fw-bold mb-1">{{ __('ui.result.net_to_gross_title') }}</h2>
             <p class="mb-3 small result-muted">{{ __('ui.result.net_to_gross_intro') }}</p>
@@ -436,7 +435,7 @@
                 </div>
                 <div>
                     <dt class="result-label">{{ __('ui.result.resolved_base_salary') }}</dt>
-                    <dd class="fs-5 fw-bold mb-0" style="color:var(--s-info)">{{ $money($r['input']['salaire_base']) }}</dd>
+                    <dd class="fs-5 fw-bold mb-0 text-tone-info">{{ $money($r['input']['salaire_base']) }}</dd>
                 </div>
                 <div>
                     <dt class="result-label">{{ __('ui.result.resolution_gap') }}</dt>
@@ -455,13 +454,13 @@
             @if ($carte === 'brut')
             <div class="section-card result-kpi result-kpi-gross">
                 <div class="result-label mb-2">{{ __('ui.result.gross_salary') }}</div>
-                <p class="result-kpi-value mb-2" style="color:var(--s-info)">{{ $money($r['salaire_brut_total']) }}</p>
+                <p class="result-kpi-value mb-2 text-tone-info">{{ $money($r['salaire_brut_total']) }}</p>
                 <p class="small mb-0 result-muted">{{ __('ui.result.gross_salary_help') }}</p>
             </div>
             @elseif ($carte === 'net')
             <div class="section-card result-kpi result-kpi-net">
                 <div class="result-label mb-2">{{ __('ui.result.net_pay') }}</div>
-                <p class="result-kpi-value mb-2" style="color:var(--s-succ)">{{ $money($r['salaire_net']) }}</p>
+                <p class="result-kpi-value mb-2 text-tone-succ">{{ $money($r['salaire_net']) }}</p>
                 <p class="small mb-0 result-muted">{{ __('ui.result.net_pay_help') }}</p>
             </div>
             @else
@@ -472,7 +471,7 @@
                     <span class="badge text-bg-warning">{{ __('ui.result.employer_cost_incomplete_badge') }}</span>
                     @endif
                 </div>
-                <p class="result-kpi-value mb-2" style="color:var(--r-500)">@if ($coutPartiel)<span class="result-at-least">{{ __('ui.result.employer_cost_at_least') }}</span> @endif{{ $money($r['cout_total_employeur']) }}</p>
+                <p class="result-kpi-value mb-2 text-tone-danger">@if ($coutPartiel)<span class="result-at-least">{{ __('ui.result.employer_cost_at_least') }}</span> @endif{{ $money($r['cout_total_employeur']) }}</p>
                 @if ($coutPartiel)
                 <div class="small mb-2" data-employer-missing>
                     <p class="fw-semibold mb-1">{{ __('ui.result.employer_cost_missing_intro') }}</p>
@@ -484,7 +483,7 @@
                     @if (! empty($share_payload))
                     <div class="d-flex flex-column align-items-start gap-1 no-print">
                         @foreach ($rubriquesInconnues as $rubrique)
-                        <a href="{{ $lienRubrique($rubrique) }}" class="d-inline-flex align-items-center gap-1 fw-semibold text-decoration-underline" style="color:var(--ink)">
+                        <a href="{{ $lienRubrique($rubrique) }}" class="d-inline-flex align-items-center gap-1 fw-semibold text-decoration-underline text-tone-ink">
                             <i class="bi bi-pencil-square" aria-hidden="true"></i>{{ __('ui.result.employer_complete_cta', ['section' => __($titreRubrique[$rubrique])]) }}
                         </a>
                         @endforeach
@@ -566,8 +565,8 @@
         @endif
 
         @if ($hypotheses !== [])
-        <div class="section-card p-3 mb-3" style="background:var(--s-info-bg)" data-result-block="assumptions">
-            <h3 class="h6 fw-bold mb-2"><i class="bi bi-info-circle-fill me-2" style="color:var(--s-info)" aria-hidden="true"></i>{{ __('ui.result.assumptions_title') }}</h3>
+        <div class="section-card p-3 mb-3 bg-soft-info" data-result-block="assumptions">
+            <h3 class="h6 fw-bold mb-2"><i class="bi bi-info-circle-fill me-2 text-tone-info" aria-hidden="true"></i>{{ __('ui.result.assumptions_title') }}</h3>
             <ul class="mb-0 small">
                 @foreach ($hypotheses as $w)
                 <li><x-avertissement-moteur :message="$w" /></li>
@@ -579,12 +578,12 @@
         <div class="result-wrap mb-3" style="--res-basis:13rem" data-result-block="ratios">
             <div class="section-card result-ratio" style="--res-ratio-color:var(--s-tax)">
                 <div class="result-label mb-1">{{ __('ui.result.verdict_effective_rate') }}</div>
-                <p class="result-ratio-value mb-1" style="color:var(--s-tax)"><span class="num">{{ $effectiveRate }}%</span></p>
+                <p class="result-ratio-value mb-1 text-tone-tax"><span class="num">{{ $effectiveRate }}%</span></p>
                 <p class="small mb-0 result-muted">{{ __('ui.result.verdict_effective_rate_help') }}</p>
             </div>
             <div class="section-card result-ratio" style="--res-ratio-color:var(--s-succ)">
                 <div class="result-label mb-1">{{ __('ui.result.verdict_net_ratio') }}</div>
-                <p class="result-ratio-value mb-1" style="color:var(--s-succ)"><span class="num">{{ $netRatio }}%</span></p>
+                <p class="result-ratio-value mb-1 text-tone-succ"><span class="num">{{ $netRatio }}%</span></p>
                 <p class="small mb-0 result-muted">{{ $money($r['salaire_net']) }}</p>
             </div>
             <div class="section-card result-ratio" style="--res-ratio-color:var(--s-warn)">
@@ -598,7 +597,7 @@
         <h3 class="eyebrow mb-2" id="result-takeaways-title">{{ __('ui.result.takeaways_title') }}</h3>
         <div class="result-wrap" style="--res-basis:18rem" data-result-block="takeaways">
             @foreach ($takeaways as $t)
-            <div class="d-flex flex-column gap-2 p-3 rounded-3" style="background:var(--paper);border:1px solid var(--hairline);box-shadow:var(--shadow-1)">
+            <div class="d-flex flex-column gap-2 p-3 rounded-3 line-soft" style="background:var(--paper);box-shadow:var(--shadow-1)">
                 <div class="d-flex gap-3">
                     <i class="bi {{ $t['icon'] }} fs-5 flex-shrink-0" style="color:{{ $t['color'] }}" aria-hidden="true"></i>
                     <p class="small mb-0 result-muted">{{ $t['text'] }}</p>
@@ -621,19 +620,19 @@
         <ol class="result-flow mb-3" data-result-block="flow">
             <li>
                 <span class="result-label">{{ __('ui.result.taxable_gross_salary') }}</span>
-                <span class="result-flow-amount" style="color:var(--s-info)">{{ $money($r['sbi']) }}</span>
+                <span class="result-flow-amount text-tone-info">{{ $money($r['sbi']) }}</span>
                 <a href="{{ $lienRubrique('step-remuneration') }}" class="small mt-auto no-print">{{ __('ui.result.formula_cta_sbi') }}</a>
             </li>
             <li>
                 <span class="result-flow-op">−</span>
                 <span class="result-label">{{ __('ui.result.employee_contributions') }}</span>
-                <span class="result-flow-amount" style="color:var(--s-cot)">{{ $money($r['total_sociales']) }}</span>
+                <span class="result-flow-amount text-tone-cot">{{ $money($r['total_sociales']) }}</span>
                 <a href="{{ route('documentation') }}#cotisations" class="small mt-auto no-print">{{ __('ui.result.formula_cta_cotisations') }}</a>
             </li>
             <li>
                 <span class="result-flow-op">−</span>
                 <span class="result-label">{{ __('ui.result.income_tax') }}</span>
-                <span class="result-flow-amount" style="color:var(--s-tax)">{{ $money($r['ir_net']) }}</span>
+                <span class="result-flow-amount text-tone-tax">{{ $money($r['ir_net']) }}</span>
                 <span class="small result-muted">{{ __('ui.result.ir_bracket', ['rate' => $marginalRate]) }}</span>
                 <a href="{{ route('documentation') }}#impot" class="small mt-auto no-print">{{ __('ui.result.formula_cta_ir') }}</a>
             </li>
@@ -641,7 +640,7 @@
             <li>
                 <span class="result-flow-op">+</span>
                 <span class="result-label">{{ __('ui.result.flow_allowances') }}</span>
-                <span class="result-flow-amount" style="color:var(--s-succ)">{{ $money($r['total_indemnites']) }}</span>
+                <span class="result-flow-amount text-tone-succ">{{ $money($r['total_indemnites']) }}</span>
             </li>
             @endif
             @if($r['total_avantages_nature'] > 0)
@@ -661,7 +660,7 @@
             <li class="result-flow-total">
                 <span class="result-flow-op">=</span>
                 <span class="result-label">{{ __('ui.result.net_pay') }}</span>
-                <span class="result-flow-amount" style="color:var(--s-succ)">{{ $money($r['salaire_net']) }}</span>
+                <span class="result-flow-amount text-tone-succ">{{ $money($r['salaire_net']) }}</span>
             </li>
         </ol>
 
@@ -673,7 +672,7 @@
             <div class="d-flex flex-wrap align-items-baseline gap-2 gap-md-3">
                 <span class="fw-bold result-warn-ink">@if ($coutPartiel)<span class="result-at-least">{{ __('ui.result.employer_cost_at_least') }}</span> @endif{{ $money($r['total_patronal'], 'ui.result.unit_mad_month_label', '+ ') }}</span>
                 <span aria-hidden="true" class="result-muted">→</span>
-                <span class="fw-bold" style="color:var(--r-500)">@if ($coutPartiel)<span class="result-at-least">{{ __('ui.result.employer_cost_at_least') }}</span> @endif{{ $money($r['cout_total_employeur']) }}</span>
+                <span class="fw-bold text-tone-danger">@if ($coutPartiel)<span class="result-at-least">{{ __('ui.result.employer_cost_at_least') }}</span> @endif{{ $money($r['cout_total_employeur']) }}</span>
                 <a href="{{ route('documentation') }}#charges-patronales" class="small no-print">{{ __('ui.result.formula_cta_employer') }}</a>
             </div>
         </div>
@@ -732,7 +731,7 @@
         <div class="section-card mb-3" data-result-block="employee-table">
             <div class="card-header px-3 px-md-4 py-3">
                 <h3 class="h6 fw-bold mb-0" id="result-employee-table-title">
-                    <i class="bi bi-person-vcard me-2" style="color:var(--s-succ)" aria-hidden="true"></i>{{ __('ui.result.detail_employee_title') }}
+                    <i class="bi bi-person-vcard me-2 text-tone-succ" aria-hidden="true"></i>{{ __('ui.result.detail_employee_title') }}
                 </h3>
             </div>
             <div class="result-table-scroll" data-table-scroll tabindex="0" role="region" aria-labelledby="result-employee-table-title">
@@ -752,7 +751,7 @@
                             <td class="px-3 py-2">{{ __('ui.result.base_salary') }}</td>
                             <td class="text-end px-3 py-2 result-muted">-</td>
                             <td class="text-end px-3 py-2 result-muted">-</td>
-                            <td class="text-end px-3 py-2 fw-semibold" style="color:var(--s-info)"><span class="num">{{ $fmt($r['input']['salaire_base']) }}</span></td>
+                            <td class="text-end px-3 py-2 fw-semibold text-tone-info"><span class="num">{{ $fmt($r['input']['salaire_base']) }}</span></td>
                         </tr>
 
                         @if($r['prime_anciennete'] > 0)
@@ -763,7 +762,7 @@
                             </td>
                             <td class="text-end px-3 py-2 result-muted"><span class="num">{{ $fmt($r['input']['salaire_base']) }}</span></td>
                             <td class="text-end px-3 py-2 result-muted"><span class="num">{{ round($r['taux_anciennete'] * 100) }}%</span></td>
-                            <td class="text-end px-3 py-2 fw-semibold" style="color:var(--s-info)"><span class="num">{{ $fmt($r['prime_anciennete']) }}</span></td>
+                            <td class="text-end px-3 py-2 fw-semibold text-tone-info"><span class="num">{{ $fmt($r['prime_anciennete']) }}</span></td>
                         </tr>
                         @endif
 
@@ -772,7 +771,7 @@
                             <td class="px-3 py-2">{{ __('ui.result.year_bonus') }}</td>
                             <td class="text-end px-3 py-2 result-muted">-</td>
                             <td class="text-end px-3 py-2 result-muted">-</td>
-                            <td class="text-end px-3 py-2 fw-semibold" style="color:var(--s-info)"><span class="num">{{ $fmt($r['prime_bilan']) }}</span></td>
+                            <td class="text-end px-3 py-2 fw-semibold text-tone-info"><span class="num">{{ $fmt($r['prime_bilan']) }}</span></td>
                         </tr>
                         @endif
 
@@ -781,7 +780,7 @@
                             <td class="px-3 py-2">{{ __('ui.result.performance_bonus') }}</td>
                             <td class="text-end px-3 py-2 result-muted">-</td>
                             <td class="text-end px-3 py-2 result-muted">-</td>
-                            <td class="text-end px-3 py-2 fw-semibold" style="color:var(--s-info)"><span class="num">{{ $fmt($r['prime_rendement']) }}</span></td>
+                            <td class="text-end px-3 py-2 fw-semibold text-tone-info"><span class="num">{{ $fmt($r['prime_rendement']) }}</span></td>
                         </tr>
                         @endif
 
@@ -790,7 +789,7 @@
                             <td class="px-3 py-2">{{ __('ui.result.other_taxable_bonuses') }}</td>
                             <td class="text-end px-3 py-2 result-muted">-</td>
                             <td class="text-end px-3 py-2 result-muted">-</td>
-                            <td class="text-end px-3 py-2 fw-semibold" style="color:var(--s-info)"><span class="num">{{ $fmt($r['autres_primes']) }}</span></td>
+                            <td class="text-end px-3 py-2 fw-semibold text-tone-info"><span class="num">{{ $fmt($r['autres_primes']) }}</span></td>
                         </tr>
                         @endif
 
@@ -799,7 +798,7 @@
                             <td class="px-3 py-2">{{ __('ui.result.overtime_line', ['label' => $hs_labels[$hs['type']]]) }}</td>
                             <td class="text-end px-3 py-2 result-muted"><span class="num">{{ $hs['nb_heures'] }}h × {{ number_format($hs['taux_horaire'], 2, ',', '.') }}</span></td>
                             <td class="text-end px-3 py-2 result-muted"><span class="num">×{{ number_format(1 + $hs['majoration'], 2, ',', '.') }}</span></td>
-                            <td class="text-end px-3 py-2 fw-semibold" style="color:var(--s-info)"><span class="num">{{ $fmt($hs['montant']) }}</span></td>
+                            <td class="text-end px-3 py-2 fw-semibold text-tone-info"><span class="num">{{ $fmt($hs['montant']) }}</span></td>
                         </tr>
                         @endforeach
 
@@ -811,22 +810,22 @@
                             </td>
                             <td class="text-end px-3 py-2 result-muted">-</td>
                             <td class="text-end px-3 py-2 result-muted">-</td>
-                            <td class="text-end px-3 py-2 fw-semibold" style="color:var(--s-info)"><span class="num">{{ $fmt($r['excedent_indemnites']) }}</span></td>
+                            <td class="text-end px-3 py-2 fw-semibold text-tone-info"><span class="num">{{ $fmt($r['excedent_indemnites']) }}</span></td>
                         </tr>
                         @endif
 
                         @if($r['total_avantages_cnss_exoneres'] > 0)
                         <tr class="row-brut">
-                            <td class="px-3 py-2">{{ __('ui.result.cnss_exempt_line') }} <span class="badge ms-1" style="background:var(--s-cot-bg);color:var(--s-cot)">{{ __('ui.result.cnss_exempt_badge') }}</span></td>
+                            <td class="px-3 py-2">{{ __('ui.result.cnss_exempt_line') }} <span class="badge ms-1 bg-soft-cot text-tone-cot">{{ __('ui.result.cnss_exempt_badge') }}</span></td>
                             <td class="text-end px-3 py-2 result-muted">-</td>
                             <td class="text-end px-3 py-2 result-muted">-</td>
-                            <td class="text-end px-3 py-2 fw-semibold" style="color:var(--s-info)"><span class="num">{{ $fmt($r['total_avantages_cnss_exoneres']) }}</span></td>
+                            <td class="text-end px-3 py-2 fw-semibold text-tone-info"><span class="num">{{ $fmt($r['total_avantages_cnss_exoneres']) }}</span></td>
                         </tr>
                         @endif
 
                         <tr class="table-light">
                             <td class="px-3 py-2 fw-bold" colspan="3">{{ __('ui.result.sbi_label') }}</td>
-                            <td class="text-end px-3 py-2 fw-bold" style="color:var(--s-info)"><span class="num">{{ $fmt($r['sbi']) }}</span></td>
+                            <td class="text-end px-3 py-2 fw-bold text-tone-info"><span class="num">{{ $fmt($r['sbi']) }}</span></td>
                         </tr>
 
                         {{-- COTISATIONS SALARIALES --}}
@@ -840,7 +839,7 @@
                             </td>
                             <td class="text-end px-3 py-2 result-muted"><span class="num">{{ $fmt($r['assiette_cnss']) }}</span></td>
                             <td class="text-end px-3 py-2 result-muted"><span class="num">{{ $pct(config('payroll.cnss.taux')) }}</span></td>
-                            <td class="text-end px-3 py-2 fw-semibold" style="color:var(--s-cot)"><span class="num">− {{ $fmt($r['cotisation_cnss']) }}</span></td>
+                            <td class="text-end px-3 py-2 fw-semibold text-tone-cot"><span class="num">− {{ $fmt($r['cotisation_cnss']) }}</span></td>
                         </tr>
 
                         <tr class="row-cotis" data-amo-employee="{{ $r['amo_mode'] }}">
@@ -854,7 +853,7 @@
                             </td>
                             <td class="text-end px-3 py-2 result-muted"><span class="num">{{ $fmt($r['assiette_sociale']) }}</span></td>
                             <td class="text-end px-3 py-2 result-muted"><span class="num">{{ $pct($r['amo_taux_salarie']) }}</span></td>
-                            <td class="text-end px-3 py-2 fw-semibold" style="color:var(--s-cot)"><span class="num">− {{ $fmt($r['cotisation_amo']) }}</span></td>
+                            <td class="text-end px-3 py-2 fw-semibold text-tone-cot"><span class="num">− {{ $fmt($r['cotisation_amo']) }}</span></td>
                         </tr>
 
                         @if($r['cotisation_cimr'] > 0)
@@ -865,7 +864,7 @@
                             </td>
                             <td class="text-end px-3 py-2 result-muted"><span class="num">{{ $fmt($r['sbi']) }}</span></td>
                             <td class="text-end px-3 py-2 result-muted"><span class="num">{{ $trimPct($r['cimr_taux']) }}</span></td>
-                            <td class="text-end px-3 py-2 fw-semibold" style="color:var(--s-cot)"><span class="num">− {{ $fmt($r['cotisation_cimr']) }}</span></td>
+                            <td class="text-end px-3 py-2 fw-semibold text-tone-cot"><span class="num">− {{ $fmt($r['cotisation_cimr']) }}</span></td>
                         </tr>
                         @endif
 
@@ -930,7 +929,7 @@
                             </td>
                             <td class="text-end px-3 py-2 result-muted"><span class="num">{{ $fmt($r['rni_annuel_net'] / config('payroll.ir.nb_mois')) }}</span></td>
                             <td class="text-end px-3 py-2 result-muted"><span class="num">{{ $marginalRate }}%</span></td>
-                            <td class="text-end px-3 py-2 fw-semibold" style="color:var(--s-tax)"><span class="num">{{ $fmt($r['ir_mensuel_brut']) }}</span></td>
+                            <td class="text-end px-3 py-2 fw-semibold text-tone-tax"><span class="num">{{ $fmt($r['ir_mensuel_brut']) }}</span></td>
                         </tr>
 
                         @if($r['charges_famille'] > 0)
@@ -946,14 +945,14 @@
                             </td>
                             <td class="text-end px-3 py-2 result-muted">-</td>
                             <td class="text-end px-3 py-2 result-muted">-</td>
-                            <td class="text-end px-3 py-2" style="color:var(--s-succ)"><span class="num">+ {{ $fmt($r['charges_famille']) }}</span></td>
+                            <td class="text-end px-3 py-2 text-tone-succ"><span class="num">+ {{ $fmt($r['charges_famille']) }}</span></td>
                         </tr>
                         @endif
 
                         <tr class="row-impot">
                             <td class="px-3 py-2 fw-semibold">{{ __('ui.result.ir_net_withheld') }}</td>
                             <td class="text-end px-3 py-2 result-muted" colspan="2">-</td>
-                            <td class="text-end px-3 py-2 fw-semibold" style="color:var(--s-tax)"><span class="num">− {{ $fmt($r['ir_net']) }}</span></td>
+                            <td class="text-end px-3 py-2 fw-semibold text-tone-tax"><span class="num">− {{ $fmt($r['ir_net']) }}</span></td>
                         </tr>
 
                         {{-- Indemnités --}}
@@ -969,7 +968,7 @@
                             </td>
                             <td class="text-end px-3 py-2 result-muted"><span class="num">{{ $fmt($ind['declare']) }}</span></td>
                             <td class="text-end px-3 py-2 result-muted">{{ __('ui.result.exempt') }}</td>
-                            <td class="text-end px-3 py-2 fw-semibold" style="color:var(--s-succ)"><span class="num">+ {{ $fmt($ind['retenu']) }}</span></td>
+                            <td class="text-end px-3 py-2 fw-semibold text-tone-succ"><span class="num">+ {{ $fmt($ind['retenu']) }}</span></td>
                         </tr>
                         @endforeach
                         @if($r['total_avantages_nature'] > 0)
@@ -977,7 +976,7 @@
                             <td class="px-3 py-2">{{ __('ui.result.in_kind_line') }}</td>
                             <td class="text-end px-3 py-2 result-muted">-</td>
                             <td class="text-end px-3 py-2 result-muted">-</td>
-                            <td class="text-end px-3 py-2 fw-semibold" style="color:var(--s-tax)"><span class="num">− {{ $fmt($r['total_avantages_nature']) }}</span></td>
+                            <td class="text-end px-3 py-2 fw-semibold text-tone-tax"><span class="num">− {{ $fmt($r['total_avantages_nature']) }}</span></td>
                         </tr>
                         @endif
 
@@ -996,7 +995,7 @@
                             <td class="px-3 py-2">{{ __('ui.result.rc_withheld') }}</td>
                             <td class="text-end px-3 py-2 result-muted">-</td>
                             <td class="text-end px-3 py-2 result-muted">-</td>
-                            <td class="text-end px-3 py-2 fw-semibold" style="color:var(--s-tax)"><span class="num">− {{ $fmt($r['rc_prelevee']) }}</span></td>
+                            <td class="text-end px-3 py-2 fw-semibold text-tone-tax"><span class="num">− {{ $fmt($r['rc_prelevee']) }}</span></td>
                         </tr>
                         @endif
 
@@ -1005,7 +1004,7 @@
                             <td class="px-3 py-2">{{ __('ui.result.mutual_employee') }}</td>
                             <td class="text-end px-3 py-2 result-muted">-</td>
                             <td class="text-end px-3 py-2 result-muted">-</td>
-                            <td class="text-end px-3 py-2 fw-semibold" style="color:var(--s-tax)"><span class="num">− {{ $fmt($r['mutuelle_salarie']) }}</span></td>
+                            <td class="text-end px-3 py-2 fw-semibold text-tone-tax"><span class="num">− {{ $fmt($r['mutuelle_salarie']) }}</span></td>
                         </tr>
                         @endif
 
@@ -1021,7 +1020,7 @@
                             </td>
                             <td class="text-end px-3 py-2 result-muted">-</td>
                             <td class="text-end px-3 py-2 result-muted">-</td>
-                            <td class="text-end px-3 py-2 fw-semibold" style="color:var(--s-tax)"><span class="num">− {{ $fmt($r['prevoyance_salarie']) }}</span></td>
+                            <td class="text-end px-3 py-2 fw-semibold text-tone-tax"><span class="num">− {{ $fmt($r['prevoyance_salarie']) }}</span></td>
                         </tr>
                         @endif
 
@@ -1030,7 +1029,7 @@
                             <td class="px-3 py-2">{{ __('ui.result.retenues_exonerees_ir_withheld_line') }}</td>
                             <td class="text-end px-3 py-2 result-muted">-</td>
                             <td class="text-end px-3 py-2 result-muted">-</td>
-                            <td class="text-end px-3 py-2 fw-semibold" style="color:var(--s-tax)"><span class="num">− {{ $fmt($r['retenues_exonerees_ir']) }}</span></td>
+                            <td class="text-end px-3 py-2 fw-semibold text-tone-tax"><span class="num">− {{ $fmt($r['retenues_exonerees_ir']) }}</span></td>
                         </tr>
                         @endif
 
@@ -1039,14 +1038,14 @@
                             <td class="px-3 py-2">{{ __('ui.result.other_deductions_line') }}</td>
                             <td class="text-end px-3 py-2 result-muted">-</td>
                             <td class="text-end px-3 py-2 result-muted">-</td>
-                            <td class="text-end px-3 py-2 fw-semibold" style="color:var(--s-tax)"><span class="num">− {{ $fmt($r['retenues_imposees_ir']) }}</span></td>
+                            <td class="text-end px-3 py-2 fw-semibold text-tone-tax"><span class="num">− {{ $fmt($r['retenues_imposees_ir']) }}</span></td>
                         </tr>
                         @endif
 
                         {{-- NET --}}
                         <tr class="row-net">
                             <td class="px-3 py-3" colspan="3">
-                                <i class="bi bi-check-circle-fill me-1" style="color:var(--s-succ)" aria-hidden="true"></i>{{ __('ui.result.net_to_pay') }}
+                                <i class="bi bi-check-circle-fill me-1 text-tone-succ" aria-hidden="true"></i>{{ __('ui.result.net_to_pay') }}
                             </td>
                             <td class="text-end px-3 py-3 fs-5"><span class="num">{{ $fmt($r['salaire_net']) }}</span></td>
                         </tr>
@@ -1078,7 +1077,7 @@
                                 <td class="px-3 py-2">{{ __('ui.result.gross_salary_paid') }}</td>
                                 <td class="text-end px-3 py-2 result-muted">-</td>
                                 <td class="text-end px-3 py-2 result-muted">-</td>
-                                <td class="text-end px-3 py-2 fw-semibold" style="color:var(--s-info)"><span class="num">{{ $fmt($r['salaire_brut_total']) }}</span></td>
+                                <td class="text-end px-3 py-2 fw-semibold text-tone-info"><span class="num">{{ $fmt($r['salaire_brut_total']) }}</span></td>
                             </tr>
 
                             <tr class="row-patron">
@@ -1177,7 +1176,7 @@
                                     {{ __('ui.result.total_employer_cost_line') }}
                                     <small class="result-muted fw-normal ms-2">{{ __('ui.result.total_employer_cost_sub') }}</small>
                                 </td>
-                                <td class="text-end px-3 py-3 fs-5" style="color:var(--r-500)">@if ($coutPartiel)<span class="result-at-least">{{ __('ui.result.employer_cost_at_least') }}</span> @endif<span class="num">{{ $fmt($r['cout_total_employeur']) }}</span></td>
+                                <td class="text-end px-3 py-3 fs-5 text-tone-danger">@if ($coutPartiel)<span class="result-at-least">{{ __('ui.result.employer_cost_at_least') }}</span> @endif<span class="num">{{ $fmt($r['cout_total_employeur']) }}</span></td>
                             </tr>
                         </tbody>
                     </table>
@@ -1188,7 +1187,7 @@
             <div class="section-card" style="flex:2 1 20rem" data-result-block="ir-table">
                 <div class="card-header px-3 px-md-4 py-3">
                     <h3 class="h6 fw-bold mb-0" id="result-ir-table-title">
-                        <i class="bi bi-percent me-2" style="color:var(--s-tax)" aria-hidden="true"></i>{{ __('ui.result.ir_bracket_title') }}
+                        <i class="bi bi-percent me-2 text-tone-tax" aria-hidden="true"></i>{{ __('ui.result.ir_bracket_title') }}
                     </h3>
                 </div>
                 <div class="px-3 px-md-4 py-2">
@@ -1205,7 +1204,7 @@
                             @if($r['rc_deduite'] > 0)
                             <tr>
                                 <th scope="row" class="fw-normal result-muted">{{ __('ui.result.minus_rc') }}</th>
-                                <td class="fw-semibold text-end" style="color:var(--s-succ)">{{ $money($r['rc_deduite'], 'ui.result.unit_mad_year_label', '− ') }}</td>
+                                <td class="fw-semibold text-end text-tone-succ">{{ $money($r['rc_deduite'], 'ui.result.unit_mad_year_label', '− ') }}</td>
                             </tr>
                             <tr>
                                 <th scope="row" class="fw-normal result-muted">{{ __('ui.result.rni_taxable') }}</th>
@@ -1227,7 +1226,7 @@
                             @if($r['charges_famille'] > 0)
                             <tr>
                                 <th scope="row" class="fw-normal result-muted">{{ __('ui.result.family_charges') }}</th>
-                                <td class="fw-semibold text-end" style="color:var(--s-succ)">{{ $money($r['charges_famille'], 'ui.result.unit_mad_month_label', '− ') }}</td>
+                                <td class="fw-semibold text-end text-tone-succ">{{ $money($r['charges_famille'], 'ui.result.unit_mad_month_label', '− ') }}</td>
                             </tr>
                             @endif
                             <tr class="table-warning">
@@ -1253,7 +1252,7 @@
             @if ($shareUrl !== null)
             <div class="section-card p-3 p-md-4" style="flex:3 1 28rem" data-result-block="share">
                 <h3 id="share-title" class="h6 fw-bold mb-1">
-                    <i class="bi bi-share me-2" style="color:var(--g-500)" aria-hidden="true"></i>{{ __('ui.result.share_title') }}
+                    <i class="bi bi-share me-2 text-tone-brand" aria-hidden="true"></i>{{ __('ui.result.share_title') }}
                 </h3>
                 <p class="small mb-3 result-muted">{{ __('ui.result.share_text') }}</p>
 
@@ -1261,7 +1260,7 @@
                 <div class="input-group mb-2">
                     <input type="text" class="form-control form-control-sm" id="shareUrl" value="{{ $shareUrl }}" readonly
                            aria-describedby="shareUrlHelp" onfocus="this.select()">
-                    <button type="button" class="btn btn-sm" id="shareUrlCopy" style="border:1px solid var(--g-500);color:var(--g-600)"
+                    <button type="button" class="btn btn-sm line-brand text-tone-link" id="shareUrlCopy"
                             data-copy-target="shareUrl" data-copied-label="{{ __('ui.result.share_copied') }}">
                         <i class="bi bi-clipboard me-1" aria-hidden="true"></i><span>{{ __('ui.result.share_copy') }}</span>
                     </button>
@@ -1270,7 +1269,7 @@
                     <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>{{ __('ui.result.share_privacy_warning') }}
                 </p>
 
-                <a href="{{ $compareUrl }}" class="btn btn-sm fw-semibold" style="background:var(--g-500);color:#fff">
+                <a href="{{ $compareUrl }}" class="btn btn-brand btn-sm fw-semibold">
                     <i class="bi bi-columns-gap me-1" aria-hidden="true"></i>{{ __('ui.result.compare_cta') }}
                 </a>
                 <p class="small mt-2 mb-0 result-muted">{{ __('ui.result.compare_hint') }}</p>
@@ -1279,29 +1278,29 @@
 
             <nav class="d-flex flex-column gap-2" style="flex:2 1 18rem" aria-labelledby="next-actions-title" data-result-block="links">
                 @if ($shareUrl !== null)
-                <a href="{{ $shareUrl }}" class="section-card d-flex align-items-center gap-3 p-3 text-decoration-none" style="color:var(--ink)">
-                    <i class="bi bi-pencil fs-4 flex-shrink-0" style="color:var(--g-500)" aria-hidden="true"></i>
+                <a href="{{ $shareUrl }}" class="section-card d-flex align-items-center gap-3 p-3 text-decoration-none text-tone-ink">
+                    <i class="bi bi-pencil fs-4 flex-shrink-0 text-tone-brand" aria-hidden="true"></i>
                     <span class="small fw-semibold">{{ __('ui.result.action_simulate_again') }}</span>
                 </a>
                 @endif
-                <a href="{{ route('calculator.index') }}" class="section-card d-flex align-items-center gap-3 p-3 text-decoration-none" style="color:var(--ink)">
-                    <i class="bi bi-plus-circle fs-4 flex-shrink-0" style="color:var(--g-500)" aria-hidden="true"></i>
+                <a href="{{ route('calculator.index') }}" class="section-card d-flex align-items-center gap-3 p-3 text-decoration-none text-tone-ink">
+                    <i class="bi bi-plus-circle fs-4 flex-shrink-0 text-tone-brand" aria-hidden="true"></i>
                     <span class="small fw-semibold">{{ __('ui.result.action_new_simulation') }}</span>
                 </a>
-                <a href="{{ route('documentation') }}" class="section-card d-flex align-items-center gap-3 p-3 text-decoration-none" style="color:var(--ink)">
-                    <i class="bi bi-journal-text fs-4 flex-shrink-0" style="color:var(--s-info)" aria-hidden="true"></i>
+                <a href="{{ route('documentation') }}" class="section-card d-flex align-items-center gap-3 p-3 text-decoration-none text-tone-ink">
+                    <i class="bi bi-journal-text fs-4 flex-shrink-0 text-tone-info" aria-hidden="true"></i>
                     <span class="small fw-semibold">{{ __('ui.result.action_see_rules') }}</span>
                 </a>
-                <a href="{{ route('trust') }}" class="section-card d-flex align-items-center gap-3 p-3 text-decoration-none" style="color:var(--ink)">
-                    <i class="bi bi-shield-check fs-4 flex-shrink-0" style="color:var(--s-succ)" aria-hidden="true"></i>
+                <a href="{{ route('trust') }}" class="section-card d-flex align-items-center gap-3 p-3 text-decoration-none text-tone-ink">
+                    <i class="bi bi-shield-check fs-4 flex-shrink-0 text-tone-succ" aria-hidden="true"></i>
                     <span class="small fw-semibold">{{ __('ui.result.action_trust') }}</span>
                 </a>
-                <a href="{{ route('api.documentation') }}" class="section-card d-flex align-items-center gap-3 p-3 text-decoration-none" style="color:var(--ink)">
-                    <i class="bi bi-braces fs-4 flex-shrink-0" style="color:var(--s-cot)" aria-hidden="true"></i>
+                <a href="{{ route('api.documentation') }}" class="section-card d-flex align-items-center gap-3 p-3 text-decoration-none text-tone-ink">
+                    <i class="bi bi-braces fs-4 flex-shrink-0 text-tone-cot" aria-hidden="true"></i>
                     <span class="small fw-semibold">{{ __('ui.result.action_api') }}</span>
                 </a>
-                <button type="button" onclick="window.print()" class="section-card d-flex align-items-center gap-3 p-3 w-100 text-start" style="color:var(--ink);background:var(--paper)">
-                    <i class="bi bi-printer fs-4 flex-shrink-0" style="color:var(--ink-2)" aria-hidden="true"></i>
+                <button type="button" onclick="window.print()" class="section-card d-flex align-items-center gap-3 p-3 w-100 text-start text-tone-ink" style="background:var(--paper)">
+                    <i class="bi bi-printer fs-4 flex-shrink-0 text-tone-muted" aria-hidden="true"></i>
                     <span class="small fw-semibold">{{ __('ui.result.action_print') }}</span>
                 </button>
             </nav>

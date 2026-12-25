@@ -24,6 +24,25 @@ bordures. Sur un fond de couleur portant du texte blanc, choisir une couleur
 fixe, car les couleurs sémantiques s'éclaircissent en thème sombre. Le contrat
 `pages-publiques` le vérifie sur cinq pages dans les deux thèmes.
 
+## Classes communes (#59)
+
+`layouts/app.blade.php` définit les classes à réutiliser. Bootstrap reste la base.
+
+| Besoin | Classe |
+|---|---|
+| Action principale | `btn btn-brand` |
+| Action secondaire | `btn btn-brand-outline` |
+| Action neutre | `btn btn-line` |
+| Couleur de texte ou d’icône | `text-tone-*`, par exemple `text-tone-muted`, `text-tone-tax`, `text-tone-link` |
+| Fond plein ou clair | `bg-tone-*`, `bg-soft-*` |
+| Bordure | `line-soft`, `line-strong`, `line-brand` |
+| Police des titres ou du code | `font-display`, `font-code` |
+
+- Choisir la classe selon le rôle, pas la teinte : les deux thèmes suivent alors sans règle en plus.
+- `text-tone-warn` convient à une icône. Pour un texte, utiliser `text-tone-warn-ink`, plus contrasté.
+- Un style en ligne reste admis pour une dimension propre à un seul élément.
+- `StylesCommunsTest` refuse une couleur commune écrite en ligne dans une vue.
+
 ## Aperçu de l’accueil (#114)
 
 « Et en net, ça fait combien ? » est la question de départ. Salma, salariée

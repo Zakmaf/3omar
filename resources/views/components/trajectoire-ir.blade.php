@@ -72,7 +72,7 @@
 
 <section {{ $attributes->class(['trajectoire-ir']) }} id="{{ $id }}" aria-labelledby="{{ $id }}-titre" data-trajectoire-ir>
     <{{ $titre }} class="h6 fw-bold mb-1" id="{{ $id }}-titre">{{ __('ui.trajectory.title') }}</{{ $titre }}>
-    <p class="small mb-3" style="color:var(--ink-2)">{{ __('ui.trajectory.intro') }}</p>
+    <p class="small mb-3 text-tone-muted">{{ __('ui.trajectory.intro') }}</p>
 
     <div class="trajectoire-ir-scroll" tabindex="0" role="region" aria-labelledby="{{ $id }}-titre" data-table-scroll>
         <table class="table table-sm trajectoire-ir-table mb-0">
@@ -91,7 +91,7 @@
                 @foreach ($trajectoire as $ligne)
                 @php $derniere = count($ligne['tranches']) - 1; @endphp
                 <tr data-trajectoire-annee="{{ $ligne['exercice'] }}" data-trajectoire-portee="{{ $ligne['portee'] }}">
-                    <th scope="row"><span class="trajectoire-ir-num">{{ $ligne['exercice'] }}</span><br><span class="small fw-normal" style="color:var(--ink-2)">{{ __('ui.fiscal_year.status_'.$ligne['statut']) }}</span></th>
+                    <th scope="row"><span class="trajectoire-ir-num">{{ $ligne['exercice'] }}</span><br><span class="small fw-normal text-tone-muted">{{ __('ui.fiscal_year.status_'.$ligne['statut']) }}</span></th>
                     <td>
                         @if ($ligne['date_effet'])
                         <time datetime="{{ $ligne['date_effet'] }}" class="trajectoire-ir-num">{{ $ligne['date_effet'] }}</time>
@@ -125,7 +125,7 @@
         </table>
     </div>
 
-    <ul class="small mt-3 mb-0" style="color:var(--ink-2)">
+    <ul class="small mt-3 mb-0 text-tone-muted">
         <li>{{ __('ui.trajectory.note_threshold') }}</li>
         <li>{{ __('ui.trajectory.note_scope') }}</li>
         @foreach ($reformes as $reforme)
