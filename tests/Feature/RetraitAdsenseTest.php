@@ -21,7 +21,7 @@ use Tests\TestCase;
  *    rendues (HTTP 200, route et document attendus), contrôlé séparément.
  * 2. La CSP ne déclare aucun hôte publicitaire, même dans ces conditions, et
  *    garde les CDN non publicitaires requis. /ads.txt n'est plus une route.
- * 3. /fiabilite affiche dans les quatre locales le paragraphe de
+ * 3. /confidentialite affiche dans les quatre locales le paragraphe de
  *    confidentialité de référence, sans intitulé de confidentialité absolue,
  *    et garde le sens RTL en arabe.
  *
@@ -138,7 +138,7 @@ class RetraitAdsenseTest extends TestCase
             'accueil ar' => ['GET', '/', 'ar', 'home'],
             'documentation' => ['GET', '/documentation', 'fr', 'documentation'],
             'documentation api' => ['GET', '/api-documentation', 'en', 'api.documentation'],
-            'fiabilite' => ['GET', '/fiabilite', 'fr', 'trust'],
+            'confidentialite' => ['GET', '/confidentialite', 'fr', 'privacy'],
             'guide salaire net' => ['GET', '/calcul-salaire-net-maroc', 'es', 'guides.calcul-salaire-net-maroc'],
             'calculateur formulaire' => ['GET', '/calculateur', 'fr', 'calculator.index'],
             'calculateur resultat' => ['POST', '/calculateur/calculer', 'fr', 'calculator.calculer'],
@@ -153,7 +153,7 @@ class RetraitAdsenseTest extends TestCase
         return [
             'accueil' => ['/'],
             'documentation' => ['/documentation'],
-            'fiabilite' => ['/fiabilite'],
+            'confidentialite' => ['/confidentialite'],
             'calculateur' => ['/calculateur'],
         ];
     }
@@ -277,15 +277,15 @@ class RetraitAdsenseTest extends TestCase
     }
 
     // ------------------------------------------------------------------
-    // 3. /fiabilite : confidentialité sincère, quatre locales
+    // 3. /confidentialite : confidentialité sincère, quatre locales
     // ------------------------------------------------------------------
 
     #[DataProvider('locales')]
-    public function test_fiabilite_affiche_le_texte_de_confidentialite_de_reference(string $locale): void
+    public function test_confidentialite_affiche_le_texte_de_confidentialite_de_reference(string $locale): void
     {
-        $html = $this->withSession(['locale' => $locale])->get('/fiabilite')->assertOk()->getContent();
+        $html = $this->withSession(['locale' => $locale])->get('/confidentialite')->assertOk()->getContent();
         $xpath = $this->dom($html);
-        $this->assertSame(1, $xpath->query('/html[@lang="'.$locale.'"]')->length, "Prémisse : /fiabilite rendue en {$locale}.");
+        $this->assertSame(1, $xpath->query('/html[@lang="'.$locale.'"]')->length, "Prémisse : /confidentialite rendue en {$locale}.");
 
         $attendu = self::TEXTES_CONFIDENTIALITE[$locale];
         $trouves = [];
@@ -295,36 +295,36 @@ class RetraitAdsenseTest extends TestCase
             }
         }
 
-        $this->assertNotEmpty($trouves, "/fiabilite ({$locale}) : paragraphe de confidentialité de référence affiché à l'identique.");
+        $this->assertNotEmpty($trouves, "/confidentialite ({$locale}) : paragraphe de confidentialité de référence affiché à l'identique.");
 
         if ($locale === 'ar') {
             foreach ($trouves as $element) {
-                $this->assertSame(0, $xpath->query('ancestor-or-self::*[@dir="ltr"]', $element)->length, '/fiabilite (ar) : paragraphe hors de tout bloc ltr.');
+                $this->assertSame(0, $xpath->query('ancestor-or-self::*[@dir="ltr"]', $element)->length, '/confidentialite (ar) : paragraphe hors de tout bloc ltr.');
             }
         }
     }
 
     #[DataProvider('locales')]
-    public function test_fiabilite_sans_intitule_de_confidentialite_absolue(string $locale): void
+    public function test_confidentialite_sans_intitule_de_confidentialite_absolue(string $locale): void
     {
-        $html = $this->withSession(['locale' => $locale])->get('/fiabilite')->assertOk()->getContent();
+        $html = $this->withSession(['locale' => $locale])->get('/confidentialite')->assertOk()->getContent();
         $xpath = $this->dom($html);
-        $this->assertSame(1, $xpath->query('/html[@lang="'.$locale.'"]')->length, "Prémisse : /fiabilite rendue en {$locale}.");
+        $this->assertSame(1, $xpath->query('/html[@lang="'.$locale.'"]')->length, "Prémisse : /confidentialite rendue en {$locale}.");
 
         [$intitule, $racine] = self::INTITULES_ABSOLUS[$locale];
-        $this->assertFalse(mb_stripos($html, $intitule) !== false, "/fiabilite ({$locale}) : intitulé « {$intitule} » absent.");
+        $this->assertFalse(mb_stripos($html, $intitule) !== false, "/confidentialite ({$locale}) : intitulé « {$intitule} » absent.");
 
         foreach ($xpath->query('//h1 | //h2 | //h3 | //h4 | //h5 | //h6 | //nav//a | //aside//a') as $titre) {
             $texte = $this->normaliser($titre->textContent);
-            $this->assertFalse(mb_stripos($texte, $racine) !== false, "/fiabilite ({$locale}) : intitulé sans confidentialité absolue ({$texte}).");
+            $this->assertFalse(mb_stripos($texte, $racine) !== false, "/confidentialite ({$locale}) : intitulé sans confidentialité absolue ({$texte}).");
         }
     }
 
-    /** Garde-fou : la page de fiabilité reste en RTL pour l'arabe. */
-    public function test_fiabilite_conserve_le_rtl_en_arabe(): void
+    /** Garde-fou : la page de confidentialité reste en RTL pour l'arabe. */
+    public function test_confidentialite_conserve_le_rtl_en_arabe(): void
     {
-        $html = $this->withSession(['locale' => 'ar'])->get('/fiabilite')->assertOk()->getContent();
+        $html = $this->withSession(['locale' => 'ar'])->get('/confidentialite')->assertOk()->getContent();
 
-        $this->assertSame(1, $this->dom($html)->query('/html[@lang="ar"][@dir="rtl"]')->length, '/fiabilite (ar) : document en RTL.');
+        $this->assertSame(1, $this->dom($html)->query('/html[@lang="ar"][@dir="rtl"]')->length, '/confidentialite (ar) : document en RTL.');
     }
 }

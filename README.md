@@ -2,7 +2,7 @@
 
 ![Logotype 3omar](public/img/logo_banner_1200x630.png)
 
-3omar est un simulateur pédagogique qui aide à comprendre les principaux calculs d'un salaire marocain. Chaque simulation affiche les taux, assiettes et références réglementaires utilisés. Les simulations ne sont pas enregistrées dans une base de données ; la page [Fiabilité](https://3omar.ma/fiabilite) détaille les données traitées.
+3omar est un simulateur pédagogique qui aide à comprendre les principaux calculs d'un salaire marocain. Chaque simulation affiche les taux, assiettes et références réglementaires utilisés. Les simulations ne sont pas enregistrées dans une base de données ; la page [Confidentialité](https://3omar.ma/confidentialite) détaille les données traitées.
 
 > **Pourquoi « 3omar » ?** En darija marocaine, عمر (Omar) s'écrit « 3omar », le chiffre 3 dessine le ع.
 
@@ -20,7 +20,7 @@ Version en ligne : [3omar.ma](https://3omar.ma)
 - **Comparaison de scénarios** : deux simulations côte à côte, avec écarts absolus et relatifs sur le net, l'IR, les cotisations et le coût employeur.
 - **Règles applicables** : chaque simulation suit l'exercice fiscal courant et cite la loi publiée au Bulletin officiel. Consultez les [hypothèses de calcul](docs/CALCUL.md#exercices-fiscaux-281) pour connaître la source et les limites.
 - **Partage par lien** : une simulation ou une comparaison se retrouve et se transmet via son URL, sans base de données ; l'URL contient les valeurs saisies, encodées mais non chiffrées.
-- **Fiabilité** : la page `/fiabilite` documente chaque règle avec sa source et son niveau de confiance.
+- **Règles ouvertes** : la page [Règles de calcul](https://3omar.ma/documentation) publie les taux, les plafonds, les textes officiels et la date de vérification de chaque règle.
 - **Guides thématiques** : salaire net, coût employeur, CNSS et AMO, prime d'ancienneté, chacun illustré par un exemple calculé et un lien vers le simulateur prérempli.
 - **API REST** : endpoints JSON publics sous `/api/v1/` pour intégrer la simulation dans d'autres applications.
 - **Interface** : français, anglais, arabe (RTL) et espagnol, mode sombre automatique ou manuel.

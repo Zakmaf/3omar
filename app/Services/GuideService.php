@@ -162,7 +162,7 @@ class GuideService
 
     /**
      * Repères réglementaires affichés à côté de l'exemple. Les libellés
-     * réutilisent ceux de la matrice de fiabilité (ui.trust.matrix_rows).
+     * sont traduits sous ui.guides.facts.
      *
      * @return list<array{label: string, value: string}>
      */
@@ -185,7 +185,7 @@ class GuideService
             }
 
             $facts[] = [
-                'label' => __("ui.trust.matrix_rows.{$key}.rule"),
+                'label' => __("ui.guides.facts.{$key}"),
                 'value' => match ($key) {
                     'cnss_employee' => $this->pct(config('payroll.cnss.taux')).' · '.__('ui.guides.common.ceiling', ['amount' => $this->money(config('payroll.cnss.plafond'))]),
                     'cnss_employer' => $this->pct(config('payroll.cnss.taux_patronal')).' · '.__('ui.guides.common.ceiling', ['amount' => $this->money(config('payroll.cnss.plafond'))]),
