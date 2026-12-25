@@ -119,7 +119,7 @@ class ReglesDePaieTest extends TestCase
                 // 0 % : seuil d'ancienneté non atteint, vrai quel que soit le barème.
                 $texte = is_string($texte) ? preg_replace('/(?<![\d.,])0 ?%/u', '', $texte) : '';
 
-                if (preg_match('/(?<!\d)20[2-9]\d(?!\d)|\d\s?%|\d\s?(?:MAD|DH|درهم)/u', $texte) === 1) {
+                if (preg_match('/(?<!\d)20[2-9]\d(?!\d)|\d\s?(?:%|٪|pour ?cent|per ?cent|por ciento|في المائة|MAD|DH|dirham|dírham|درهم)/iu', $texte) === 1) {
                     $recopies[] = "{$langue}.{$cle}";
                 }
             }
