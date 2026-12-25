@@ -179,7 +179,7 @@ Dans les deux modes, chaque ligne de `heures_sup` ou d'`indemnites` exige `type`
 
 Par défaut, tout autre champ est ignoré, sans erreur ni avertissement. Le [mode strict](#rejeter-les-champs-inconnus-301), recommandé à tout nouveau client, le refuse. Les exemples de requete et de reponse de ce document et de `openapi.json` sont verifies contre le moteur par `tests/Feature/Api/V1/OpenApiContractTest.php`.
 
-Chaque montant est borne a 10 000 000 MAD et chaque taux a 100 (bornes techniques, pas reglementaires) : une valeur au-dela renvoie un 422 qui nomme le champ. Des valeurs toutes valides peuvent encore donner un `salaire_net` negatif (retenues superieures a la remuneration) : la reponse reste un 200 et `avertissements` le signale.
+Chaque montant est borne a 10 000 000 MAD, sauf `indemnites[].montant`, borne a 1 000 000 MAD par ligne, et chaque taux a 100. Ces bornes de saisie sont techniques : ce ne sont ni des limites reglementaires, ni les plafonds d'exoneration des indemnites. Une valeur au-dela renvoie un 422 qui nomme le champ, par exemple `indemnites.0.montant`. Des valeurs toutes valides peuvent encore donner un `salaire_net` negatif (retenues superieures a la remuneration) : la reponse reste un 200 et `avertissements` le signale.
 
 ### Rejeter les champs inconnus (#301)
 

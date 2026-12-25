@@ -3,6 +3,10 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    {{-- Adresse canonique sans paramètre (#378). Une page à état est en noindex : pas de canonique contradictoire. --}}
+    @if (! ($url_a_etat ?? false) && $canonique = app(\App\Services\PagesPubliques::class)->canonique(request()->route()?->getName()))
+    <link rel="canonical" href="{{ $canonique }}">
+    @endif
     <meta name="description" content="@yield('meta_description', __('ui.meta_description'))">
     <meta property="og:title" content="@yield('title', __('ui.meta_title'))">
     <meta property="og:description" content="@yield('meta_description', __('ui.meta_social'))">

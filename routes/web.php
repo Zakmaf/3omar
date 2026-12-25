@@ -6,11 +6,18 @@ use App\Http\Controllers\DocumentationController;
 use App\Http\Controllers\GuideController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\ReferencementController;
 use App\Http\Controllers\TrustController;
 use App\Services\GuideService;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
+
+// Référencement (#378) : fichiers publics, sans session ni cookie.
+Route::withoutMiddleware('web')->group(function () {
+    Route::get('/sitemap.xml', [ReferencementController::class, 'planDuSite'])->name('sitemap');
+    Route::get('/robots.txt', [ReferencementController::class, 'robots'])->name('robots');
+});
 
 Route::prefix('calculateur')->name('calculator.')->group(function () {
     Route::get('/', [CalculatorController::class, 'index'])->name('index');

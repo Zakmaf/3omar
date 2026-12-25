@@ -15,10 +15,6 @@
 @section('title', __($t.'.meta_title'))
 @section('meta_description', __($t.'.meta_description', $p))
 
-@push('head')
-    <link rel="canonical" href="{{ route('guides.'.$guide['slug']) }}">
-@endpush
-
 @section('content')
 <div class="container">
 
