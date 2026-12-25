@@ -8,6 +8,9 @@ Cette version majeure retire l’exercice 2026 du site et de l’API v1. Elle ch
 
 ### Nouveautés
 
+- Le site va à l’essentiel : Accueil, Calculateur et Règles de calcul. Les textes sont réécrits pour le grand public dans les quatre langues. L’API et le code source se trouvent en pied de page. #477
+- La page « Règles de calcul » réunit, pour chaque règle, les taux, les plafonds, les textes officiels et la date de leur dernière vérification. Elle affiche aussi le barème de l’impôt voté jusqu’en 2031 et ramène à la simulation en cours. #58 #477
+- La page « Confidentialité » explique ce que contient un lien de partage et ce que le site retient pendant la visite. #477
 - Le site, l’API et les guides appliquent la loi de finances n° 60-26, publiée au [Bulletin officiel n° 7568 bis du 11 décembre 2026](https://www.sgg.gov.ma/BO/AR/3111/2026/BO_7568-bis_Ar.pdf). Les règles modélisées visent les revenus acquis à compter du 1er janvier 2027 : barème de l’IR, frais professionnels à 45 % dans la limite de 35 000 MAD par an, réduction de 700 MAD par personne à charge dans la limite de 4 200 MAD par an. #297 #349
 - Un lien de simulation créé en 2026 reste utilisable. La même saisie est recalculée en 2027 et un avis signale que les montants peuvent différer de ceux partagés à l’origine. #297
 - Un client de l’API peut faire refuser les champs inconnus avec l’en-tête `Prefer: handling=strict`. Une faute de frappe renvoie alors un 422 au lieu d’être ignorée. Sans cet en-tête, rien ne change. #301
@@ -30,7 +33,7 @@ Cette version majeure retire l’exercice 2026 du site et de l’API v1. Elle ch
 - Les charges de l’employeur ont leur propre rubrique. Sur un nouveau formulaire, une charge non renseignée est inconnue et non plus nulle : le coût employeur est alors marqué « Incomplet ». Le net ne change pas. #210 #212
 - Une seule rubrique réunit les indemnités et signale un doublon, un couple incompatible ou un dépassement pendant la saisie. #57
 - Les heures supplémentaires s’affichent dans la langue active, à l’écran comme à l’impression. #17
-- La page Documentation donne un accès direct à dix règles et explique leur effet sur le résultat. Après un calcul, elle ramène à la simulation en cours. #58
+- La page API présente l’exercice appliqué, le mode strict et l’erreur 400. Le contrat OpenAPI décrit tous les champs renvoyés par les simulations. #477
 - En thème sombre, l’en-tête affiche l’icône et le nom « 3omar » sans cartouche blanc. #98
 - Le site publie un plan du site et une adresse de référence pour chaque page publique. Les liens de simulation restent hors des moteurs de recherche. #378
 - La comparaison regroupe ses remarques par scénario, et les limites de saisie s’affichent avec des espaces. #462
@@ -38,7 +41,9 @@ Cette version majeure retire l’exercice 2026 du site et de l’API v1. Elle ch
 ### Correctifs
 
 - Depuis le résultat, le bouton « Modifier la simulation » et les liens vers le salaire de base et la cotisation CIMR rouvrent le formulaire avec la saisie. Ils ouvraient un formulaire vide. #398 #438
-- La page Documentation affiche le barème et les frais professionnels de 2027. Elle présentait encore ceux de 2026. #297
+- La page des règles affiche le barème et les frais professionnels de 2027. Elle présentait encore ceux de 2026. #297
+- Le site n’annonce plus une précision de 1 MAD pour le calcul du net au brut, qui est exact au centime, ni un taux CIMR différent d’une page à l’autre. #477
+- Le guide du salaire net n’affiche plus « :exercice » à la place de l’année. #477
 - Le profil Journaliste n’annonce plus de frais professionnels majorés, car la loi a supprimé ce régime. #297
 - Un demi-centime est toujours arrondi vers le haut. Le net d’environ 2 % des simulations change d’un centime. La recherche du brut n’annonce plus d’échec pour un écart d’un centime, conforme à sa précision. #449
 - La réduction pour charges de famille s’affiche par mois dans la carte du barème. Le montant mensuel portait l’unité « MAD/an ». #454
@@ -53,6 +58,7 @@ Cette version majeure retire l’exercice 2026 du site et de l’API v1. Elle ch
 ### Mise à jour de la stack
 
 - La CI vérifie que les journaux de l’image ne contiennent ni saisie ni référent. Dependabot ne propose plus que les correctifs de PHP 8.5, jusqu’à la migration vers PHP 8.6. #431 #460
+- La CI échoue si un taux change sans nouvelle vérification de sa source, ou si l’API renvoie un champ non documenté. #477
 
 ### Migration
 
@@ -74,6 +80,8 @@ Cette version majeure retire l’exercice 2026 du site et de l’API v1. Elle ch
 **Journaux du conteneur.** Chaque ligne du journal d’accès se termine par deux champs de plus, `php=` et `duree=`. Le journal d’erreurs de Nginx ne garde que les niveaux `crit` et supérieurs. Un proxy placé devant l’image tient ses propres journaux : voir [Journaux et confidentialité](DEPLOIEMENT.md#journaux-et-confidentialité). #460
 
 **Adresse publique.** Vérifiez que `APP_URL` contient l’adresse publique du site : le plan du site et les adresses de référence l’utilisent. #378
+
+**Page Fiabilité.** Elle est supprimée. Son adresse `/fiabilite` redirige de façon permanente vers `/documentation`. Un contrôle automatique qui y cherche un texte doit être adapté. #477
 
 **Limites connues.** Une part employeur de retraite supérieure à 18 % déclenche un avertissement, mais l’excédent n’est pas ajouté à la base de l’IR. L’option de 18 % du revenu global n’est pas calculée. #350
 

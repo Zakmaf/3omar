@@ -9,7 +9,7 @@ class ApiDocumentationPageTest extends TestCase
     public function test_page_is_available_and_lists_all_endpoints(): void
     {
         $this->get('/api-documentation')->assertOk()
-            ->assertSee('Documentation API')
+            ->assertSee('La paie marocaine dans vos applications')
             ->assertSee('/simuler/brut-vers-net')
             ->assertSee('/simuler/net-vers-brut')
             ->assertSee('/parametres')
@@ -26,14 +26,14 @@ class ApiDocumentationPageTest extends TestCase
         $response->assertDontSee('V1.5.0', false);
     }
 
-    public function test_page_shows_full_response_examples_for_both_simulation_endpoints(): void
+    public function test_page_shows_response_examples_for_both_simulation_endpoints(): void
     {
         $response = $this->get('/api-documentation')->assertOk();
         $html = $response->getContent();
 
-        $this->assertStringContainsString('"cotisation_cnss"', $html);
-        $this->assertStringContainsString('"resolution_net"', $html);
-        $this->assertStringContainsString('"converge"', $html);
+        $this->assertStringContainsString(e('"cotisation_cnss"'), $html);
+        $this->assertStringContainsString(e('"resolution_net"'), $html);
+        $this->assertStringContainsString(e('"converge"'), $html);
     }
 
     public function test_page_shows_javascript_fetch_examples(): void
@@ -73,15 +73,37 @@ class ApiDocumentationPageTest extends TestCase
     public function test_page_renders_translated_content_for_all_supported_locales(): void
     {
         $this->withSession(['locale' => 'en'])->get('/api-documentation')->assertOk()
-            ->assertSee('API Documentation')
+            ->assertSee('Moroccan payroll in your applications')
             ->assertSee('Try it live');
 
         $this->withSession(['locale' => 'es'])->get('/api-documentation')->assertOk()
-            ->assertSee('Documentacion API')
+            ->assertSee('La nómina marroquí en tus aplicaciones')
             ->assertSee('Probar en vivo');
 
         $this->withSession(['locale' => 'ar'])->get('/api-documentation')->assertOk()
-            ->assertSee('توثيق API')
+            ->assertSee('الأجر المغربي داخل تطبيقاتك')
             ->assertSee('جرّب مباشرة');
+    }
+
+    /** Ce que la page annonce est ce que l'API fait (#477). */
+    public function test_exercice_mode_strict_et_erreurs_annonces_suivent_l_api(): void
+    {
+        $route = '/api/v1/simuler/brut-vers-net';
+        $saisie = ['salaire_base' => 9000, 'type_frais_pro' => 'commun'];
+        $defaut = $this->postJson($route, $saisie)->assertOk()->json('exercice');
+
+        // L'appel à l'API a fixé l'anglais dans ce processus.
+        $page = $this->withSession(['locale' => 'fr'])->get('/api-documentation')->assertOk()
+            ->assertSee("Exercice {$defaut}")
+            ->assertSee('Prefer: handling=strict')
+            ->assertSee('The request body is not valid JSON.')
+            ->assertSee('Rate limit exceeded.');
+        $this->assertStringContainsString('60 simulations par minute', $page->getContent());
+
+        $this->postJson($route, $saisie + ['exercice' => $defaut - 1])->assertStatus(422);
+        $this->postJson($route, $saisie + ['exercice' => $defaut + 1])->assertStatus(422);
+        $this->postJson($route, $saisie + ['nb_enfant' => 2])->assertOk()->assertHeader('X-RateLimit-Limit', 60);
+        $this->postJson($route, $saisie + ['nb_enfant' => 2], ['Prefer' => 'handling=strict'])
+            ->assertStatus(422)->assertJsonStructure(['errors' => ['nb_enfant']]);
     }
 }

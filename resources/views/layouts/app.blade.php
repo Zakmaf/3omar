@@ -540,20 +540,6 @@
                         <i class="bi bi-journal-text me-1" aria-hidden="true"></i>{{ __('ui.nav.documentation') }}
                     </a>
                 </li>
-                <li class="nav-item">
-                    <a class="nav-link {{ request()->routeIs('api.documentation') ? 'active fw-semibold' : '' }}"
-                       @if(request()->routeIs('api.documentation')) aria-current="page" @endif
-                       href="{{ route('api.documentation') }}">
-                        <i class="bi bi-braces me-1" aria-hidden="true"></i>{{ __('ui.nav.api') }}
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link {{ request()->routeIs('trust') ? 'active fw-semibold' : '' }}"
-                       @if(request()->routeIs('trust')) aria-current="page" @endif
-                       href="{{ route('trust') }}">
-                        <i class="bi bi-shield-check me-1" aria-hidden="true"></i>{{ __('ui.trust.nav_label') }}
-                    </a>
-                </li>
                 <li class="nav-item mt-2 mt-lg-0">
                     <div class="language-switcher" role="group" aria-label="{{ __('ui.nav.language') }}">
                         <span class="language-switcher-label" aria-hidden="true">
@@ -610,11 +596,9 @@
                 </p>
             </div>
 
-            {{-- Colonne 2 : Navigation --}}
-            <div class="col-md-4">
-                <h2 class="h6 fw-semibold mb-3 font-display">
-                    <i class="bi bi-signpost-split me-1" aria-hidden="true"></i>{{ __('ui.footer.navigation') }}
-                </h2>
+            {{-- Colonne 2 : grand public --}}
+            <div class="col-sm-6 col-md-4">
+                <h2 class="h6 fw-semibold mb-3 font-display">{{ __('ui.footer.navigation') }}</h2>
                 <ul class="list-unstyled small mb-0">
                     <li class="mb-2">
                         <a href="{{ route('calculator.index') }}">
@@ -626,6 +610,26 @@
                             <i class="bi bi-journal-text me-1" aria-hidden="true"></i>{{ __('ui.footer.rules') }}
                         </a>
                     </li>
+                    @inject('guideService', 'App\Services\GuideService')
+                    @foreach ($guideService->links() as $link)
+                    <li class="mb-2">
+                        <a href="{{ route('guides.'.$link['slug']) }}">
+                            <i class="bi {{ $link['icon'] }} me-1" aria-hidden="true"></i>{{ __('ui.guides.'.$link['key'].'.nav_label') }}
+                        </a>
+                    </li>
+                    @endforeach
+                    <li class="mb-2">
+                        <a href="{{ route('privacy') }}">
+                            <i class="bi bi-shield-check me-1" aria-hidden="true"></i>{{ __('ui.privacy.nav_label') }}
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            {{-- Colonne 3 : développeurs --}}
+            <div class="col-sm-6 col-md-4" data-pied-developpeurs>
+                <h2 class="h6 fw-semibold mb-3 font-display">{{ __('ui.footer.developers') }}</h2>
+                <ul class="list-unstyled small mb-0">
                     <li class="mb-2">
                         <a href="{{ route('api.documentation') }}">
                             <i class="bi bi-braces me-1" aria-hidden="true"></i>{{ __('ui.footer.api') }}
@@ -641,47 +645,13 @@
                             <i class="bi bi-bug me-1" aria-hidden="true"></i>{{ __('ui.footer.report') }}
                         </a>
                     </li>
-                    <li class="mb-2">
-                        <a href="{{ route('trust') }}">
-                            <i class="bi bi-shield-check me-1" aria-hidden="true"></i>{{ __('ui.trust.nav_label') }}
-                        </a>
-                    </li>
                 </ul>
-
-                @inject('guideService', 'App\Services\GuideService')
-                <h2 class="h6 fw-semibold mb-3 mt-4 font-display">
-                    <i class="bi bi-book me-1" aria-hidden="true"></i>{{ __('ui.guides.common.footer_heading') }}
-                </h2>
-                <ul class="list-unstyled small mb-0">
-                    @foreach ($guideService->links() as $link)
-                    <li class="mb-2">
-                        <a href="{{ route('guides.'.$link['slug']) }}">
-                            <i class="bi {{ $link['icon'] }} me-1" aria-hidden="true"></i>{{ __('ui.guides.'.$link['key'].'.nav_label') }}
-                        </a>
-                    </li>
-                    @endforeach
-                </ul>
-            </div>
-
-            {{-- Colonne 3 : Disclaimer --}}
-            <div class="col-md-4">
-                <h2 class="h6 fw-semibold mb-3 font-display" style="color:#F59E0B">
-                    <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>{{ __('ui.footer.warning') }}
-                </h2>
-                <p class="footer-body-text small mb-2">
-                    {{ __('ui.footer.warning_text') }}
-                    {{ __('ui.footer.consult') }}
-                </p>
-                <p class="footer-body-text small mb-0">
-                    <i class="bi bi-shield-check me-1" style="color:var(--g-300)" aria-hidden="true"></i>
-                    <strong>{{ __('ui.footer.privacy') }}</strong>
-                    {{ __('ui.footer.privacy_detail') }}
-                </p>
             </div>
 
         </div>
 
         <div class="footer-bottom pt-3 mt-3">
+            <p class="small footer-body-text text-center mb-2">{{ __('ui.footer.estimate') }}</p>
             <div class="d-flex flex-column flex-sm-row justify-content-center align-items-center gap-2 small footer-body-text text-center">
                 <span>&copy; 3omar · {{ __('ui.footer.license') }}</span>
                 <span aria-hidden="true">·</span>

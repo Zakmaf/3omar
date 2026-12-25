@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "3omar - Simulateur de salaire net marocain",
-    "description": "API REST du simulateur de paie marocaine pour le secteur prive. Les calculs appliquent l'exercice 2027 (loi de finances n° 60-26, Bulletin officiel n° 7568 bis du 11 decembre 2026), avec ou sans exercice explicite. Un exercice anterieur est refuse (422 sur exercice).",
+    "description": "API REST du simulateur de paie marocaine pour le secteur privé. Les calculs appliquent l'exercice 2027 (loi de finances n° 60-26, Bulletin officiel n° 7568 bis du 11 décembre 2026), avec ou sans exercice explicite. Un exercice antérieur est refusé (422 sur exercice).",
     "version": "v4.0.0",
     "contact": {
       "name": "3omar",
@@ -18,8 +18,8 @@
   "paths": {
     "/simuler/brut-vers-net": {
       "post": {
-        "summary": "Simuler le salaire net a partir du brut",
-        "description": "Calcule le bulletin de paie complet (cotisations, IR, net) a partir du salaire de base brut et des parametres optionnels. Sans exercice ou avec exercice null, le calcul applique 2027.",
+        "summary": "Simuler le salaire net à partir du brut",
+        "description": "Calcule le bulletin de paie complet (cotisations, IR, net) à partir du salaire de base brut et des paramètres optionnels. Sans exercice ou avec exercice null, le calcul applique 2027.",
         "operationId": "simulerBrutVersNet",
         "tags": ["Simulation"],
         "parameters": [
@@ -44,7 +44,7 @@
         },
         "responses": {
           "200": {
-            "description": "Simulation reussie",
+            "description": "Simulation réussie",
             "headers": {
               "Preference-Applied": { "$ref": "#/components/headers/PreferenceApplied" }
             },
@@ -63,7 +63,6 @@
                   "cotisation_amo": 339.00,
                   "frais_pro": 2916.67,
                   "rni": 11475.53,
-                  "repartition": { "...": "..." },
                   "avertissements": []
                 }
               }
@@ -108,7 +107,7 @@
             }
           },
           "429": {
-            "description": "Limite de debit depassee",
+            "description": "Limite de débit dépassée",
             "content": {
               "application/json": {
                 "schema": {
@@ -128,8 +127,8 @@
     },
     "/simuler/net-vers-brut": {
       "post": {
-        "summary": "Resoudre le salaire brut a partir du net cible",
-        "description": "Recherche par dichotomie le salaire de base brut qui produit le net cible souhaite. Sans exercice ou avec exercice null, le calcul applique 2027.",
+        "summary": "Résoudre le salaire brut à partir du net cible",
+        "description": "Recherche par dichotomie le salaire de base brut qui produit le net cible souhaité. Sans exercice ou avec exercice null, le calcul applique 2027.",
         "operationId": "simulerNetVersBrut",
         "tags": ["Simulation"],
         "parameters": [
@@ -152,7 +151,7 @@
         },
         "responses": {
           "200": {
-            "description": "Resolution reussie",
+            "description": "Résolution réussie",
             "headers": {
               "Preference-Applied": { "$ref": "#/components/headers/PreferenceApplied" }
             },
@@ -215,13 +214,13 @@
     },
     "/parametres": {
       "get": {
-        "summary": "Recuperer les parametres reglementaires",
-        "description": "Retourne la configuration complete du simulateur : taux CNSS, AMO, bareme IR, plafonds, indemnites, etc. Les cles year, regulation, ir, frais_pro et charges_famille reprennent les valeurs de l'exercice courant, exercice_defaut (2027). La cle exercices liste les profils 2027 a 2031, tous au statut publie (loi de finances n° 60-26, Bulletin officiel n° 7568 bis du 11 decembre 2026). validation_legale reste null : le rapprochement avec le Bulletin officiel n'est pas un avis professionnel. portee vaut complet (2027 : bulletin calculable) ou bareme_seul (2028 a 2031 : trajectoire du bareme, non calculable). Dans un profil, ir_baremes, frais_pro et charges_famille sont un tableau de valeurs ou null (parametre non modelise, exercice non calculable). frais_pro porte taux, plafond_annuel (mensualise par le moteur), categories et reference. charges_famille porte des montants annuels (par_personne_annuel, plafond_annuel). reformes_non_modelisees et limites_non_modelisees signalent des dispositions jamais appliquees par le moteur.",
+        "summary": "Récupérer les paramètres réglementaires",
+        "description": "Retourne la configuration complète du simulateur : taux CNSS, AMO, barème IR, plafonds, indemnités, etc. Les clés year, regulation, ir, frais_pro et charges_famille reprennent les valeurs de l'exercice courant, exercice_defaut (2027). La clé exercices liste les profils 2027 à 2031, tous au statut publie (loi de finances n° 60-26, Bulletin officiel n° 7568 bis du 11 décembre 2026). validation_legale reste null : le rapprochement avec le Bulletin officiel n'est pas un avis professionnel. portee vaut complet (2027 : bulletin calculable) ou bareme_seul (2028 à 2031 : trajectoire du barème, non calculable). Dans un profil, ir_baremes, frais_pro et charges_famille sont un tableau de valeurs ou null (paramètre non modélisé, exercice non calculable). frais_pro porte taux, plafond_annuel (mensualisé par le moteur), categories et reference. charges_famille porte des montants annuels (par_personne_annuel, plafond_annuel). reformes_non_modelisees et limites_non_modelisees signalent des dispositions jamais appliquées par le moteur.",
         "operationId": "getParametres",
         "tags": ["Reference"],
         "responses": {
           "200": {
-            "description": "Parametres reglementaires",
+            "description": "Paramètres réglementaires",
             "content": {
               "application/json": {
                 "schema": {
@@ -262,13 +261,13 @@
     },
     "/health": {
       "get": {
-        "summary": "Verification de l'etat du service",
+        "summary": "Vérification de l'état du service",
         "description": "Retourne le statut, la version et l'horodatage du service.",
         "operationId": "getHealth",
         "tags": ["Systeme"],
         "responses": {
           "200": {
-            "description": "Service operationnel",
+            "description": "Service opérationnel",
             "content": {
               "application/json": {
                 "schema": {
@@ -313,37 +312,37 @@
         ],
         "properties": {
           "salaire_base": { "type": "number", "minimum": 0, "maximum": 10000000, "description": "Salaire de base mensuel brut en MAD" },
-          "type_frais_pro": { "type": "string", "enum": ["commun", "journaliste", "artiste"], "description": "Categorie de frais professionnels. Elle doit etre calculable dans l'exercice demande : une categorie que le profil de l'exercice ne rattache pas a son regime renvoie un 422 sur ce champ (commun, journaliste et artiste relevent tous du taux unique)." },
-          "nb_annees_anciennete": { "type": "integer", "nullable": true, "minimum": 0, "maximum": 50, "description": "Nombre d'annees d'anciennete" },
+          "type_frais_pro": { "type": "string", "enum": ["commun", "journaliste", "artiste"], "description": "Catégorie de frais professionnels. Elle doit être calculable dans l'exercice demandé : une catégorie que le profil de l'exercice ne rattache pas à son régime renvoie un 422 sur ce champ (commun, journaliste et artiste relevent tous du taux unique)." },
+          "nb_annees_anciennete": { "type": "integer", "nullable": true, "minimum": 0, "maximum": 50, "description": "Nombre d'années d'ancienneté" },
           "prime_bilan": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000, "description": "Prime de bilan mensuelle en MAD" },
           "prime_rendement": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000, "description": "Prime de rendement mensuelle en MAD" },
           "autres_primes": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000, "description": "Autres primes imposables mensuelles en MAD" },
-          "nb_enfants": { "type": "integer", "nullable": true, "minimum": 0, "maximum": 20, "description": "Nombre d'enfants a charge" },
-          "conjoint_charge": { "type": "boolean", "nullable": true, "description": "Conjoint a charge" },
-          "cimr_taux": { "type": "number", "nullable": true, "minimum": 0, "maximum": 100, "description": "Taux CIMR salarie en pourcentage (ex: 6 pour 6%)" },
-          "cimr_taux_employeur": { "type": "number", "nullable": true, "minimum": 0, "maximum": 100, "description": "Taux CIMR employeur en pourcentage. null : inconnu (cout employeur partiel), different de l'omission" },
+          "nb_enfants": { "type": "integer", "nullable": true, "minimum": 0, "maximum": 20, "description": "Nombre d'enfants à charge" },
+          "conjoint_charge": { "type": "boolean", "nullable": true, "description": "Conjoint à charge" },
+          "cimr_taux": { "type": "number", "nullable": true, "minimum": 0, "maximum": 100, "description": "Taux CIMR salarié en pourcentage (ex: 6 pour 6%)" },
+          "cimr_taux_employeur": { "type": "number", "nullable": true, "minimum": 0, "maximum": 100, "description": "Taux CIMR employeur en pourcentage. null : inconnu (coût employeur partiel), différent de l'omission" },
           "amo_mode": { "type": "string", "nullable": true, "enum": ["standard", "sans_prelevement", "personnalise", null], "description": "Choix salarié prioritaire. Mode absent ou nul pour le comportement historique. La part employeur reste estimée au taux standard, sauf amo_exoneration_partielle." },
           "amo_taux_salarie_personnalise": { "type": "boolean", "nullable": true, "description": "En l’absence de mode, active le taux saisi ou zéro si omis." },
           "amo_taux_salarie": { "type": "number", "nullable": true, "minimum": 0, "maximum": 100, "description": "Pourcentage requis en mode personnalise. Ignoré en mode standard ou sans_prelevement." },
           "amo_exoneration_partielle": { "type": "boolean", "nullable": true, "description": "Exonération partielle de l'employeur (loi 65-00, art. 114). Vrai avec le mode sans_prelevement : la part patronale se limite à la solidarité, 1,85 %. Sans effet dans les autres modes." },
-          "retraite_complementaire_mensuel": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000, "description": "Retraite complementaire mensuelle en MAD" },
-          "rc_mode": { "type": "string", "nullable": true, "enum": ["paie", "paie_sans_deduction", "hors_paie", null], "description": "paie : retenue avec deduction fiscale plafonnee. paie_sans_deduction : retenue seule. hors_paie : paiement direct sans effet mensuel. Absent ou null : simulation historique sans retenue, avec plafond sur le brut et avertissement si montant positif." },
-          "rc_part_employeur": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000, "description": "Part employeur retraite complementaire en MAD. null : inconnu (cout employeur partiel), different de l'omission" },
+          "retraite_complementaire_mensuel": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000, "description": "Retraite complémentaire mensuelle en MAD" },
+          "rc_mode": { "type": "string", "nullable": true, "enum": ["paie", "paie_sans_deduction", "hors_paie", null], "description": "paie : retenue avec déduction fiscale plafonnée. paie_sans_deduction : retenue seule. hors_paie : paiement direct sans effet mensuel. Absent ou null : simulation historique sans retenue, avec plafond sur le brut et avertissement si montant positif." },
+          "rc_part_employeur": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000, "description": "Part employeur retraite complémentaire en MAD. null : inconnu (coût employeur partiel), différent de l'omission" },
           "mutuelle_salarie": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000, "description": "Mutuelle, part salarié, retenue sur la paie et déduite de la base IR. MAD par mois, ou pourcentage de l'assiette sociale (100 au plus) avec mutuelle_salarie_unite à pct" },
           "mutuelle_salarie_unite": { "type": "string", "nullable": true, "enum": ["mad", "pct"], "description": "Unité de mutuelle_salarie. Absente ou null : mad" },
           "prevoyance_salarie": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000, "description": "Prévoyance, part salarié, retenue sur la paie. Pourcentage de l'assiette sociale (100 au plus), ou MAD par mois avec prevoyance_salarie_unite à mad" },
           "prevoyance_salarie_unite": { "type": "string", "nullable": true, "enum": ["mad", "pct"], "description": "Unité de prevoyance_salarie. Absente ou null : pct" },
           "prevoyance_deductible": { "type": "boolean", "nullable": true, "description": "Vrai, absent ou null : assurance de groupe maladie, maternité, invalidité ou décès, déduite de la base IR (CGI, art. 59-IV). Faux : la retenue réduit seulement le net" },
-          "mutuelle_patronale": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000, "description": "Cotisation mutuelle patronale en MAD. null : inconnu (cout employeur partiel), different de l'omission" },
-          "assurance_at_taux": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000, "description": "Assurance accident du travail, à la charge de l'employeur. Pourcentage du SBI (100 au plus), ou MAD par mois avec assurance_at_unite à mad. null : inconnu (cout employeur partiel), different de l'omission" },
+          "mutuelle_patronale": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000, "description": "Cotisation mutuelle patronale en MAD. null : inconnu (coût employeur partiel), différent de l'omission" },
+          "assurance_at_taux": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000, "description": "Assurance accident du travail, à la charge de l'employeur. Pourcentage du SBI (100 au plus), ou MAD par mois avec assurance_at_unite à mad. null : inconnu (coût employeur partiel), différent de l'omission" },
           "assurance_at_unite": { "type": "string", "nullable": true, "enum": ["mad", "pct"], "description": "Unité de assurance_at_taux. Absente ou null : pct" },
-          "assurance_rc_pro": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000, "description": "Assurance RC professionnelle, à la charge de l'employeur. MAD par mois, ou pourcentage du SBI (100 au plus) avec assurance_rc_pro_unite à pct. null : inconnu (cout employeur partiel), different de l'omission" },
+          "assurance_rc_pro": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000, "description": "Assurance RC professionnelle, à la charge de l'employeur. MAD par mois, ou pourcentage du SBI (100 au plus) avec assurance_rc_pro_unite à pct. null : inconnu (coût employeur partiel), différent de l'omission" },
           "assurance_rc_pro_unite": { "type": "string", "nullable": true, "enum": ["mad", "pct"], "description": "Unité de assurance_rc_pro. Absente ou null : mad" },
-          "retenues_exonerees_ir": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000, "description": "Retenues exonerees d'IR en MAD : deduites du revenu net imposable et retirees du net a payer" },
-          "retenues_imposees_ir": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000, "description": "Retenues imposees a l'IR en MAD : retirees du net a payer sans effet sur l'IR" },
-          "autres_retenues": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000, "description": "Alias historique de retenues_imposees_ir en MAD, utilise si retenues_imposees_ir est absent ou null" },
-          "jours_travailles": { "type": "integer", "nullable": true, "minimum": 1, "maximum": 31, "description": "Nombre de jours travailles dans le mois" },
-          "exercice": { "type": "integer", "nullable": true, "minimum": 2027, "maximum": 2031, "default": 2027, "enum": [2027, null], "description": "Exercice fiscal : entier ou null. Seule valeur calculable : 2027. Absent ou null : 2027. Tolerance hors schema : une chaine vide ou blanche (espaces seulement) est traitee comme null. Un exercice anterieur, dont 2026, est refuse (422 sur ce champ). 2028 a 2031 sont declares (trajectoire du bareme seule) mais non calculables : 422 sur ce champ. Toute autre valeur non entiere est refusee (422)." },
+          "retenues_exonerees_ir": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000, "description": "Retenues exonérées d'IR en MAD : déduites du revenu net imposable et retirées du net à payer" },
+          "retenues_imposees_ir": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000, "description": "Retenues imposées à l'IR en MAD : retirées du net à payer sans effet sur l'IR" },
+          "autres_retenues": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000, "description": "Alias historique de retenues_imposees_ir en MAD, utilisé si retenues_imposees_ir est absent ou null" },
+          "jours_travailles": { "type": "integer", "nullable": true, "minimum": 1, "maximum": 31, "description": "Nombre de jours travaillés dans le mois" },
+          "exercice": { "type": "integer", "nullable": true, "minimum": 2027, "maximum": 2031, "default": 2027, "enum": [2027, null], "description": "Exercice fiscal : entier ou null. Seule valeur calculable : 2027. Absent ou null : 2027. Tolérance hors schéma : une chaîne vide ou blanche (espaces seulement) est traitée comme null. Un exercice antérieur, dont 2026, est refusé (422 sur ce champ). 2028 à 2031 sont déclarés (trajectoire du barème seule) mais non calculables : 422 sur ce champ. Toute autre valeur non entière est refusée (422)." },
           "heures_sup": {
             "type": "array",
             "nullable": true,
@@ -359,7 +358,7 @@
                 { "not": { "required": ["nb_heures"], "properties": { "nb_heures": { "type": "number" } } } }
               ]
             },
-            "description": "Heures supplementaires"
+            "description": "Heures supplémentaires"
           },
           "indemnites": {
             "type": "array",
@@ -379,7 +378,7 @@
             "description": "Indemnités et avantages du mois. Pour titres_restaurant, logement_nature et voiture_fonction, montant est une valeur en nature : elle entre dans les bases sans augmenter salaire_net. Refusés ensemble (422) : transport et transport_hors_urbain, panier et titres_restaurant"
           },
           "aides_sociales_deja_versees": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000, "description": "Aides sociales ponctuelles déjà versées dans l'année avant ce mois, en MAD. Lu seulement avec une ligne aide_sociale. Absent ou null : 0" },
-          "avantages_cnss": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000, "description": "Avantages exclus de l'assiette CNSS et AMO mais imposables a l'IR, en MAD" }
+          "avantages_cnss": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000, "description": "Avantages exclus de l'assiette CNSS et AMO mais imposables à l'IR, en MAD" }
         }
       },
       "NetVersBrutInput": {
@@ -405,7 +404,7 @@
           "amo_taux_salarie": { "type": "number", "nullable": true, "minimum": 0, "maximum": 100, "description": "Pourcentage requis en mode personnalise. Ignoré en mode standard ou sans_prelevement." },
           "amo_exoneration_partielle": { "type": "boolean", "nullable": true, "description": "Exonération partielle de l'employeur (loi 65-00, art. 114). Vrai avec le mode sans_prelevement : la part patronale se limite à la solidarité, 1,85 %. Sans effet dans les autres modes." },
           "retraite_complementaire_mensuel": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000 },
-          "rc_mode": { "type": "string", "nullable": true, "enum": ["paie", "paie_sans_deduction", "hors_paie", null], "description": "paie : retenue avec deduction fiscale plafonnee. paie_sans_deduction : retenue seule. hors_paie : paiement direct sans effet mensuel. Absent ou null : simulation historique sans retenue, avec plafond sur le brut et avertissement si montant positif." },
+          "rc_mode": { "type": "string", "nullable": true, "enum": ["paie", "paie_sans_deduction", "hors_paie", null], "description": "paie : retenue avec déduction fiscale plafonnée. paie_sans_deduction : retenue seule. hors_paie : paiement direct sans effet mensuel. Absent ou null : simulation historique sans retenue, avec plafond sur le brut et avertissement si montant positif." },
           "rc_part_employeur": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000 },
           "mutuelle_salarie": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000 },
           "mutuelle_salarie_unite": { "type": "string", "nullable": true, "enum": ["mad", "pct"] },
@@ -421,7 +420,7 @@
           "retenues_imposees_ir": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000 },
           "autres_retenues": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000 },
           "jours_travailles": { "type": "integer", "nullable": true, "minimum": 1, "maximum": 31 },
-          "exercice": { "type": "integer", "nullable": true, "minimum": 2027, "maximum": 2031, "default": 2027, "enum": [2027, null], "description": "Meme contrat que BrutVersNetInput.exercice : entier ou null ; absent ou null vaut 2027, et par tolerance hors schema une chaine vide ou blanche est traitee comme null ; la resolution net vers brut se fait sous l'exercice applique." },
+          "exercice": { "type": "integer", "nullable": true, "minimum": 2027, "maximum": 2031, "default": 2027, "enum": [2027, null], "description": "Même contrat que BrutVersNetInput.exercice : entier ou null ; absent ou null vaut 2027, et par tolérance hors schéma une chaîne vide ou blanche est traitée comme null ; la résolution net vers brut se fait sous l'exercice appliqué." },
           "heures_sup": {
             "type": "array",
             "nullable": true,
@@ -461,29 +460,29 @@
       "SimulationResult": {
         "type": "object",
         "properties": {
-          "mode": { "type": "string", "enum": ["gross_to_net", "net_to_gross"] },
+          "mode": { "type": "string", "enum": ["gross_to_net", "net_to_gross"], "description": "Sens du calcul" },
           "sbi": { "type": "number", "description": "Salaire Brut Imposable" },
-          "salaire_brut_total": { "type": "number" },
-          "salaire_net": { "type": "number", "description": "Salaire net a payer" },
-          "cotisation_cnss": { "type": "number" },
-          "cotisation_amo": { "type": "number" },
-          "amo_mode": { "type": "string", "enum": ["standard", "sans_prelevement", "personnalise"] },
+          "salaire_brut_total": { "type": "number", "description": "Total versé avant retenues, indemnités et avantages compris, en MAD" },
+          "salaire_net": { "type": "number", "description": "Salaire net à payer" },
+          "cotisation_cnss": { "type": "number", "description": "CNSS, part salarié, en MAD" },
+          "cotisation_amo": { "type": "number", "description": "AMO, part salarié, en MAD" },
+          "amo_mode": { "type": "string", "enum": ["standard", "sans_prelevement", "personnalise"], "description": "Mode AMO appliqué" },
           "amo_taux_salarie": { "type": "number", "description": "Taux salarié appliqué, en fraction" },
           "amo_exoneration_partielle": { "type": "boolean", "description": "Vrai si l'exonération partielle de l'employeur est appliquée" },
           "amo_taux_patronal": { "type": "number", "description": "Taux patronal retenu, en fraction : 0.0411, ou 0.0185 en cas d'exonération partielle" },
           "cout_amo_patronal": { "type": "number", "description": "Part patronale AMO estimée en MAD" },
-          "cotisation_cimr": { "type": "number" },
+          "cotisation_cimr": { "type": "number", "description": "CIMR, part salarié, en MAD" },
           "ir_net": { "type": "number", "description": "IR net mensuel" },
-          "frais_pro": { "type": "number" },
+          "frais_pro": { "type": "number", "description": "Frais professionnels déduits de la base IR, en MAD" },
           "taux_fp": { "type": "number", "description": "Taux de frais professionnels retenu (fraction : 0.45 pour le taux commun 2027)" },
-          "plafond_fp": { "type": "number", "description": "Plafond mensuel des frais professionnels applique (MAD/mois), plafond annuel du profil de l'exercice divise par le nombre de mois et arrondi au centime." },
-          "nb_personnes": { "type": "integer", "description": "Personnes a charge declarees (enfants + conjoint). L'admissibilite (art. 74-II CGI) n'est pas controlee." },
-          "charges_famille": { "type": "number", "description": "Reduction mensuelle pour charges de famille (art. 74-I CGI), imputee sur l'IR borne a zero : min(personnes x montant annuel, plafond annuel) / 12, arrondi au centime une seule fois. 700 MAD/an par personne, plafond 4 200 (2 personnes : 116,67 MAD/mois)." },
-          "fp_plafonne": { "type": "boolean", "description": "Vrai si le montant calcule (assiette x taux_fp, arrondi au centime) depasse plafond_fp : frais_pro est alors egal a plafond_fp." },
-          "regime_fp": { "type": "string", "enum": ["commun_unique"], "description": "Regime de frais professionnels retenu (art. 59-I-A CGI) : commun_unique, taux unique sans seuil, plafond annuel mensualise, applique a toutes les categories rattachees par le profil. Le libelle affiche est construit par le client dans sa langue." },
+          "plafond_fp": { "type": "number", "description": "Plafond mensuel des frais professionnels appliqué (MAD/mois), plafond annuel du profil de l'exercice divisé par le nombre de mois et arrondi au centime." },
+          "nb_personnes": { "type": "integer", "description": "Personnes à charge déclarées (enfants + conjoint). L'admissibilité (art. 74-II CGI) n'est pas contrôlée." },
+          "charges_famille": { "type": "number", "description": "Réduction mensuelle pour charges de famille (art. 74-I CGI), imputée sur l'IR borné à zéro : min(personnes x montant annuel, plafond annuel) / 12, arrondi au centime une seule fois. 700 MAD/an par personne, plafond 4 200 (2 personnes : 116,67 MAD/mois)." },
+          "fp_plafonne": { "type": "boolean", "description": "Vrai si le montant calculé (assiette x taux_fp, arrondi au centime) dépasse plafond_fp : frais_pro est alors égal à plafond_fp." },
+          "regime_fp": { "type": "string", "enum": ["commun_unique"], "description": "Régime de frais professionnels retenu (art. 59-I-A CGI) : commun_unique, taux unique sans seuil, plafond annuel mensualisé, appliqué à toutes les catégories rattachées par le profil. Le libellé affiché est construit par le client dans sa langue." },
           "rni": { "type": "number", "description": "Revenu net imposable mensuel avant assurance retraite" },
-          "rc_annuel": { "type": "number", "description": "Cotisation annuelle declaree, tous modes" },
-          "rc_deduite": { "type": "number", "description": "Deduction fiscale annuelle retenue dans la simulation de paie" },
+          "rc_annuel": { "type": "number", "description": "Cotisation annuelle déclarée, tous modes" },
+          "rc_deduite": { "type": "number", "description": "Déduction fiscale annuelle retenue dans la simulation de paie" },
           "rc_prelevee": { "type": "number", "description": "Retenue mensuelle de retraite hors CIMR incluse dans total_retenues" },
           "prevoyance_salarie": { "type": "number", "description": "Prévoyance salariale retenue sur la paie, en MAD" },
           "prevoyance_deductible": { "type": "boolean", "description": "Vrai si une prévoyance est retenue et déduite de la base IR" },
@@ -492,32 +491,74 @@
           "excedent_indemnites": { "type": "number", "description": "Parts des indemnités et avantages ajoutées au sbi" },
           "excedent_indemnites_social": { "type": "number", "description": "Parts des indemnités et avantages ajoutées à assiette_sociale" },
           "total_avantages_nature": { "type": "number", "description": "Valeur des avantages en nature, comprise dans salaire_brut_total et retirée de salaire_net" },
-          "total_sociales": { "type": "number" },
-          "total_patronal": { "type": "number" },
-          "cout_total_employeur": { "type": "number" },
+          "total_sociales": { "type": "number", "description": "CNSS, AMO et CIMR, part salarié, en MAD" },
+          "total_patronal": { "type": "number", "description": "Charges de l'employeur, en MAD" },
+          "cout_total_employeur": { "type": "number", "description": "Coût total pour l'employeur, en MAD" },
           "champs_employeur_inconnus": {
             "type": "array",
             "items": { "type": "string", "enum": ["cimr_taux_employeur", "rc_part_employeur", "mutuelle_patronale", "assurance_at_taux", "assurance_rc_pro"] },
             "uniqueItems": true,
             "example": ["mutuelle_patronale", "assurance_rc_pro"],
-            "description": "Noms des champs patronaux d'entree envoyes a null explicite (inconnus), sans doublon et sans ordre garanti. Tableau vide si aucun n'est inconnu ; l'omission d'un champ ne l'y ajoute pas. Leurs montants ne sont pas comptes : cout_total_employeur et total_patronal sont alors un minimum. Non vide si et seulement si cout_employeur_partiel vaut true."
+            "description": "Noms des champs patronaux d'entrée envoyés à null explicite (inconnus), sans doublon et sans ordre garanti. Tableau vide si aucun n'est inconnu ; l'omission d'un champ ne l'y ajoute pas. Leurs montants ne sont pas comptés : cout_total_employeur et total_patronal sont alors un minimum. Non vide si et seulement si cout_employeur_partiel vaut true."
           },
-          "prime_anciennete": { "type": "number" },
-          "repartition": { "type": "object", "description": "Donnees pour graphique (Chart.js)" },
-          "avertissements": { "type": "array", "items": { "type": "string" } },
-          "detail_hs": { "type": "array", "items": { "type": "object" } },
+          "prime_anciennete": { "type": "number", "description": "Prime d'ancienneté, en MAD" },
+          "repartition": { "type": "object", "description": "Données pour graphique (Chart.js)" },
+          "avertissements": { "type": "array", "items": { "type": "string" }, "description": "Points à vérifier, en anglais" },
+          "detail_hs": { "type": "array", "items": { "type": "object" }, "description": "Une ligne par saisie d'heures supplémentaires, dans l'ordre de la requête" },
           "detail_indemnites": { "type": "array", "items": { "type": "object" }, "description": "Par type : declare, nature (booléen), puis plafond, retenu, excedent et depasse pour l'IR, plafond_social et excedent_social pour la CNSS et l'AMO" },
-          "exercice": { "type": "integer", "description": "Exercice fiscal reellement applique au calcul (2027 si la requete n'en precise pas ou envoie null). Distinct de la version applicative." },
+          "aides_sociales_deja_versees": { "type": "number", "description": "Aides sociales déjà versées dans l'année, reprises de la requête" },
+          "jours_travailles": { "type": "integer", "description": "Jours travaillés retenus pour les plafonds par jour" },
+          "taux_anciennete": { "type": "number", "description": "Taux d'ancienneté appliqué, en fraction" },
+          "nb_annees_anciennete": { "type": "integer", "description": "Années d'ancienneté retenues" },
+          "prime_bilan": { "type": "number", "description": "Prime de bilan, en MAD" },
+          "prime_rendement": { "type": "number", "description": "Prime de rendement, en MAD" },
+          "autres_primes": { "type": "number", "description": "Autres primes imposables, en MAD" },
+          "total_primes": { "type": "number", "description": "Ancienneté, bilan, rendement et autres primes, en MAD" },
+          "avantages_cnss": { "type": "number", "description": "Avantages exclus de l'assiette CNSS et AMO, repris de la requête" },
+          "total_avantages_cnss_exoneres": { "type": "number", "description": "Avantages exclus de l'assiette CNSS et AMO, comptés dans sbi, en MAD" },
+          "assiette_sociale": { "type": "number", "description": "Base de l'AMO, des allocations familiales et de la taxe de formation professionnelle, avant plafond CNSS" },
+          "assiette_cnss": { "type": "number", "description": "Assiette sociale limitée au plafond de la CNSS" },
+          "amo_taux_salarie_legal": { "type": "number", "description": "Taux salarié standard, en fraction" },
+          "amo_taux_salarie_personnalise": { "type": "boolean", "description": "Vrai si un taux salarié saisi remplace le taux standard" },
+          "cimr_taux": { "type": "number", "description": "Taux salarié CIMR, en fraction" },
+          "cimr_taux_employeur": { "type": "number", "description": "Taux employeur CIMR, en fraction" },
+          "cotisation_cimr_patronale": { "type": "number", "description": "Part employeur de la CIMR, en MAD" },
+          "cout_cnss_patronal": { "type": "number", "description": "Part employeur de la CNSS, en MAD" },
+          "cout_af_patronal": { "type": "number", "description": "Allocations familiales, en MAD" },
+          "cout_tfp_patronal": { "type": "number", "description": "Taxe de formation professionnelle, en MAD" },
+          "mutuelle_patronale": { "type": "number", "description": "Mutuelle, part employeur, en MAD" },
+          "mutuelle_patronale_inconnue": { "type": "boolean", "description": "Vrai si mutuelle_patronale vaut null dans la requête" },
+          "rc_part_employeur": { "type": "number", "description": "Retraite complémentaire, part employeur, en MAD" },
+          "rc_part_employeur_inconnu": { "type": "boolean", "description": "Vrai si rc_part_employeur vaut null dans la requête" },
+          "cimr_taux_employeur_inconnu": { "type": "boolean", "description": "Vrai si cimr_taux_employeur vaut null dans la requête" },
+          "assurance_at": { "type": "number", "description": "Assurance accident du travail, en MAD" },
+          "assurance_at_taux": { "type": "number", "description": "Taux de l'assurance accident du travail, en fraction. 0 si la requête donne un montant en MAD" },
+          "assurance_at_inconnue": { "type": "boolean", "description": "Vrai si assurance_at_taux vaut null dans la requête" },
+          "assurance_rc_pro": { "type": "number", "description": "Assurance RC professionnelle, en MAD" },
+          "assurance_rc_pro_inconnue": { "type": "boolean", "description": "Vrai si assurance_rc_pro vaut null dans la requête" },
+          "cout_employeur_partiel": { "type": "boolean", "description": "Vrai si une charge employeur est inconnue : le coût affiché est un minimum" },
+          "snc": { "type": "number", "description": "Salaire après cotisations sociales, avant frais professionnels : sbi moins total_sociales" },
+          "assiette_frais_pro": { "type": "number", "description": "Base des frais professionnels, en MAD" },
+          "rni_annuel": { "type": "number", "description": "Revenu net imposable annuel avant assurance retraite" },
+          "rni_annuel_net": { "type": "number", "description": "Revenu net imposable annuel après assurance retraite, base du barème" },
+          "ir_annuel_brut": { "type": "number", "description": "Impôt annuel avant charges de famille" },
+          "ir_mensuel_brut": { "type": "number", "description": "Impôt mensuel avant charges de famille" },
+          "tranche_ir": { "type": "object", "description": "Tranche du barème appliquée : min, max, taux (fraction) et deduction" },
+          "mutuelle_salarie": { "type": "number", "description": "Mutuelle, part salarié, en MAD" },
+          "retenues_exonerees_ir": { "type": "number", "description": "Retenues déduites de la base IR, en MAD" },
+          "retenues_imposees_ir": { "type": "number", "description": "Retenues sans effet sur l'IR, en MAD" },
+          "input": { "type": "object", "description": "Requête validée, telle que le moteur l'a reçue" },
+          "exercice": { "type": "integer", "description": "Exercice fiscal réellement appliqué au calcul (2027 si la requête n'en précise pas ou envoie null). Distinct de la version applicative." },
           "reference_fiscale": {
             "type": "object",
-            "description": "Metadonnees du profil de l'exercice applique, lues dans la configuration. Ni bareme ni frais professionnels. Le statut decrit la source, pas la date d'effet.",
+            "description": "Métadonnées du profil de l'exercice appliqué, lues dans la configuration. Ni barème ni frais professionnels. Le statut décrit la source, pas la date d'effet.",
             "properties": {
-              "statut": { "type": "string", "enum": ["publie", "adopte", "projet"], "description": "publie : loi publiee au Bulletin officiel (tous les profils actuels) ; adopte : texte adopte par le Parlement, pas encore rapproche d'une publication ; projet : texte depose. Distinct de la date d'effet." },
-              "source": { "type": "object", "description": "Texte source : texte, version, dahir (promulgation), bulletin_officiel (numero), date_publication, url et sha256 du PDF officiel." },
-              "reference_ir": { "type": "string", "description": "Article de reference du bareme IR" },
+              "statut": { "type": "string", "enum": ["publie", "adopte", "projet"], "description": "publie : loi publiée au Bulletin officiel (tous les profils actuels) ; adopte : texte adopté par le Parlement, pas encore rapproché d'une publication ; projet : texte déposé. Distinct de la date d'effet." },
+              "source": { "type": "object", "description": "Texte source : texte, version, dahir (promulgation), bulletin_officiel (numéro), date_publication, url et sha256 du PDF officiel." },
+              "reference_ir": { "type": "string", "description": "Article de référence du barème IR" },
               "periode": { "type": "object", "properties": { "debut": { "type": "string", "format": "date" }, "fin": { "type": "string", "format": "date" } } },
-              "date_effet_projetee": { "type": "string", "format": "date", "nullable": true, "description": "Date d'effet de l'exercice fixee par le texte (nom de cle conserve pour la compatibilite). Distincte du statut et de la date du texte source." },
-              "validation_legale": { "nullable": true, "description": "Avis d'un professionnel de paie ou du droit. Null : aucun avis enregistre. La publication de la loi se lit dans statut et source." }
+              "date_effet_projetee": { "type": "string", "format": "date", "nullable": true, "description": "Date d'effet de l'exercice fixée par le texte (nom de clé conservé pour la compatibilité). Distincte du statut et de la date du texte source." },
+              "validation_legale": { "nullable": true, "description": "Avis d'un professionnel de paie ou du droit. Null : aucun avis enregistré. La publication de la loi se lit dans statut et source." }
             }
           }
         }
@@ -540,7 +581,7 @@
         "required": ["status", "version", "timestamp"],
         "properties": {
           "status": { "type": "string", "example": "ok" },
-          "version": { "type": "string", "example": "vX.Y.Z", "description": "Version de l'application actuellement deployee, de la forme vX.Y.Z ou vX.Y.Z-dev.N" },
+          "version": { "type": "string", "example": "vX.Y.Z", "description": "Version de l'application actuellement déployée, de la forme vX.Y.Z ou vX.Y.Z-dev.N" },
           "timestamp": { "type": "string", "format": "date-time" }
         }
       },
@@ -558,7 +599,7 @@
               "type": "array",
               "items": { "type": "string" }
             },
-            "description": "Erreurs de validation par champ (present uniquement pour le statut 422)"
+            "description": "Erreurs de validation par champ (présent uniquement pour le statut 422)"
           }
         }
       }

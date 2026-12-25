@@ -121,7 +121,7 @@
             @endphp
             <p class="preview-meta mt-2 mb-2">
                 {{ __('ui.home.base') }} <bdi dir="ltr">{{ $amount($example['input']['salaire_base']) }} MAD</bdi>
-                · {{ __('ui.home.seniority') }} <bdi dir="ltr">+{{ $amount($example['prime_anciennete']) }} MAD</bdi>
+                · {{ __('ui.home.seniority') }} <bdi dir="ltr" class="text-nowrap">+{{ $amount($example['prime_anciennete']) }} MAD</bdi>
                 <span class="d-inline-block">· {{ __('ui.home.dependants', ['count' => $example['nb_personnes']]) }}</span>
             </p>
             <dl class="mb-2">
@@ -147,15 +147,15 @@
                 </div>
             </dl>
             <div class="preview-footer pt-2">
-                <p class="preview-meta mb-0">{{ __('ui.trust.matrix_year_status.'.$example['reference_fiscale']['statut'], ['exercice' => $example['exercice']]) }}</p>
+                <p class="preview-meta mb-0">{{ __('ui.fiscal_year.law_status.'.$example['reference_fiscale']['statut'], ['exercice' => $example['exercice']]) }}</p>
                 <a href="{{ route('calculator.index', ['profil' => $profile]) }}" class="fw-semibold gap-2">
                     <i class="bi bi-pencil-square" aria-hidden="true"></i>{{ __('ui.home.try_example') }}
                 </a>
             </div>
         </article>
         <p class="home-privacy small mb-0">
-            {{ __('ui.home.privacy') }} {{ __('ui.footer.privacy_detail') }}
-            <a class="d-block mt-1" href="{{ route('trust') }}">{{ __('ui.home.trust_link') }}</a>
+            {{ __('ui.home.privacy') }}
+            <a class="d-inline-flex align-items-center" href="{{ route('privacy') }}">{{ __('ui.privacy.nav_label') }}</a>
         </p>
     </section>
 
@@ -164,7 +164,7 @@
         <h2 id="personas-title" class="h3 fw-bold mb-4">{{ __('ui.home.personas_title') }}</h2>
         <div class="row g-4">
             @foreach (__('ui.home.personas') as $persona)
-            <div class="col-sm-6 col-lg-3">
+            <div class="col-md-4">
                 <article class="persona section-card h-100 p-4 d-flex flex-column align-items-start" style="--accent:{{ $persona['color'] }}">
                     <div class="d-inline-flex align-items-center justify-content-center rounded-3 mb-3"
                          style="width:2.5rem;height:2.5rem;background:{{ $persona['bg'] }}">
@@ -182,25 +182,21 @@
         </div>
     </section>
 
-    {{-- Coverage --}}
-    <section class="section-card p-4 p-lg-5 mt-5 position-relative overflow-hidden" aria-labelledby="coverage-title">
+    {{-- Ce qui distingue 3omar --}}
+    <section class="section-card p-4 p-lg-5 mt-5 position-relative overflow-hidden" aria-labelledby="strengths-title">
         <div style="position:absolute;inset:0;background-image:var(--zellige-bg);background-size:220px;opacity:.04;pointer-events:none" aria-hidden="true"></div>
         <div class="position-relative">
-            <h2 id="coverage-title" class="h3 fw-bold">{{ __('ui.home.coverage_title') }}</h2>
-            <div class="row row-cols-1 row-cols-md-2 g-3 mt-2">
-                @foreach (__('ui.home.coverage') as $item)
-                <div class="col d-flex gap-2">
-                    <i class="bi bi-check-circle-fill flex-shrink-0 text-tone-succ" aria-hidden="true"></i>
-                    <span>{{ $item }}</span>
+            <h2 id="strengths-title" class="h3 fw-bold mb-4">{{ __('ui.home.strengths_title') }}</h2>
+            <div class="row g-4">
+                @foreach (__('ui.home.strengths') as $strength)
+                <div class="col-md-4">
+                    <i class="bi {{ $strength['icon'] }} fs-3 text-tone-brand" aria-hidden="true"></i>
+                    <h3 class="h5 fw-bold mt-2">{{ $strength['title'] }}</h3>
+                    <p class="mb-0">{{ $strength['text'] }}</p>
                 </div>
                 @endforeach
             </div>
-            <div class="d-flex flex-wrap gap-3 mt-4 pt-2 border-top" style="border-color:var(--hairline)!important">
-                <a href="{{ route('documentation') }}" class="small">{{ __('ui.home.rules') }}</a>
-                <a href="{{ route('trust') }}" class="small">
-                    <i class="bi bi-info-circle me-1" aria-hidden="true"></i>{{ __('ui.home.trust_link') }}
-                </a>
-            </div>
+            <a href="{{ route('documentation') }}" class="d-inline-flex align-items-center fw-semibold mt-3" style="min-height:44px">{{ __('ui.home.rules') }}</a>
         </div>
     </section>
 

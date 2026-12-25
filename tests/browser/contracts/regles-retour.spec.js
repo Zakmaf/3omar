@@ -15,7 +15,7 @@ for (const locale of ['fr', 'ar']) {
         await page.waitForURL('**/documentation#cotisations');
         const regle = page.locator('#cotisations');
         await expect(regle).toBeInViewport();
-        await expect(regle.locator('code').first(), 'source').toContainText('1-72-184');
+        await expect(regle.locator('[data-sources]'), 'source').toContainText('1-72-184');
         await expect(regle.locator('[data-effet]'), 'effet sur le résultat').toBeVisible();
 
         await regle.locator('[data-lien-rubrique]').click();
@@ -31,8 +31,8 @@ test('chaque règle a son accès direct, son titre, son effet et sa rubrique', a
     await page.goto('/documentation', { waitUntil: 'domcontentloaded' });
     await stabilize(page);
     const acces = page.locator('[data-acces-regles] a');
-    await expect(acces).toHaveCount(10);
-    await expect(page.locator('.payroll-rules .card[id]')).toHaveCount(10);
+    await expect(acces).toHaveCount(11);
+    await expect(page.locator('.payroll-rules .card[id]')).toHaveCount(11);
 
     for (const cible of await acces.evaluateAll((liens) => liens.map((a) => a.getAttribute('href') || ''))) {
         const regle = page.locator(cible);
@@ -40,6 +40,7 @@ test('chaque règle a son accès direct, son titre, son effet et sa rubrique', a
         await expect(regle.locator('[data-effet]'), cible).toHaveCount(1);
         const rubrique = (await regle.locator('[data-lien-rubrique]').getAttribute('href') || '').split('#')[1];
         expect(rubrique, cible).toMatch(/^step-/);
+        await expect(regle.locator('[data-sources] time[datetime]'), `${cible} : date de verification`).toHaveCount(1);
     }
     const { violations } = await new AxeBuilder({ page }).include('.payroll-rules').analyze();
     expect(violations.map((v) => `${v.id} ${v.nodes.map((n) => n.target)}`)).toEqual([]);

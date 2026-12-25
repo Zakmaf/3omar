@@ -13,7 +13,7 @@ use Tests\TestCase;
  * - Résultat : le taux unique est décrit sans seuil de salaire, dans la langue
  *   active, nombres isolés en arabe. Le moteur et l'API n'exposent que le
  *   régime (regime_fp), jamais une phrase (issue #241).
- * - Fiabilité : l'exercice 2027 mentionne le taux, le plafond annuel et la
+ * - Règles de calcul : l'exercice 2027 mentionne le taux, le plafond annuel et la
  *   référence ; les exercices non calculables ne les portent pas.
  *
  * Taux et plafond sont lus dans config/payroll.php, jamais dans les
@@ -25,7 +25,8 @@ class FraisPro2027AffichageTest extends TestCase
 
     private const CLES = [
         'ui.result.pro_fees_regime_common_single',
-        'ui.fiscal_year.pro_fees_project',
+        'ui.documentation.pro_fees_title',
+        'ui.documentation.pro_fees_share',
     ];
 
     protected function setUp(): void
@@ -136,24 +137,13 @@ class FraisPro2027AffichageTest extends TestCase
     }
 
     #[DataProvider('locales')]
-    public function test_la_fiabilite_presente_les_frais_professionnels_2027(string $locale): void
+    public function test_les_regles_presentent_les_frais_professionnels_de_l_exercice(string $locale): void
     {
-        $html = $this->withSession(['locale' => $locale])->get('/fiabilite')->assertOk()->getContent();
-        $xpath = $this->xpath($html);
+        $html = $this->withSession(['locale' => $locale])->get('/documentation')->assertOk()->getContent();
+        $regle = $this->texteNoeud($this->xpath($html)->query('//*[@id="frais-professionnels"]')->item(0));
 
-        $note = trans('ui.fiscal_year.pro_fees_project', ['rate' => $this->taux(), 'cap' => $this->plafondAnnuel()], $locale);
-
-        foreach (config('payroll.exercices') as $annee => $profil) {
-            $entrees = $xpath->query('//*[@id="trust-fiscal-years"]//li[.//*[@data-fiscal-year="'.$annee.'"]]');
-            $this->assertSame(1, $entrees->length, "{$locale} : une entrée pour {$annee}");
-            $texte = $this->texteNoeud($entrees->item(0));
-
-            if ($annee === 2027) {
-                $this->assertStringContainsString($note, $texte, "{$locale} : paramètres 2027");
-                $this->assertStringContainsString(config('payroll.exercices.2027.frais_pro.reference'), $texte, "{$locale} : référence 2027");
-            } else {
-                $this->assertStringNotContainsString($note, $texte, "{$locale} : aucune note frais professionnels pour {$annee}");
-            }
-        }
+        $this->assertStringContainsString($this->taux().' %', $regle, "{$locale} : taux");
+        $this->assertStringContainsString($this->plafondAnnuel().' MAD', $regle, "{$locale} : plafond annuel");
+        $this->assertStringContainsString(config('payroll.exercices.2027.frais_pro.reference'), $regle, "{$locale} : référence");
     }
 }

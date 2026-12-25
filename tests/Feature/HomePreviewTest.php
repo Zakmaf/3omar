@@ -18,7 +18,7 @@ class HomePreviewTest extends TestCase
 
             foreach (array_keys(config('app.supported_locales')) as $locale) {
                 $response = $this->withSession(['locale' => $locale])->get('/')->assertOk();
-                $status = 'ui.trust.matrix_year_status.'.$result['reference_fiscale']['statut'];
+                $status = 'ui.fiscal_year.law_status.'.$result['reference_fiscale']['statut'];
                 $response->assertSee(trans($status, ['exercice' => $year], $locale))
                     ->assertSee(trans('ui.home.example', [], $locale))
                     ->assertSee(route('calculator.index', ['profil' => 'cadre']))

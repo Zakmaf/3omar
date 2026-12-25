@@ -12,7 +12,6 @@ const PAGES = [
     '/',
     '/calculateur',
     '/documentation',
-    '/fiabilite',
     '/calcul-salaire-net-maroc',
     '/cnss-amo-maroc',
     '/cout-employeur-maroc',

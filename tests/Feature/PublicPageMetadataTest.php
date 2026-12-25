@@ -13,7 +13,7 @@ class PublicPageMetadataTest extends TestCase
         $titles = $descriptions = [];
 
         foreach (array_keys(config('app.supported_locales')) as $locale) {
-            foreach (['/calculateur', '/documentation', '/fiabilite', '/api-documentation'] as $uri) {
+            foreach (['/calculateur', '/documentation', '/confidentialite', '/api-documentation'] as $uri) {
                 $page = $this->withSession(['locale' => $locale])->get($uri)->assertOk();
                 $head = HTMLDocument::createFromString($page->getContent(), LIBXML_NOERROR)->head;
                 $title = $head->querySelector('title')->textContent;

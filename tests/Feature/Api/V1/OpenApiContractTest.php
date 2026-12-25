@@ -292,6 +292,32 @@ class OpenApiContractTest extends TestCase
         $this->assertSame([], $errors, "Exemples de reponse d'openapi.json differents du moteur :\n".implode("\n", $errors));
     }
 
+    /** Un champ ajouté au moteur se documente dans la même PR (#477). */
+    public function test_le_schema_decrit_exactement_les_champs_de_la_reponse(): void
+    {
+        $schemas = $this->spec()['components']['schemas'];
+        $documentes = $schemas['SimulationResult']['properties'];
+        $types = ['integer' => 'integer', 'double' => 'number', 'boolean' => 'boolean', 'string' => 'string'];
+
+        foreach (self::ENDPOINTS as $mode => $endpoint) {
+            $requete = $this->spec()['paths'][$endpoint['path']]['post']['requestBody']['content']['application/json']['example'];
+            $reponse = $this->postJson('/api/v1'.$endpoint['path'], $requete)->assertOk()->json();
+            unset($reponse['resolution_net']);
+
+            $this->assertEqualsCanonicalizing(array_keys($documentes), array_keys($reponse), $mode);
+            foreach ($reponse as $champ => $valeur) {
+                $type = $documentes[$champ]['type'] ?? null;
+                $this->assertNotSame('', $documentes[$champ]['description'] ?? '', "{$champ} : description absente");
+                $this->assertContains($type, match (true) {
+                    is_array($valeur) => ['array', 'object'],
+                    // JSON écrit 5000.0 comme 5000 : un nombre entier peut être un `number`.
+                    is_int($valeur) => ['integer', 'number'],
+                    default => [$types[gettype($valeur)] ?? null],
+                }, "{$champ} : type");
+            }
+        }
+    }
+
     public function test_validation_error_examples_reproduce_a_real_422(): void
     {
         $actual = $this->postJson('/api/v1/simuler/brut-vers-net', ['type_frais_pro' => 'commun'])
@@ -337,7 +363,7 @@ class OpenApiContractTest extends TestCase
     public function test_api_markdown_optional_fields_table_lists_exactly_the_accepted_fields(): void
     {
         $markdown = file_get_contents(base_path('docs/API.md'));
-        $start = strpos($markdown, '## Parametres optionnels des simulations');
+        $start = strpos($markdown, '## Paramètres optionnels des simulations');
         $this->assertNotFalse($start, 'Section des parametres optionnels introuvable dans docs/API.md.');
         $section = substr($markdown, $start);
         $next = strpos($section, "\n## ", 3);

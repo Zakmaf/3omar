@@ -432,11 +432,11 @@
             </dl>
         </details>
         <details>
-            <summary>{{ __('ui.home.coverage_title') }}</summary>
+            <summary>{{ __('ui.calculator.help_title') }}</summary>
             <p class="mb-2">{{ __('ui.calculator.coverage_items') }}</p>
             <h2 class="h6 fw-bold">{{ __('ui.calculator.journey_title') }}</h2>
             <p class="mb-2">{{ __('ui.calculator.step_skip') }}</p>
-            <a class="d-inline-flex align-items-center py-2 mb-2" href="{{ route('trust') }}">{{ __('ui.home.trust_link') }}</a>
+            <a class="d-inline-flex align-items-center py-2 mb-2" href="{{ route('documentation') }}">{{ __('ui.home.rules') }}</a>
         </details>
     </div>
 
@@ -567,7 +567,7 @@
                             </p>
                             <div class="form-text" id="exerciceHelp">
                                 {{ __('ui.fiscal_year.form_help', ['date' => \Illuminate\Support\Carbon::parse($ef['reference']['periode']['debut'])->format('d/m/Y')]) }}
-                                <a href="{{ route('trust') }}#trajectoire-ir" data-trajectoire-lien class="text-tone-info">{{ __('ui.trajectory.jump_link') }}</a>
+                                <a href="{{ route('documentation') }}#trajectoire-ir" data-trajectoire-lien class="text-tone-info">{{ __('ui.trajectory.jump_link', ['annee' => app(\App\Services\ExercicesFiscaux::class)->derniereAnnee()]) }}</a>
                             </div>
                             @if ($ef['refuse'] !== null)
                             <div class="invalid-feedback d-block" id="exerciceUnsupported">
@@ -636,7 +636,7 @@
                     </button>
                     <p class="small mb-0">
                         {{ __('ui.footer.privacy') }} {{ __('ui.footer.privacy_detail') }}
-                        <a href="{{ route('trust') }}">{{ __('ui.home.trust_link') }}</a>
+                        <a href="{{ route('privacy') }}">{{ __('ui.privacy.nav_label') }}</a>
                     </p>
                 </div>
 
@@ -879,7 +879,7 @@
                     <div class="card-body px-4 py-3">
 
                         {{-- #350 : ce qui est couvert et ce qui ne l'est pas. --}}
-                        <p class="form-text mt-0 mb-3" role="note" data-limite-retraite>{{ __('ui.fiscal_year.retirement_limit') }}</p>
+                        <p class="form-text mt-0 mb-3" role="note" data-limite-retraite>{{ __('ui.fiscal_year.retirement_limit', app(\App\Services\ExercicesFiscaux::class)->limitesRetraite()) }}</p>
 
                         <div class="fw-semibold small mb-2">
                             <i class="bi bi-bank me-1 text-tone-cot" aria-hidden="true"></i>{{ __('ui.calculator.cimr_section_heading') }}
@@ -1109,7 +1109,7 @@
                                     <input class="form-check-input js-inconnu-toggle" type="checkbox" id="rc_part_employeur_toggle" data-inconnu-target="rc_part_employeur" {{ $inconnu('rc_part_employeur') ? 'checked' : '' }}>
                                     <label class="form-check-label small text-muted" for="rc_part_employeur_toggle">{{ __('ui.calculator.unknown_value_label') }}</label>
                                 </div>
-                                <div class="form-text" id="rc_employer_help">{{ __('ui.calculator.rc_employer_help') }}</div>
+                                <div class="form-text" id="rc_employer_help">{{ __('ui.calculator.rc_employer_help', app(\App\Services\ExercicesFiscaux::class)->limitesRetraite()) }}</div>
                             </div>
                             <div class="col-sm-6">
                                 <label class="form-label fw-semibold small" for="assurance_at_taux">{{ __('ui.calculator.assurance_at_label') }}</label>

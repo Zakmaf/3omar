@@ -14,9 +14,8 @@ use Tests\TestCase;
  * 1. Provenance : numéro, date, PDF et empreinte du Bulletin officiel, en
  *    configuration, en rendu (quatre langues) et en API. Le rapprochement
  *    n'est pas un avis professionnel : validation_legale reste null.
- * 2. Matrice Fiabilité : l'exercice et le statut figurent sur chacune des
- *    trois lignes IR, frais professionnels et charges de famille, et
- *    seulement sur elles.
+ * 2. Règles de calcul : l'impôt, les frais professionnels et les charges de
+ *    famille citent l'article et le Bulletin officiel du profil.
  * 3. URLs à état du calculateur (s, a ou b) : noindex ; calculateur neuf
  *    indexable ; no-referrer inchangé.
  */
@@ -119,21 +118,18 @@ class ProvenanceLoiPublieeTest extends TestCase
     // ------------------------------------------------------------------
 
     #[DataProvider('locales')]
-    public function test_la_fiabilite_affiche_la_publication_au_bulletin_officiel(string $locale): void
+    public function test_les_regles_d_ir_renvoient_au_bulletin_officiel(string $locale): void
     {
-        $html = $this->withSession(['locale' => $locale])->get('/fiabilite')->assertOk()->getContent();
+        $html = $this->withSession(['locale' => $locale])->get('/documentation')->assertOk()->getContent();
         $xpath = $this->xpath($html);
+        $profil = config('payroll.exercices.2027');
 
-        $blocs = $xpath->query('//*[@id="trust-fiscal-years"]//*[@data-fiscal-year="2027"]');
-        $this->assertSame(1, $blocs->length, "{$locale} : bloc 2027");
-        $bloc = $blocs->item(0);
-
-        $publie = $xpath->query('.//*[@data-fiscal-source-date="2026-12-11"]', $bloc);
-        $this->assertSame(1, $publie->length, "{$locale} : date de publication");
-        $this->assertStringContainsString(trans('ui.fiscal_year.source_published_on', [], $locale), $this->texte($publie->item(0)));
-        $this->assertStringContainsString('n° 7568 bis', $this->texte($bloc), "{$locale} : numéro du Bulletin officiel");
-        $this->assertLienExterneSansReferent($xpath, $bloc, self::URL_PDF, "{$locale} : PDF du Bulletin officiel");
-        $this->assertStringNotContainsString(trans('ui.fiscal_year.adopted_reserve', [], $locale), $this->texte($bloc), "{$locale} : plus de réserve de publication");
+        foreach (['impot' => $profil['reference_ir'], 'charges-famille' => $profil['charges_famille']['reference'], 'frais-professionnels' => $profil['frais_pro']['reference']] as $ancre => $reference) {
+            $sources = $xpath->query('//*[@id="'.$ancre.'"]//*[@data-sources]')->item(0);
+            $this->assertNotNull($sources, "{$locale} : sources de {$ancre}");
+            $this->assertStringContainsString($reference, $this->texte($sources), "{$locale} : référence de {$ancre}");
+            $this->assertLienExterneSansReferent($xpath, $sources, self::URL_PDF, "{$locale} : Bulletin officiel de {$ancre}");
+        }
     }
 
     // ------------------------------------------------------------------
@@ -191,44 +187,6 @@ class ProvenanceLoiPublieeTest extends TestCase
         }
 
         $this->fail('OpenAPI : reference_fiscale.source introuvable.');
-    }
-
-    // ------------------------------------------------------------------
-    // 2. Matrice Fiabilité
-    // ------------------------------------------------------------------
-
-    #[DataProvider('locales')]
-    public function test_la_matrice_date_et_qualifie_les_trois_lignes_ir(string $locale): void
-    {
-        $html = $this->withSession(['locale' => $locale])->get('/fiabilite')->assertOk()->getContent();
-        $xpath = $this->xpath($html);
-        $statut = trans('ui.trust.matrix_year_status.publie', ['exercice' => 2027], $locale);
-        $this->assertNotSame('ui.trust.matrix_year_status.publie', $statut, "{$locale} : clé de statut traduite");
-        $this->assertStringContainsString('2027', $statut, "{$locale} : le statut porte l'année");
-
-        foreach (['ir', 'frais_pro', 'charges_famille'] as $ligne) {
-            $lignes = $xpath->query('//table//tr[@data-matrice-ligne="'.$ligne.'"]');
-            $this->assertSame(1, $lignes->length, "{$locale} : ligne {$ligne}");
-            $tr = $lignes->item(0);
-
-            $this->assertSame('2027', $tr->getAttribute('data-matrice-exercice'), "{$locale} : exercice de la ligne {$ligne}");
-            $this->assertSame('publie', $tr->getAttribute('data-matrice-statut'), "{$locale} : statut de la ligne {$ligne}");
-
-            $regle = $xpath->query('./th[@scope="row"]', $tr)->item(0);
-            $this->assertNotNull($regle, "{$locale} : en-tête de la ligne {$ligne}");
-            $this->assertStringContainsString('2027', $this->texte($regle), "{$locale} : année visible sur la ligne {$ligne}");
-            $this->assertStringContainsString($statut, $this->texte($regle), "{$locale} : statut de publication sur la ligne {$ligne}");
-        }
-
-        // Prélèvements sociaux et autres lignes inchangés : aucun statut 2027.
-        $this->assertSame(3, $xpath->query('//table//tr[@data-matrice-exercice]')->length, "{$locale} : trois lignes datées seulement");
-        $avecStatut = 0;
-        foreach ($xpath->query('//table//tbody/tr') as $tr) {
-            if (str_contains($this->texte($tr), $statut)) {
-                $avecStatut++;
-            }
-        }
-        $this->assertSame(3, $avecStatut, "{$locale} : statut affiché sur les trois lignes IR seulement");
     }
 
     // ------------------------------------------------------------------
