@@ -42,10 +42,11 @@ Cette version majeure retire l’exercice 2026 du site et de l’API v1. Elle ch
 
 - Depuis le résultat, le bouton « Modifier la simulation » et les liens vers le salaire de base et la cotisation CIMR rouvrent le formulaire avec la saisie. Ils ouvraient un formulaire vide. #398 #438
 - La page des règles affiche le barème et les frais professionnels de 2027. Elle présentait encore ceux de 2026. #297
-- Le site n’annonce plus une précision de 1 MAD pour le calcul du net au brut, qui est exact au centime, ni un taux CIMR différent d’une page à l’autre. #477
+- Le site n’annonce plus une précision de 1 MAD pour le calcul du net au brut. Le net demandé est atteint au centime près, sauf dans certains cas avec des heures supplémentaires, signalés par un avertissement. #477
+- Le site n’affiche plus un taux CIMR différent d’une page à l’autre. #477
 - Le guide du salaire net n’affiche plus « :exercice » à la place de l’année. #477
 - Le profil Journaliste n’annonce plus de frais professionnels majorés, car la loi a supprimé ce régime. #297
-- Un demi-centime est toujours arrondi vers le haut. Le net d’environ 2 % des simulations change d’un centime. La recherche du brut n’annonce plus d’échec pour un écart d’un centime, conforme à sa précision. #449
+- Un demi-centime est toujours arrondi vers le haut. Le net de 1 à 2 % des simulations environ change d’un centime. La recherche du brut n’annonce plus d’échec pour un écart d’un centime, conforme à sa précision. #449
 - La réduction pour charges de famille s’affiche par mois dans la carte du barème. Le montant mensuel portait l’unité « MAD/an ». #454
 - En arabe, les montants de 1 000 MAD et plus s’affichent avec leurs chiffres dans le bon ordre. #440
 - Les tableaux et l’impression restent lisibles en thème sombre. #456
@@ -73,6 +74,8 @@ Cette version majeure retire l’exercice 2026 du site et de l’API v1. Elle ch
 - Les montants changent pour les types `logement`, `voiture_fonction`, `outillage`, `salissure` et `vestimentaire`. Pour une voiture de fonction, `salaire_net` ne comprend plus la valeur de l’avantage. Voir [Indemnités et avantages](API.md#indemnités-et-avantages). #158
 - Dans `detail_indemnites`, `plafond`, `retenu` et `excedent` décrivent l’IR. `plafond_social` et `excedent_social` décrivent la CNSS et l’AMO. #158
 - Un corps JSON mal formé renvoie un 400 au lieu d’un 422. #462
+- `/parametres` ne contient plus l’exercice 2026. Chaque type d’indemnité y donne en plus `plafond_ir` et `plafond_social`. #158 #297
+- Les simulations renvoient sept champs de plus, décrits dans le contrat OpenAPI. Aucun champ existant ne disparaît. #158 #159 #210
 - Les nouveaux champs de saisie sont facultatifs. Sans eux, les unités et les taux de la `v3.10.1` restent appliqués. #159 #210
 
 **Paie de décembre 2026.** Elle n’est plus simulable après la mise à jour. Une instance qui en a encore besoin peut rester sur `v3.10.1`.
@@ -81,7 +84,7 @@ Cette version majeure retire l’exercice 2026 du site et de l’API v1. Elle ch
 
 **Adresse publique.** Vérifiez que `APP_URL` contient l’adresse publique du site : le plan du site et les adresses de référence l’utilisent. #378
 
-**Page Fiabilité.** Elle est supprimée. Son adresse `/fiabilite` redirige de façon permanente vers `/documentation`. Un contrôle automatique qui y cherche un texte doit être adapté. #477
+**Page Fiabilité.** Elle est supprimée. L’ancienne adresse `/fiabilite` redirige de façon permanente vers `/documentation`. Un contrôle automatique qui y cherche un texte doit être adapté. #477
 
 **Limites connues.** Une part employeur de retraite supérieure à 18 % déclenche un avertissement, mais l’excédent n’est pas ajouté à la base de l’IR. L’option de 18 % du revenu global n’est pas calculée. #350
 
