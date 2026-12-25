@@ -3,38 +3,16 @@
 namespace App\Http\Requests\Api\V1;
 
 use App\Http\Requests\PayrollValidation;
-use Illuminate\Contracts\Validation\Validator;
-use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Http\Exceptions\HttpResponseException;
 
-class SimulerNetVersBrutRequest extends FormRequest
+class SimulerNetVersBrutRequest extends SimulationRequest
 {
-    public function authorize(): bool
-    {
-        return true;
-    }
-
     public function rules(): array
     {
         return PayrollValidation::netVersBrutRules();
     }
 
-    public function attributes(): array
+    protected function mode(): string
     {
-        return PayrollValidation::apiAttributes($this->rules());
-    }
-
-    protected function failedValidation(Validator $validator): void
-    {
-        $errors = $validator->errors();
-        $firstMessage = $errors->first();
-
-        throw new HttpResponseException(response()->json([
-            'type' => 'about:blank',
-            'title' => 'Unprocessable Content',
-            'status' => 422,
-            'detail' => $firstMessage,
-            'errors' => $errors->toArray(),
-        ], 422));
+        return 'net_to_gross';
     }
 }

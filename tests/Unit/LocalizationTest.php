@@ -4,6 +4,7 @@ namespace Tests\Unit;
 
 use App\Http\Requests\PayrollValidation;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
 class LocalizationTest extends TestCase
@@ -47,6 +48,34 @@ class LocalizationTest extends TestCase
                 $this->assertArrayHasKey($field, $catalog['attributes'], "{$locale} : nom lisible manquant pour {$field}.");
             }
         }
+    }
+
+    /**
+     * Une clé absente des catalogues s'affiche telle quelle sur la page (#443).
+     * Les clés assemblées à l'exécution restent couvertes par les tests de rendu.
+     */
+    public function test_every_literal_interface_key_used_by_views_and_app_exists(): void
+    {
+        $catalog = ['ui' => require lang_path('fr/ui.php')];
+        $used = 0;
+        $missing = [];
+
+        foreach ([resource_path('views'), app_path()] as $directory) {
+            foreach (File::allFiles($directory) as $file) {
+                preg_match_all('/([\'"])(ui\.[\w.]*\w)\1(?!\s*\.)/', $file->getContents(), $matches);
+
+                foreach ($matches[2] as $key) {
+                    $used++;
+
+                    if (! Arr::has($catalog, $key)) {
+                        $missing[] = "{$file->getRelativePathname()} : {$key}";
+                    }
+                }
+            }
+        }
+
+        $this->assertGreaterThan(0, $used, 'Prémisse : des clés sont relevées dans les vues.');
+        $this->assertSame([], $missing);
     }
 
     private function flattenKeys(array $messages, string $prefix = ''): array

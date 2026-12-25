@@ -23,9 +23,9 @@ return [
 
     'allowed_origins_patterns' => [],
 
-    'allowed_headers' => ['Content-Type', 'Accept', 'X-Requested-With'],
+    'allowed_headers' => ['Content-Type', 'Accept', 'X-Requested-With', 'Prefer'],
 
-    'exposed_headers' => [],
+    'exposed_headers' => ['Preference-Applied'],
 
     'max_age' => 0,
 

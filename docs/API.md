@@ -128,7 +128,7 @@ Verification de l'etat du service.
 ```json
 {
   "status": "ok",
-  "version": "v3.0.1",
+  "version": "vX.Y.Z",
   "timestamp": "2026-06-22T12:00:00+00:00"
 }
 ```
@@ -176,9 +176,26 @@ Restent refuses a `null` (422 sur le champ) : `salaire_base`, `net_cible` et `ty
 
 Dans les deux modes, chaque ligne de `heures_sup` ou d'`indemnites` exige `type` des que sa quantite (`nb_heures` ou `montant`) est un nombre, y compris `0` : sans `type`, la reponse est un 422 sur `heures_sup.N.type` ou `indemnites.N.type`. Une ligne sans `type` reste acceptee si la quantite est omise ou `null`. `openapi.json` exprime cette condition dans le schema de chaque ligne, sans modifier les types, les valeurs permises ni les bornes.
 
-Tout autre champ est ignore par l'API, sans erreur ni avertissement. Les exemples de requete et de reponse de ce document et de `openapi.json` sont verifies contre le moteur par `tests/Feature/Api/V1/OpenApiContractTest.php`.
+Par défaut, tout autre champ est ignoré, sans erreur ni avertissement. Le [mode strict](#rejeter-les-champs-inconnus-301), recommandé à tout nouveau client, le refuse. Les exemples de requete et de reponse de ce document et de `openapi.json` sont verifies contre le moteur par `tests/Feature/Api/V1/OpenApiContractTest.php`.
 
 Chaque montant est borne a 10 000 000 MAD et chaque taux a 100 (bornes techniques, pas reglementaires) : une valeur au-dela renvoie un 422 qui nomme le champ. Des valeurs toutes valides peuvent encore donner un `salaire_net` negatif (retenues superieures a la remuneration) : la reponse reste un 200 et `avertissements` le signale.
+
+### Rejeter les champs inconnus (#301)
+
+Une faute de frappe dans un nom de champ facultatif passe inaperçue par défaut : la simulation répond 200 sans tenir compte de la valeur. Pour la détecter, envoyer sur les deux routes l'en-tête standard `Prefer: handling=strict` ([RFC 7240, section 4.4](https://www.rfc-editor.org/rfc/rfc7240#section-4.4)).
+
+```bash
+curl -X POST https://3omar.ma/api/v1/simuler/brut-vers-net \
+  -H 'Content-Type: application/json' -H 'Prefer: handling=strict' \
+  -d '{"salaire_base": 9000, "type_frais_pro": "commun", "nb_enfant": 2}'
+```
+
+La réponse est alors un 422 au [format d'erreur habituel](#erreur-de-validation-422), sans simulation. Ici, `errors` contient la clé `nb_enfant`.
+
+- Sont refusés : un champ absent du tableau ci-dessus, le champ propre à l'autre sens du calcul (`net_cible` ou `salaire_base`), une clé inconnue dans une ligne (`heures_sup.1.taux`) et une ligne qui n'est pas un objet (`heures_sup.1`).
+- `errors` nomme chaque champ par son chemin JSON. Sa valeur n'est jamais reprise.
+- Les réponses 200 et 422 portent `Preference-Applied: handling=strict`. Si cet en-tête manque, le mode strict n'a pas été appliqué.
+- Sans cette préférence, ou avec `handling=lenient`, le contrat v1 ne change pas. Le rejet par défaut est réservé à une prochaine version majeure de l'API.
 
 ### AMO sur le bulletin
 
@@ -265,6 +282,8 @@ L'API accepte les requetes cross-origin depuis toute origine (`*`).
 
 Methodes autorisees : `GET`, `POST`, `OPTIONS`
 
-En-tetes autorises : `Content-Type`, `Accept`, `X-Requested-With`
+En-têtes autorisés : `Content-Type`, `Accept`, `X-Requested-With`, `Prefer`
+
+En-tête de réponse lisible par un navigateur : `Preference-Applied`
 
 Les credentials ne sont pas pris en charge (`supports_credentials: false`).

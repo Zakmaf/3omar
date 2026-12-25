@@ -230,6 +230,16 @@ class ExerciceParcoursTest extends TestCase
         $this->assertStringContainsString(trans('ui.fiscal_year.retirement_limit', [], $locale), $this->texte($this->xpath($html)->query('//*[@data-limite-retraite]')->item(0)), "{$locale} : limite retraite 2027 affichée");
     }
 
+    #[DataProvider('locales')]
+    public function test_la_fiabilite_affiche_la_limite_retraite_traduite(string $locale): void
+    {
+        $html = $this->withSession(['locale' => $locale])->get('/fiabilite')->assertOk()->getContent();
+        $note = $this->xpath($html)->query('//*[@id="trust-fiscal-years"]//*[@data-limite-retraite]')->item(0);
+
+        $this->assertNotNull($note, "{$locale} : note présente");
+        $this->assertStringContainsString(trans('ui.fiscal_year.retirement_limit', [], $locale), $this->texte($note), "{$locale} : note traduite");
+    }
+
     /**
      * Retour de validation pour un exercice non calculable (2028, trajectoire
      * seule) ou inconnu (1999) : message traduit et
