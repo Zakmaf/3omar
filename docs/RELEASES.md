@@ -35,7 +35,7 @@ Cette version majeure retire l’exercice 2026 du site et de l’API v1. Si vous
 
 ### Mise à jour de la stack
 
-- La CI partage les contrats navigateur entre deux machines, lit la version de Playwright dans `package.json` et n’enregistre plus de cache de build inutilisé. Dependabot regroupe Pint et PHPUnit. #34 #372 #397 #416
+- La CI vérifie que les journaux de l’image ne contiennent ni saisie ni référent. Dependabot ne propose plus que les correctifs de PHP 8.5, jusqu’à la migration vers PHP 8.6. #431 #460
 
 ### Migration
 
