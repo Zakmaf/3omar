@@ -86,6 +86,36 @@ test('employeur : le coût total vient en premier et le public suit les retours'
     await expect(page.locator('#mutuelle_patronale')).toHaveValue('300');
 });
 
+test('retour du navigateur : le public et les charges saisies restent, et repartent à l’identique', async ({ page }) => {
+    await ouvrir(page);
+    await page.getByLabel('Employeur', { exact: true }).check();
+    await page.locator('#salaire_base').fill('11000');
+    await page.locator('#mutuelle_patronale_toggle').uncheck();
+    await page.locator('#mutuelle_patronale').fill('444');
+    await page.locator('.quick-submit-panel button[type="submit"]').click();
+    await page.waitForURL('**/calculateur/calculer');
+    const montants = await page.locator('.result-kpi-value .num').allInnerTexts();
+    await expect(page.locator('[data-employer-missing] li')).toHaveCount(4);
+
+    await page.goBack();
+    await expect(page.getByLabel('Employeur', { exact: true })).toBeChecked();
+    await expect(page.locator('#mutuelle_patronale')).toBeVisible();
+    await expect(page.locator('#mutuelle_patronale')).toHaveValue('444');
+    await page.locator('.quick-submit-panel button[type="submit"]').click();
+    await page.waitForURL('**/calculateur/calculer');
+    expect(await page.locator('.result-kpi-value .num').allInnerTexts()).toEqual(montants);
+    await expect(page.locator('[data-employer-missing] li')).toHaveCount(4);
+});
+
+test('une saisie vidée ne retient pas une rubrique rangée', async ({ page }) => {
+    await ouvrir(page, '/calculateur?public=paie');
+    await page.locator('#step-retenues > summary').click();
+    await page.locator('#retenues_imposees_ir').fill('250');
+    await page.locator('#retenues_imposees_ir').fill('');
+    await page.getByLabel('Salarié', { exact: true }).check();
+    await expect(page.locator('#step-retenues')).toBeHidden();
+});
+
 test('une erreur garde le public et montre le champ refusé', async ({ page }) => {
     await ouvrir(page, '/calculateur?public=employeur');
     await page.locator('#autresRubriques').click();
