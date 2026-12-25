@@ -72,7 +72,7 @@ class ValidationMessagesTest extends TestCase
                 'jours_travailles' => 'Le champ jours travaillés dans le mois doit être un nombre entier.',
                 'heures_sup.0.type' => 'Le champ type des heures supplémentaires (ligne 1) est obligatoire quand des heures sont saisies sur la même ligne.',
                 'indemnites.0.type' => "La valeur du champ type d'indemnité (ligne 1) est invalide.",
-                'indemnites.0.montant' => "Le champ montant de l'indemnité (ligne 1) ne peut pas dépasser 1000000.",
+                'indemnites.0.montant' => "Le champ montant de l'indemnité (ligne 1) ne peut pas dépasser 1\u{00A0}000\u{00A0}000.",
             ]);
     }
 

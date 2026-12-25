@@ -69,6 +69,22 @@
               }
             }
           },
+          "400": {
+            "description": "Corps JSON illisible. Le contenu reçu n'est jamais repris dans la réponse",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RFC7807Error"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Bad Request",
+                  "status": 400,
+                  "detail": "The request body is not valid JSON."
+                }
+              }
+            }
+          },
           "422": {
             "description": "Erreur de validation. Messages toujours en anglais, chaque champ nommé par sa clé JSON (exemple réel : requête sans salaire_base)",
             "headers": {
@@ -168,6 +184,22 @@
                     "converge": true
                   },
                   "avertissements": []
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Corps JSON illisible. Le contenu reçu n'est jamais repris dans la réponse",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RFC7807Error"
+                },
+                "example": {
+                  "type": "about:blank",
+                  "title": "Bad Request",
+                  "status": 400,
+                  "detail": "The request body is not valid JSON."
                 }
               }
             }

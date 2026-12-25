@@ -90,23 +90,6 @@ class PayrollCalculatorService
         return rtrim(rtrim(number_format($taux * 100, 2, ',', ' '), '0'), ',');
     }
 
-    /**
-     * Barème de l'exercice demandé (exercice par défaut sinon). Seul le barème
-     * est requis ici : un exercice prospectif sans frais professionnels reste
-     * refusé par calculer() et resoudreDepuisNet().
-     *
-     * Sans appelant de production (le calcul passe par
-     * appliquerBareme() avec le barème du profil résolu) : point d'entrée
-     * conservé pour les tests de barème par exercice, même résultat.
-     */
-    private function calculerIRAnnuelBrut(float $rniAnnuel, ?int $exercice = null): array
-    {
-        return $this->appliquerBareme(
-            $rniAnnuel,
-            $this->exercices->parametre($exercice ?? $this->exercices->defaut(), 'ir_baremes'),
-        );
-    }
-
     /** Barème progressif annuel (Art. 73 CGI) appliqué aux tranches données. */
     private function appliquerBareme(float $rniAnnuel, array $baremes): array
     {
