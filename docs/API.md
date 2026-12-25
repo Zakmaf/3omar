@@ -18,7 +18,7 @@ Aucune authentification requise. L'API est publique.
 - Un exercice anterieur, dont `2026`, est refuse : 422 sur `exercice`. Il n'est jamais remplace en silence.
 - 2028 a 2031 : declares (trajectoire du bareme seule), non calculables : 422 sur `exercice`.
 - Statut : `publie`. Source : loi de finances n° 60-26, promulguee par le dahir n° 1.26.95 du 10 decembre 2026 et publiee au [Bulletin officiel n° 7568 bis du 11 decembre 2026](https://www.sgg.gov.ma/BO/AR/3111/2026/BO_7568-bis_Ar.pdf). Elle s'applique aux revenus acquis a compter du 1er janvier 2027. Cotisations sociales, SMIG et indemnites gardent les derniers parametres publies.
-- Limite (frontiere #350) : les regles 2027 des contrats d'assurance retraite (CGI 28-III-A et 57-11°) ne sont pas modelisees. Toute saisie de retraite ajoute un avertissement dans `avertissements`.
+- Assurance retraite 2027 (#350) : une `rc_part_employeur` au-delà de 18 % du net imposable (CGI 57-11°) ajoute un avertissement dans `avertissements`, sans changer les montants. L'option de 18 % du revenu global (CGI 28-III-A) n'est pas calculée.
 
 ### Rupture de contrat (#297)
 
@@ -150,6 +150,7 @@ Le champ `version` reflete toujours la version de l'application actuellement dep
 | `amo_mode` | string ou null | `standard`, `sans_prelevement` ou `personnalise`. Un mode explicite prime sur l’ancien booléen. |
 | `amo_taux_salarie_personnalise` | boolean | Compatibilité sans mode ou avec mode nul. Si vrai, active le taux saisi, nul par défaut. Sinon, le taux standard reste actif. |
 | `amo_taux_salarie` | number (0-100) | Pourcentage obligatoire en mode `personnalise`. Les modes `standard` et `sans_prelevement` ignorent sa valeur. |
+| `amo_exoneration_partielle` | boolean ou null | Exonération partielle de l’employeur. Avec le mode `sans_prelevement`, limite la part patronale à la solidarité de 1,85 %. Sans effet dans les autres modes. |
 | `retraite_complementaire_mensuel` | number (0-10000000) | Retraite complementaire (MAD) |
 | `rc_mode` | string ou null | `paie` prélève la totalité et applique la déduction admissible. `paie_sans_deduction` prélève sans avantage fiscal. `hors_paie` ne modifie ni la paie ni son IR. Absent ou null conserve le calcul historique. |
 | `rc_part_employeur` | number (0-10000000) | Part employeur retraite complementaire (MAD) |
@@ -178,7 +179,7 @@ Dans les deux modes, chaque ligne de `heures_sup` ou d'`indemnites` exige `type`
 
 Par défaut, tout autre champ est ignoré, sans erreur ni avertissement. Le [mode strict](#rejeter-les-champs-inconnus-301), recommandé à tout nouveau client, le refuse. Les exemples de requete et de reponse de ce document et de `openapi.json` sont verifies contre le moteur par `tests/Feature/Api/V1/OpenApiContractTest.php`.
 
-Chaque montant est borne a 10 000 000 MAD et chaque taux a 100 (bornes techniques, pas reglementaires) : une valeur au-dela renvoie un 422 qui nomme le champ. Des valeurs toutes valides peuvent encore donner un `salaire_net` negatif (retenues superieures a la remuneration) : la reponse reste un 200 et `avertissements` le signale.
+Chaque montant est borne a 10 000 000 MAD, sauf `indemnites[].montant`, borne a 1 000 000 MAD par ligne, et chaque taux a 100. Ces bornes de saisie sont techniques : ce ne sont ni des limites reglementaires, ni les plafonds d'exoneration des indemnites. Une valeur au-dela renvoie un 422 qui nomme le champ, par exemple `indemnites.0.montant`. Des valeurs toutes valides peuvent encore donner un `salaire_net` negatif (retenues superieures a la remuneration) : la reponse reste un 200 et `avertissements` le signale.
 
 ### Rejeter les champs inconnus (#301)
 
@@ -199,7 +200,7 @@ La réponse est alors un 422 au [format d'erreur habituel](#erreur-de-validation
 
 ### AMO sur le bulletin
 
-Les deux routes permettent de reproduire une absence de retenue avec `"amo_mode": "sans_prelevement"`. La réponse renvoie `amo_mode`, les taux appliqués en fractions (`amo_taux_salarie`, `amo_taux_patronal`) et les montants en MAD (`cotisation_amo`, `cout_amo_patronal`). Sur 10 000 MAD soumis, ce choix donne 0 et 411 MAD. Le taux patronal standard reste une hypothèse. Le message dans `avertissements` invite à vérifier les deux parts. Voir [les hypothèses de paie](CALCUL.md#amo-sur-le-bulletin).
+Les deux routes permettent de reproduire une absence de retenue avec `"amo_mode": "sans_prelevement"`. La réponse renvoie `amo_mode`, les taux appliqués en fractions (`amo_taux_salarie`, `amo_taux_patronal`) et les montants en MAD (`cotisation_amo`, `cout_amo_patronal`). Sur 10 000 MAD soumis, ce choix donne 0 et 411 MAD. Le taux patronal standard reste une hypothèse. Le message dans `avertissements` invite à vérifier les deux parts. Avec `"amo_exoneration_partielle": true`, la part employeur passe à 185 MAD et la réponse renvoie `amo_exoneration_partielle: true`. Voir [les hypothèses de paie](CALCUL.md#amo-sur-le-bulletin).
 
 ### Provenance fiscale
 
@@ -237,6 +238,21 @@ En cas de depassement, l'API retourne un statut **429** :
 ## Format d'erreur (RFC 7807)
 
 Toutes les erreurs API suivent le format RFC 7807 (Problem Details for HTTP APIs).
+
+### Corps JSON illisible (400)
+
+Un corps envoyé avec `Content-Type: application/json` mais mal formé n'est pas simulé :
+
+```json
+{
+  "type": "about:blank",
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "The request body is not valid JSON."
+}
+```
+
+Un corps vide ou un JSON valide auquel il manque un champ obligatoire donne un 422.
 
 ### Erreur de validation (422)
 

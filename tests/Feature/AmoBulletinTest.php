@@ -62,4 +62,28 @@ class AmoBulletinTest extends TestCase
             ->assertOk()->assertViewHas('simulation_restored', true)
             ->assertSee('value="sans_prelevement" selected', false);
     }
+
+    public function test_l_exoneration_partielle_suit_l_api_le_lien_et_le_resultat(): void
+    {
+        $saisie = self::CAS + ['amo_mode' => 'sans_prelevement', 'amo_exoneration_partielle' => true];
+
+        $this->postJson('/api/v1/simuler/brut-vers-net', $saisie)->assertOk()
+            ->assertJsonPath('amo_exoneration_partielle', true)
+            ->assertJsonPath('amo_taux_patronal', 0.0185)
+            ->assertJsonPath('cout_amo_patronal', 185);
+        $this->postJson('/api/v1/simuler/brut-vers-net', ['amo_exoneration_partielle' => 'peut-être'] + $saisie)
+            ->assertUnprocessable()->assertJsonValidationErrors('amo_exoneration_partielle');
+
+        $lien = app(SimulationCodec::class)->encode($saisie);
+        $this->assertTrue((bool) app(SimulationCodec::class)->decode($lien)['amo_exoneration_partielle']);
+        $this->get('/calculateur?s='.$lien)->assertOk()
+            ->assertSee('<option value="1" selected>'.e(__('ui.calculator.amo_exemption_yes')), false);
+
+        $this->withoutMiddleware(ValidateCsrfToken::class);
+        foreach (['fr', 'en', 'ar', 'es'] as $langue) {
+            $this->withSession(['locale' => $langue])->post('/calculateur/calculer', $saisie)->assertOk()
+                ->assertSee(__('ui.result.amo_partial_exemption', [], $langue))
+                ->assertDontSee(__('ui.result.amo_standard_assumed', [], $langue));
+        }
+    }
 }

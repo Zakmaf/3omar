@@ -31,6 +31,27 @@ abstract class SimulationRequest extends FormRequest
     }
 
     /**
+     * Un corps annoncé en JSON mais illisible serait lu comme une saisie vide :
+     * le client recevrait un 422 sur un champ obligatoire qu'il a pourtant
+     * envoyé. Le contenu reçu n'est jamais repris dans la réponse.
+     */
+    protected function prepareForValidation(): void
+    {
+        $corps = $this->getContent();
+
+        if (! $this->isJson() || trim($corps) === '' || json_validate($corps)) {
+            return;
+        }
+
+        throw new HttpResponseException(response()->json([
+            'type' => 'about:blank',
+            'title' => 'Bad Request',
+            'status' => 400,
+            'detail' => 'The request body is not valid JSON.',
+        ], 400));
+    }
+
+    /**
      * En mode strict, chaque champ inconnu s'ajoute aux autres erreurs sous son
      * chemin JSON. Sa valeur n'est jamais reprise.
      *

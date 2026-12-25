@@ -441,7 +441,9 @@
 
     <script>
     (function() {
-        var s = localStorage.getItem('theme');
+        // Un navigateur peut refuser le stockage : la page garde alors le thème du système.
+        var s = null;
+        try { s = localStorage.getItem('theme'); } catch (e) {}
         var t = s || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
         document.documentElement.setAttribute('data-bs-theme', t);
     })();
@@ -657,6 +659,10 @@
     var toggle = document.getElementById('themeToggle');
     var icon = document.getElementById('themeIcon');
 
+    // Choix du visiteur, gardé en mémoire si le navigateur refuse le stockage.
+    var themeChoisi = null;
+    try { themeChoisi = localStorage.getItem('theme'); } catch (e) {}
+
     function updateIcon() {
         var isDark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
         icon.className = isDark ? 'bi bi-moon-fill' : 'bi bi-sun-fill';
@@ -668,7 +674,8 @@
             var current = document.documentElement.getAttribute('data-bs-theme');
             var next = current === 'dark' ? 'light' : 'dark';
             document.documentElement.setAttribute('data-bs-theme', next);
-            localStorage.setItem('theme', next);
+            themeChoisi = next;
+            try { localStorage.setItem('theme', next); } catch (e) {}
             updateIcon();
         });
     }
@@ -688,7 +695,7 @@
     });
 
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function(e) {
-        if (!localStorage.getItem('theme')) {
+        if (!themeChoisi) {
             document.documentElement.setAttribute('data-bs-theme', e.matches ? 'dark' : 'light');
             updateIcon();
         }

@@ -1042,7 +1042,9 @@
                             <tr class="row-patron" data-amo-employer>
                                 <td class="px-3 py-2">
                                     {{ __('ui.result.amo_employer') }}
-                                    @if($r['amo_taux_salarie_personnalise'])
+                                    @if($r['amo_exoneration_partielle'])
+                                    <br><small class="result-muted">{{ __('ui.result.amo_partial_exemption') }}</small>
+                                    @elseif($r['amo_taux_salarie_personnalise'])
                                     <br><small class="result-muted">{{ __('ui.result.amo_standard_assumed') }}</small>
                                     @else
                                     <span class="badge text-bg-light badge-legal ms-1">{{ $transNum('ui.result.legal_law', ['number' => '65-00']) }}</span>

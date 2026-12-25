@@ -340,7 +340,7 @@ class GoldenPayrollTest extends TestCase
         $this->assertSame(15052.55, $r['cout_total_employeur']);
 
         // 6. Seul avertissement : règles de retraite 2027 non modélisées (#350), dès qu'une CIMR est saisie.
-        $this->assertCount(1, $r['avertissements']);
-        $this->assertStringContainsString('28-III-A', $r['avertissements'][0]);
+        // CIMR et retraite dans les limites modélisées : rien à signaler (#350).
+        $this->assertSame([], $r['avertissements']);
     }
 }

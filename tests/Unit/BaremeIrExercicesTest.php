@@ -2,6 +2,7 @@
 
 namespace Tests\Unit;
 
+use App\Services\ExercicesFiscaux;
 use App\Services\PayrollCalculatorService;
 use Tests\TestCase;
 
@@ -21,11 +22,11 @@ class BaremeIrExercicesTest extends TestCase
     public function test_le_bareme_2027_s_applique_avec_ou_sans_exercice_explicite(): void
     {
         $calculator = app(PayrollCalculatorService::class);
-        $methode = new \ReflectionMethod(PayrollCalculatorService::class, 'calculerIRAnnuelBrut');
+        $methode = new \ReflectionMethod(PayrollCalculatorService::class, 'appliquerBareme');
 
-        $explicite = $methode->invoke($calculator, 196350.36, 2027);
+        $explicite = $methode->invoke($calculator, 196350.36, app(ExercicesFiscaux::class)->parametre(2027, 'ir_baremes'));
 
         $this->assertSame(39249.63, $explicite['montant']);
-        $this->assertSame($explicite, $methode->invoke($calculator, 196350.36));
+        $this->assertSame($explicite, $methode->invoke($calculator, 196350.36, config('payroll.ir.baremes')));
     }
 }
