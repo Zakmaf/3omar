@@ -318,6 +318,7 @@
             'cimr' => __('ui.result.chart_cimr'),
             'ir' => __('ui.result.chart_ir'),
             'retenues' => __('ui.result.chart_deductions'),
+            'nature' => __('ui.result.in_kind_line'),
         ];
         $marginalRate = round($r['tranche_ir']['taux'] * 100);
 
@@ -623,6 +624,13 @@
                 <span class="result-flow-amount" style="color:var(--s-succ)">{{ $money($r['total_indemnites']) }}</span>
             </li>
             @endif
+            @if($r['total_avantages_nature'] > 0)
+            <li>
+                <span class="result-flow-op">−</span>
+                <span class="result-label">{{ __('ui.result.in_kind_line') }}</span>
+                <span class="result-flow-amount result-muted">{{ $money($r['total_avantages_nature']) }}</span>
+            </li>
+            @endif
             @if(($r['total_retenues'] ?? 0) > 0)
             <li>
                 <span class="result-flow-op">−</span>
@@ -779,7 +787,7 @@
                         <tr class="row-brut">
                             <td class="px-3 py-2">
                                 {{ __('ui.result.excess_allowances') }}
-                                <span class="badge text-bg-light badge-legal ms-1">{{ $transNum('ui.result.legal_order', ['number' => '1314-25']) }}</span>
+                                <span class="badge text-bg-light badge-legal ms-1">{{ $transNum('ui.result.legal_cgi', ['article' => '57']) }}</span>
                             </td>
                             <td class="text-end px-3 py-2 result-muted">-</td>
                             <td class="text-end px-3 py-2 result-muted">-</td>
@@ -806,7 +814,7 @@
                             <td class="px-3 py-2">
                                 {{ __('ui.result.cnss_employee') }}
                                 <span class="badge text-bg-light badge-legal ms-1">{{ $transNum('ui.result.legal_dahir', ['number' => '1-72-184']) }}</span>
-                                @if($r['total_avantages_cnss_exoneres'] > 0)
+                                @if($r['assiette_sociale'] !== $r['sbi'])
                                 <br><small class="result-muted">{{ __('ui.result.cnss_base_note') }}</small>
                                 @endif
                             </td>
@@ -859,7 +867,7 @@
                                 <br><small class="result-muted">{{ $fpRegimeDetail }}{{ $r['fp_plafonne'] ? ' - '.__('ui.result.pro_fees_capped') : '' }}</small>
                                 <span class="badge text-bg-light badge-legal ms-1">{{ $transNum('ui.result.legal_cgi', ['article' => '59']) }}</span>
                             </td>
-                            <td class="text-end px-3 py-2 result-muted"><span class="num">{{ $fmt($r['sbi']) }}</span></td>
+                            <td class="text-end px-3 py-2 result-muted"><span class="num">{{ $fmt($r['assiette_frais_pro']) }}</span></td>
                             <td class="text-end px-3 py-2 result-muted"><span class="num">{{ round($r['taux_fp'] * 100) }}%</span></td>
                             <td class="text-end px-3 py-2 result-muted fst-italic"><span class="num">− {{ $fmt($r['frais_pro']) }}</span></td>
                         </tr>
@@ -930,20 +938,28 @@
 
                         {{-- Indemnités --}}
                         @foreach($r['detail_indemnites'] as $ind)
-                        <tr class="row-indem">
+                        <tr class="row-indem" data-indemnite="{{ $ind['type'] }}">
                             <td class="px-3 py-2">
-                                {{ __('ui.result.allowance_line', ['label' => $ind['label']]) }}
-                                @if($ind['depasse'])
-                                <span class="badge text-bg-warning ms-1">{{ $transNum('ui.result.capped_at', ['cap' => $fmt($ind['plafond'], 0)]) }}</span>
-                                <br><small class="result-muted">{{ $transNum('ui.result.excess_reintegrated', ['amount' => $fmt($ind['excedent'])]) }}</small>
+                                {{ __("ui.allowances.types.{$ind['type']}.label") }}
+                                @if($ind['nature'])
+                                <span class="badge text-bg-warning ms-1">{{ __('ui.result.in_kind_badge') }}</span>
                                 @endif
                                 <span class="badge text-bg-light badge-legal ms-1">{{ $transNum('ui.result.legal_order', ['number' => '1314-25']) }}</span>
+                                <br><small class="result-muted">{{ $transNum('ui.result.allowance_split', ['ir' => $fmt($ind['excedent']), 'social' => $fmt($ind['excedent_social'])]) }}</small>
                             </td>
-                            <td class="text-end px-3 py-2 result-muted"><span class="num">{{ __('ui.result.ceiling_label') }} {{ $fmt($ind['plafond'], 0) }}</span></td>
+                            <td class="text-end px-3 py-2 result-muted"><span class="num">{{ $fmt($ind['declare']) }}</span></td>
                             <td class="text-end px-3 py-2 result-muted">{{ __('ui.result.exempt') }}</td>
                             <td class="text-end px-3 py-2 fw-semibold" style="color:var(--s-succ)"><span class="num">+ {{ $fmt($ind['retenu']) }}</span></td>
                         </tr>
                         @endforeach
+                        @if($r['total_avantages_nature'] > 0)
+                        <tr class="row-retenue" data-avantages-nature>
+                            <td class="px-3 py-2">{{ __('ui.result.in_kind_line') }}</td>
+                            <td class="text-end px-3 py-2 result-muted">-</td>
+                            <td class="text-end px-3 py-2 result-muted">-</td>
+                            <td class="text-end px-3 py-2 fw-semibold" style="color:var(--s-tax)"><span class="num">− {{ $fmt($r['total_avantages_nature']) }}</span></td>
+                        </tr>
+                        @endif
 
                         {{-- Retenues diverses --}}
                         @if(($r['input']['rc_mode'] ?? null) === 'hors_paie' && $r['rc_annuel'] > 0)

@@ -75,6 +75,7 @@ return [
         'indemnites.*.type' => "type d'indemnité (ligne :position)",
         'indemnites.*.montant' => "montant de l'indemnité (ligne :position)",
         'avantages_cnss' => 'avantages CNSS exonérés',
+        'aides_sociales_deja_versees' => 'aides sociales déjà versées cette année',
         'exercice' => 'exercice fiscal',
         'autres_retenues' => 'autres retenues',
         'cimr_taux_employeur_inconnu' => 'taux CIMR employeur inconnu',

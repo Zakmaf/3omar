@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Rules\CategorieFraisProSupportee;
+use App\Rules\IndemnitesCompatibles;
 use App\Rules\TauxSelonUnite;
 use App\Services\ExercicesFiscaux;
 use App\Services\ModeAmo;
@@ -60,8 +61,10 @@ class PayrollValidation
             'heures_sup.*.type' => 'required_with:heures_sup.*.nb_heures|in:semaine_diurne,semaine_nocturne,repos_diurne,repos_nocturne',
             'heures_sup.*.nb_heures' => 'nullable|numeric|min:0|max:744',
             'indemnites' => 'nullable|array|max:10',
-            'indemnites.*.type' => ['required_with:indemnites.*.montant', 'distinct', Rule::in(array_keys(config('payroll.indemnites')))],
+            'indemnites.*.type' => ['required_with:indemnites.*.montant', 'distinct', Rule::in(array_keys(config('payroll.indemnites'))), new IndemnitesCompatibles],
             'indemnites.*.montant' => 'nullable|numeric|min:0|max:1000000',
+            // Aides sociales ponctuelles : cumul de l'année avant ce mois (#54).
+            'aides_sociales_deja_versees' => 'nullable|numeric|min:0|max:'.self::MONTANT_MAX,
             'avantages_cnss' => 'nullable|numeric|min:0|max:'.self::MONTANT_MAX,
             'exercice' => static::exerciceRules(),
         ];
@@ -234,7 +237,7 @@ class PayrollValidation
             'assurance_at_taux', 'assurance_at_unite',
             'assurance_rc_pro', 'assurance_rc_pro_unite',
             'retenues_exonerees_ir', 'retenues_imposees_ir',
-            'heures_sup', 'indemnites',
+            'heures_sup', 'indemnites', 'aides_sociales_deja_versees',
             'jours_travailles',
             'avantages_cnss',
             'exercice',

@@ -13,21 +13,22 @@ Périmètre : salarié du secteur privé marocain. Relevé documentaire du 15 d�
 
 ## Indemnités et avantages
 
-L’[art. 57-1° du CGI, folio 89 (PDF 88)][ir] exige que les frais professionnels soient justifiés et exclut les bénéficiaires des forfaits de l’art. 59-I-B et C. Cette rédaction reste applicable aux revenus acquis jusqu’au 31 décembre 2029 ([BO n° 7568 bis][bo], art. 7-IV-6, p. 9566). La [note de service DGI du 13 mars 2017][note] est une doctrine fiscale historique, consultée sur le site de l’Ordre régional des experts-comptables. Les références sociales ci-dessous proviennent de l’[arrêté 1314.25 du 19 mai 2025][arrete], BO 7443 du 29 septembre 2025, applicable selon le [communiqué CNSS du 1er octobre 2025][communique]. Les montants IR et sociaux ne se déduisent pas les uns des autres.
+Le moteur applique un plafond distinct à l’IR et au social. Les conditions sont supposées remplies : toutes les lignes restent des **hypothèses de simulation**. « Annexe » désigne l’annexe de l’[arrêté n° 1314-25][arrete].
 
-Le moteur applique actuellement un seul plafond par indemnité aux deux assiettes. Pour `avantages_cnss` il reçoit un total, sans nature ni plafond légal. Toutes les lignes restent des **hypothèses de simulation**. Les limites citées de la note DGI décrivent la note, non une confirmation de leur applicabilité actuelle.
-
-| Rubrique et plafond simulé | IR : texte ou doctrine à rapprocher | Social : annexe de l’arrêté (pages imprimées) | Cas non couverts par la preuve |
+| Type du simulateur | IR | Social | Condition à vérifier |
 |---|---|---|---|
-| `transport` : 500 MAD/mois | Note DGI, p. 3 : 500 MAD en ville ou 750 MAD hors périmètre urbain, avec conditions | N° 3, p. 7326 : 500 ou 750 MAD/mois ; distance d’au moins 2 km ; conditions si transport assuré ou véhicule fourni | Ville/hors ville, distance limite, transport fourni et exception du point de ramassage. Le [test moteur][moteur] couvre le plafond unique et les doublons, pas ces conditions. |
-| `panier` : 35,84 MAD/jour travaillé | Note DGI, p. 6 : deux fois le SMIG horaire et non-cumul avec les bons | N° 12-14, p. 7327 : panier à deux fois le SMIG horaire par jour travaillé, sous conditions de cantine et de bons | Jours réels, cantine, bons et non-cumul. Le [test moteur][moteur] couvre la multiplication par les jours travaillés. |
-| `representation` : 10 % du salaire de base | Note DGI, p. 5 : même taux pour les fonctions visées | N° 9, p. 7327 : 10 % du salaire de base pour les fonctions visées | Fonctions éligibles séparément dans chaque régime ; juste en dessous, au plafond et au-dessus. |
-| `salissure` : 200 MAD/mois | Note DGI, p. 5 : 210 MAD/mois pour certains travaux ; montant actualisé à confirmer | N° 30, p. 7330 : salissure et usure des vêtements, 14 fois le minimum horaire légal pour 26 jours de travail, sous conditions | Nature des travaux, jours et éventuel partage du plafond avec l’usure. |
-| `outillage` : 200 MAD/mois | Note DGI, p. 5 : 100 MAD/mois pour les ouvriers propriétaires ; montant actualisé à confirmer | N° 29, p. 7330 : 7 fois le minimum horaire légal pour 26 jours de travail, avec outillage personnel utilisé | Propriété et usage requis, proratisation et deux plafonds distincts. |
-| `vestimentaire` : 200 MAD/mois | La note DGI, p. 5, rapproche l’usure des vêtements de la salissure, pas de toute prime vestimentaire | N° 30, p. 7330 : vise le travail salissant et l’usure, pas un deuxième plafond générique | Distinguer vêtement fourni, indemnité et usure ; tester un cumul avec `salissure`. |
-| `logement` : 10 % du salaire de base | [CGI art. 56 et 57][ir] : distinguer avantage, indemnité et exonérations spécifiques. La note DGI, p. 7, vise notamment des intérêts de prêt, pas un forfait général de logement. | Le n° 22, p. 7328, vise les intérêts de prêts, pas ce forfait générique. | Qualifier espèces, nature ou prêt ; pas de preuve identifiée pour une exonération générale à 10 %. |
-| `voiture_fonction` : 10 % du salaire de base | Note DGI, p. 4 : distingue service et fonction et conditionne le traitement aux fonctions du bénéficiaire | N° 5, p. 7326 : usage professionnel et restitution, ou mise à disposition permanente sous conditions ; pas de forfait général à 10 %. | Fonction, affectation, usage et non-cumul ; distinguer avantage en nature et montant versé. |
-| `avantages_cnss` : total mensuel déclaré pour les primes de scolarité, d’Aïd, de naissance ou assimilées | CGI art. 57 et note DGI, p. 7 : 2 500 MAD/an toutes occasions réunies pour les gratifications sociales admissibles. Le moteur ne distingue pas cette catégorie et intègre le total au SBI. | N° 17, p. 7328 : 5 000 MAD/an par salarié, toutes occasions visées réunies. Le modèle exclut le total déclaré sans vérifier le cumul. | Tester les deux seuils annuels et les événements cumulés ; ne pas diviser chaque prime en douze pour en déduire son admissibilité. Les [tests actuels][moteur] couvrent le routage du montant, pas le cumul. |
+| `transport`, `transport_hors_urbain` | [Note DGI][note], p. 5 : 500 ou 750 MAD par mois | Annexe, point 3 : 500 ou 750 MAD | Zone du lieu de travail, distance de 2 km, transport fourni. |
+| `panier` | Note DGI, p. 8 : deux SMIG horaires par jour | Annexe, point 12 : identique | Jours travaillés, absence de cantine et de titre. |
+| `titres_restaurant` | [CGI art. 57-13°][ir] : 40 MAD par jour, 20 % du SBI au plus | Annexe, point 13 : deux SMIG horaires par jour | Titres accordés à tous les salariés, sans panier. |
+| `representation` | Note DGI, p. 7 : 10 % du salaire de base | Annexe, point 9 : 10 % | Fonction visée. L’intitulé du poste ne suffit pas. |
+| `outillage` | Note DGI, p. 7 et 11 : 100 MAD, montant indexé | Annexe, point 29 : 7 SMIG horaires pour 26 jours | Outils personnels requis. Montant indexé actuel à confirmer. |
+| `salissure`, `vestimentaire` | Note DGI, p. 7 et 11 : 210 MAD, usure comprise, montant indexé | Annexe, point 30 : 14 SMIG horaires pour 26 jours | Une seule enveloppe. Montant indexé actuel à confirmer. |
+| `logement`, `logement_nature` | CGI art. 56 et 58-I : imposable, valeur réelle si fourni | Aucun forfait établi | Un hébergement de mission suit d’autres règles. |
+| `voiture_fonction` | CGI art. 56 et 58-I : usage privé imposable | Annexe, point 5 : cas exclus sous conditions | Ne pas saisir une voiture de service restituée le soir. |
+| `aide_sociale` | Note DGI, p. 9 : 2 500 MAD par an, toutes occasions | Annexe, point 17 : 5 000 MAD par an, toutes occasions | Nature de l’aide et cumul de l’année. |
+| `avantages_cnss` | Imposable en totalité | Exclu en totalité | Total déclaré par l’utilisateur, sans contrôle de plafond. |
+
+L’article 57-1° modifié s’applique aux revenus acquis à compter du 1er janvier 2030 ([Bulletin officiel n° 7568 bis](https://www.sgg.gov.ma/BO/AR/3111/2026/BO_7568-bis_Ar.pdf), p. 9543 et 9566). Le simulateur ne l’applique pas.
 
 ## CIMR et assurance retraite
 
@@ -38,7 +39,7 @@ Le moteur applique actuellement un seul plafond par indemnité aux deux assiette
 
 ## Cotisations patronales
 
-Pour la qualification des rémunérations, lire le dahir 1-72-184, art. 19, avec la [loi 02.24, BO 7383][loi02], le [décret 2.25.266, art. 3, BO 7399][decret] et l’[arrêté 1314.25][arrete]. Le simulateur part d’une assiette commune (SBI moins le total `avantages_cnss`), mais le recouvrement par un même organisme n’établit pas une assiette juridique commune.
+Pour la qualification des rémunérations, lire le dahir 1-72-184, art. 19, avec la [loi 02.24, BO 7383][loi02], le [décret 2.25.266, art. 3, BO 7399][decret] et l’[arrêté 1314.25][arrete]. Le simulateur part d’une assiette sociale commune, distincte du SBI, mais le recouvrement par un même organisme n’établit pas une assiette juridique commune.
 
 | Prélèvement | Référence et traitement simulé | Statut, preuves et réserve |
 |---|---|---|

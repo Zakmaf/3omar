@@ -10,7 +10,7 @@ use App\Http\Requests\PayrollValidation;
  * Séquence réglementaire :
  *  0. Ancienneté = salaire_base × taux (Art. 350 Code du Travail)
  *  1. SBI = salaire_base + primes + heures_sup
- *         + excédent des indemnités au-delà des plafonds (part imposable)
+ *         + part des indemnités et avantages soumise à l'IR
  *  2. CNSS salarié = min(SBI, plafond) × 4,48%      (Dahir 1-72-184)
  *  3. AMO salarié  = SBI × 2,26%                    (Loi 65-00)
  *  4. CIMR salarié = SBI × taux_choisi               (Art. 28-III CGI)
@@ -22,7 +22,7 @@ use App\Http\Requests\PayrollValidation;
  *          − déduction charges de famille             (Art. 74 CGI)
  *  9. Indemnités exonérées (dans la limite des plafonds — Arrêté 1314-25)
  * 10. Avantages CNSS exonérés : imposables IR, exclus de CNSS/AMO
- * 11. Net  = SBI − CNSS − AMO − CIMR_salarié − IR + Indemnités exonérées − Retenues
+ * 11. Net  = SBI − CNSS − AMO − CIMR_salarié − IR + Indemnités exonérées − Avantages en nature − Retenues
  * 12. Coût employeur = brut total versé + cotisations patronales + CIMR employeur
  */
 class PayrollCalculatorService
@@ -128,20 +128,84 @@ class PayrollCalculatorService
         return ['montant' => $this->r2($ir), 'tranche' => $tranche];
     }
 
-    private function plafondIndemnite(string $type, float $salaireBase, int $joursTravailles): float
+    /**
+     * Plafond d'une indemnité pour un régime, IR ou social (#158). Sans clé,
+     * aucune exonération ; avec plusieurs clés, la plus basse s'applique.
+     *
+     * @param  array<string, float|int>  $regle
+     */
+    private function plafondIndemnite(array $regle, float $salaireBase, int $joursTravailles, float $brutAvant, float $dejaVerse): float
     {
-        $config = config("payroll.indemnites.{$type}");
-        if (! $config) {
-            return 0.0;
-        }
-        if ($config['base_salaire']) {
-            return $this->r2($salaireBase * $config['pct']);
-        }
-        if (! empty($config['par_jour'])) {
-            return $this->r2($config['montant'] * $joursTravailles);
+        $plafonds = [];
+
+        foreach ($regle as $cle => $valeur) {
+            $plafonds[] = match ($cle) {
+                'mois' => $valeur,
+                'jour' => $valeur * $joursTravailles,
+                // Plafond écrit pour 26 jours : prorata en dessous, jamais au-delà.
+                'mois_26j' => $valeur * min($joursTravailles, 26) / 26,
+                'pct_base' => $salaireBase * $valeur,
+                'pct_brut' => $brutAvant * $valeur,
+                // Part annuelle restante : l'excédent déjà réintégré ne l'est pas deux fois.
+                'an' => max(0.0, $valeur - $dejaVerse),
+                default => throw new \InvalidArgumentException("payroll.indemnites : {$cle}"),
+            };
         }
 
-        return (float) $config['montant'];
+        return $plafonds === [] ? 0.0 : $this->r2(min($plafonds));
+    }
+
+    /**
+     * Répartit chaque indemnité ou avantage entre part exonérée et part soumise,
+     * séparément pour l'IR et pour le social (#158, #127, #54).
+     *
+     * @param  array<string, float>  $parType  montants déclarés, dans l'ordre de saisie
+     * @return list<array<string, mixed>>
+     */
+    private function detaillerIndemnites(array $parType, float $salaireBase, int $joursTravailles, float $brutHorsIndemnites, float $dejaVerse): array
+    {
+        $config = config('payroll.indemnites');
+        // Les titres-restaurant sont bornés par le brut imposable : calculés en
+        // dernier, sur le brut avant leur propre excédent, donc sans circularité.
+        $ordre = array_keys($parType);
+        usort($ordre, fn (string $a, string $b): int => isset($config[$a]['plafond_ir']['pct_brut']) <=> isset($config[$b]['plafond_ir']['pct_brut']));
+
+        $lignes = [];
+        $consomme = [];
+        $brutAvant = $brutHorsIndemnites;
+
+        foreach ($ordre as $type) {
+            $cfg = $config[$type];
+            $montant = $parType[$type];
+            $parts = [];
+
+            foreach (['plafond_ir', 'plafond_social'] as $regime) {
+                $plafond = $this->plafondIndemnite($cfg[$regime], $salaireBase, $joursTravailles, $brutAvant, $dejaVerse);
+                // Salissure et vêtements partagent une enveloppe : la seconde ligne a le reste.
+                $enveloppe = $cfg['enveloppe'] ?? $type;
+                $plafond = $this->r2(max(0.0, $plafond - ($consomme[$enveloppe][$regime] ?? 0.0)));
+                $exonere = $this->r2(min($montant, $plafond));
+                $consomme[$enveloppe][$regime] = ($consomme[$enveloppe][$regime] ?? 0.0) + $exonere;
+                $parts[$regime] = ['plafond' => $plafond, 'exonere' => $exonere, 'soumis' => $this->r2($montant - $exonere)];
+            }
+
+            $brutAvant = $this->r2($brutAvant + $parts['plafond_ir']['soumis']);
+            $lignes[$type] = [
+                'type' => $type,
+                'label' => $cfg['label'],
+                'declare' => $montant,
+                // Régime IR : clés historiques, sens inchangé.
+                'plafond' => $parts['plafond_ir']['plafond'],
+                'retenu' => $parts['plafond_ir']['exonere'],
+                'excedent' => $parts['plafond_ir']['soumis'],
+                'depasse' => $parts['plafond_ir']['soumis'] > 0,
+                'nature' => $cfg['versement'] === 'nature',
+                'plafond_social' => $parts['plafond_social']['plafond'],
+                'excedent_social' => $parts['plafond_social']['soumis'],
+            ];
+        }
+
+        return array_map(fn (string $type): array => $lignes[$type], array_keys($parType));
     }
 
     public function resoudreDepuisNet(array $input): array
@@ -464,61 +528,63 @@ class PayrollCalculatorService
             $totalHS = $this->r2($totalHS + $montant);
         }
 
+        // Avantages CNSS exonérés : versés, imposables à l'IR, exclus du social.
+        $totalAvantagesCnssExoneres = $this->r2($avantagesCnss);
+
         // ---------------------------------------------------------------------
-        // Indemnités (Arrêté n° 1314-25) — traitées avant le SBI car l'excédent
-        // au-delà du plafond légal est imposable : il est réintégré dans le SBI
-        // (soumis à CNSS/AMO/IR), seule la part plafonnée reste exonérée.
+        // Indemnités et avantages (#158) : pour chaque ligne, la part soumise à
+        // l'IR et la part soumise au social sont calculées séparément. Un avantage
+        // en nature entre dans les bases sans être versé.
         // ---------------------------------------------------------------------
-        $indemnitesConfig = config('payroll.indemnites');
-        $detailIndemnites = [];
-        $totalIndemnites = 0.0;
-        $excedentIndemnites = 0.0;
         $indemnitesParType = [];
 
         foreach ($indemnites as $ind) {
             $type = $ind['type'] ?? '';
             $montantDeclare = (float) ($ind['montant'] ?? 0);
-            if ($montantDeclare <= 0 || ! isset($indemnitesConfig[$type])) {
+            if ($montantDeclare <= 0 || config("payroll.indemnites.{$type}") === null) {
                 continue;
             }
             $indemnitesParType[$type] = $this->r2(($indemnitesParType[$type] ?? 0.0) + $montantDeclare);
         }
 
-        foreach ($indemnitesParType as $type => $montantDeclare) {
-            $plafond = $this->plafondIndemnite($type, $salaireBase, $joursTravailles);
-            $montantExo = $this->r2(min($montantDeclare, $plafond));
-            $excedent = $this->r2(max(0.0, $montantDeclare - $plafond));
-            $cfg = $indemnitesConfig[$type];
+        $aidesDejaVersees = isset($indemnitesParType['aide_sociale']) ? $this->r2((float) ($input['aides_sociales_deja_versees'] ?? 0)) : 0.0;
+        $brutHorsIndemnites = $this->r2($salaireBase + $totalPrimesImposables + $totalHS);
+        $detailIndemnites = $this->detaillerIndemnites(
+            $indemnitesParType,
+            $salaireBase,
+            $joursTravailles,
+            $this->r2($brutHorsIndemnites + $totalAvantagesCnssExoneres),
+            $aidesDejaVersees,
+        );
 
-            $detailIndemnites[] = [
-                'type' => $type,
-                'label' => $cfg['label'],
-                'declare' => $montantDeclare,
-                'plafond' => $plafond,
-                'retenu' => $montantExo,
-                'excedent' => $excedent,
-                'depasse' => $excedent > 0,
-            ];
-            $totalIndemnites = $this->r2($totalIndemnites + $montantExo);
-            $excedentIndemnites = $this->r2($excedentIndemnites + $excedent);
+        $totalIndemnites = $this->r2(array_sum(array_column($detailIndemnites, 'retenu')));
+        $excedentIndemnites = $this->r2(array_sum(array_column($detailIndemnites, 'excedent')));
+        $excedentIndemnitesSocial = $this->r2(array_sum(array_column($detailIndemnites, 'excedent_social')));
+        $enNature = array_filter($detailIndemnites, fn (array $ligne): bool => $ligne['nature']);
+        $totalNature = $this->r2(array_sum(array_column($enNature, 'declare')));
+        $natureImposable = $this->r2(array_sum(array_column($enNature, 'excedent')));
 
-            if ($excedent > 0) {
+        foreach ($detailIndemnites as $ligne) {
+            if ($ligne['excedent'] > 0 || $ligne['excedent_social'] > 0) {
                 $avertir(__('ui.result.warning_allowance_excess', [
-                    'label' => $cfg['label'],
-                    'declare' => $this->formaterMontant($montantDeclare),
-                    'plafond' => $this->formaterMontant($plafond),
-                    'excedent' => $this->formaterMontant($excedent),
+                    'label' => __("ui.allowances.types.{$ligne['type']}.label"),
+                    'declare' => $this->formaterMontant($ligne['declare']),
+                    'ir' => $this->formaterMontant($ligne['excedent']),
+                    'social' => $this->formaterMontant($ligne['excedent_social']),
                 ]), self::AVERTISSEMENT_REGLEMENTAIRE);
             }
         }
 
-        // Avantages CNSS exonérés : imposables IR, exclus de l'assiette CNSS/AMO
-        $totalAvantagesCnssExoneres = $this->r2($avantagesCnss);
+        if (isset($indemnitesParType['aide_sociale'])) {
+            $avertir(__('ui.result.warning_social_aid', [
+                'cumul' => $this->formaterMontant($aidesDejaVersees),
+            ]), self::AVERTISSEMENT_HYPOTHESE);
+        }
 
-        $sbi = $this->r2($salaireBase + $totalPrimesImposables + $totalHS + $excedentIndemnites + $totalAvantagesCnssExoneres);
+        $sbi = $this->r2($brutHorsIndemnites + $excedentIndemnites + $totalAvantagesCnssExoneres);
 
-        // Assiette CNSS/AMO : SBI hors avantages CNSS exonérés
-        $assietteSociale = $this->r2($sbi - $totalAvantagesCnssExoneres);
+        // Assiette CNSS/AMO : ses propres excédents, sans les avantages exclus du social.
+        $assietteSociale = $this->r2($brutHorsIndemnites + $excedentIndemnitesSocial);
 
         // =====================================================================
         // ÉTAPE 2 — CNSS salarié (Dahir n° 1-72-184)
@@ -558,7 +624,9 @@ class PayrollCalculatorService
         $plafondFP = $this->r2($fraisProProfil['plafond_annuel'] / config('payroll.ir.nb_mois'));
         $regimeFP = 'commun_unique';
 
-        $fpCalc = $this->r2($sbi * $tauxFP);
+        // Art. 59-I : les avantages en nature n'entrent pas dans l'assiette du forfait (#158).
+        $assietteFP = $this->r2($sbi - $natureImposable);
+        $fpCalc = $this->r2($assietteFP * $tauxFP);
         $fraisPro = $this->r2(min($fpCalc, $plafondFP));
         $fpPlaf = $fpCalc > $plafondFP;
 
@@ -634,12 +702,15 @@ class PayrollCalculatorService
         // =====================================================================
         // ÉTAPE 10 — Net à payer
         // =====================================================================
+        // Un avantage en nature a compté dans les bases mais n'est pas versé : sa
+        // valeur est reprise ici, comme sur un bulletin (#158).
         // Net : toutes les retenues salariales sont prélevées sur la paie (#166).
         // Les retenues exonérées d'IR, la mutuelle salarié et la prévoyance déductible
         // ont en plus réduit le RNI
         // (étape 7) ; les retenues imposées à l'IR n'agissent que sur le net.
         $totalRetenues = $this->r2($retenuesExonereesIr + $retenuesImposeesIr + $mutuelleSalarie + $prevoyanceSalarie + $rcPrelevee);
-        $salaireNet = $this->r2($sbi - $cotisationCNSS - $cotisationAMO - $cotisationCIMR - $irNet + $totalIndemnites - $totalRetenues);
+        $salaireNet = $this->r2($sbi - $cotisationCNSS - $cotisationAMO - $cotisationCIMR - $irNet + $totalIndemnites - $totalNature - $totalRetenues);
+        // Valeur des avantages en nature comprise, comptée une seule fois.
         $salaireBrutTotal = $this->r2($sbi + $totalIndemnites);
 
         // =====================================================================
@@ -769,6 +840,10 @@ class PayrollCalculatorService
             'retenues' => ['montant' => $totalRetenues,   'pct' => $this->r2($totalRetenues / $base * 100),   'color' => '#6C757D'],
         ];
 
+        if ($totalNature > 0) {
+            $repartition['nature'] = ['montant' => $totalNature, 'pct' => $this->r2($totalNature / $base * 100), 'color' => '#B45309'];
+        }
+
         // =====================================================================
         // Retour structuré complet
         // =====================================================================
@@ -778,6 +853,9 @@ class PayrollCalculatorService
             'salaire_brut_total' => $salaireBrutTotal,
             'total_indemnites' => $totalIndemnites,
             'excedent_indemnites' => $excedentIndemnites,
+            'excedent_indemnites_social' => $excedentIndemnitesSocial,
+            'total_avantages_nature' => $totalNature,
+            'aides_sociales_deja_versees' => $aidesDejaVersees,
             'jours_travailles' => $joursTravailles,
 
             // — Primes détaillées —
@@ -832,6 +910,7 @@ class PayrollCalculatorService
 
             // — Frais pro & RNI —
             'snc' => $snc,
+            'assiette_frais_pro' => $assietteFP,
             'taux_fp' => $tauxFP,
             'plafond_fp' => $plafondFP,
             'regime_fp' => $regimeFP,

@@ -286,7 +286,6 @@
             ['key' => 'step2_title', 'icon' => 'bi-cash-stack', 'color' => 'var(--s-warn)'],
             ['key' => 'step3_title', 'icon' => 'bi-clock-history', 'color' => 'var(--s-info)'],
             ['key' => 'step7_title', 'icon' => 'bi-gift', 'color' => 'var(--s-succ)'],
-            ['key' => 'step8_title', 'icon' => 'bi-mortarboard', 'color' => 'var(--s-cot)'],
             ['key' => 'step4_title', 'icon' => 'bi-piggy-bank', 'color' => 'var(--s-cot)'],
             ['key' => 'step6_title', 'icon' => 'bi-heart-pulse-fill', 'color' => 'var(--s-tax)'],
             ['key' => 'step10_title', 'icon' => 'bi-building', 'color' => 'var(--s-warn)'],
@@ -305,7 +304,7 @@
         // Champs reliés à leur erreur (#324, #442). L'id d'un champ est son nom, sauf exception.
         $idsParticuliers = ['jours_travailles' => 'joursTravailles', 'cimr_taux' => 'cimrTaux', 'cimr_taux_employeur' => 'cimrTauxEmployeur'];
         $champsRelies = [
-            'salaire_base', 'net_cible', 'autres_primes', 'avantages_cnss', 'rc_mode', 'retraite_complementaire_mensuel',
+            'salaire_base', 'net_cible', 'autres_primes', 'avantages_cnss', 'aides_sociales_deja_versees', 'rc_mode', 'retraite_complementaire_mensuel',
             'rc_part_employeur', 'amo_mode', 'amo_taux_salarie', 'amo_exoneration_partielle', 'mutuelle_salarie', 'mutuelle_patronale',
             'prevoyance_salarie', 'prevoyance_deductible', 'assurance_at_taux', 'assurance_rc_pro', ...array_keys(\App\Services\UniteCotisation::CHAMPS), 'retenues_exonerees_ir', 'retenues_imposees_ir', ...array_keys($idsParticuliers),
         ];
@@ -697,7 +696,7 @@
                 </details>
 
                 {{-- 4. Indemnites traitees comme exonerees --}}
-                <details class="step-section section-card mb-3" id="step-indemnites" data-step-section {{ old('indemnites') ? 'open' : '' }}>
+                <details class="step-section section-card mb-3" id="step-indemnites" data-step-section {{ old('indemnites') || old('avantages_cnss') ? 'open' : '' }}>
                     <summary>
                         <span class="step-label"><i class="bi bi-gift me-2" style="color:var(--s-succ)" aria-hidden="true"></i>{{ __('ui.calculator.step7_title') }}</span>
                         <span class="step-pill">{{ __('ui.calculator.step_optional') }}</span>
@@ -753,7 +752,8 @@
                                     <x-erreur-champ champ="indemnites.{{ $i }}.montant" id="indemnites_{{ $i }}_montant" ligne />
                                     {{-- Sous les champs alignés en bas : l'aide ne les décale plus (#57). --}}
                                     <div class="col-12">
-                                        <div class="form-text mt-0 ind-plafond-hint" id="indemnites_{{ $i }}_plafond"></div>
+                                        <div class="ind-alerte small fw-semibold result-warn-ink" role="status"></div>
+                                        <div class="form-text mt-0 ind-plafond-hint" id="indemnites_{{ $i }}_plafond">{{ $indemnites_config[$ind['type'] ?? '']['aide'] ?? '' }}</div>
                                     </div>
                                 </div>
                                 @endforeach
@@ -765,32 +765,38 @@
                         <button type="button" class="btn btn-sm" id="addIndemnite" style="border:1px solid var(--s-succ);color:var(--s-succ)">
                             <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>{{ __('ui.calculator.add_allowance') }}
                         </button>
-                    </div>
-                </details>
 
-                {{-- 5. Avantages CNSS exoneres --}}
-                <details class="step-section section-card mb-3" id="step-avantages-cnss" data-step-section {{ old('avantages_cnss') ? 'open' : '' }}>
-                    <summary>
-                        <span class="step-label"><i class="bi bi-mortarboard me-2" style="color:var(--s-cot)" aria-hidden="true"></i>{{ __('ui.calculator.step8_title') }}</span>
-                        <span class="step-pill">{{ __('ui.calculator.step_optional') }}</span>
-                    </summary>
-                    <div class="card-body px-4 py-3">
-                        <div class="form-text mb-3">{{ __('ui.calculator.cnss_exempt_help') }}</div>
+                        {{-- Cumul annuel des aides ponctuelles (#54) : affiché avec une ligne « aide sociale ». --}}
+                        <div class="mt-3" id="aides_sociales_wrap">
+                            <label class="form-label fw-semibold small" for="aides_sociales_deja_versees">{{ __('ui.allowances.aid_label') }}</label>
+                            <div class="input-group input-group-sm">
+                                <input type="number" name="aides_sociales_deja_versees" id="aides_sociales_deja_versees"
+                                       class="form-control @error('aides_sociales_deja_versees') is-invalid @enderror"
+                                       {{ $ariaChamp('aides_sociales_deja_versees', 'aides_sociales_help') }}
+                                       value="{{ old('aides_sociales_deja_versees', 0) }}" min="0" step="0.01" placeholder="0">
+                                <span class="input-group-text">MAD</span>
+                                <x-erreur-champ champ="aides_sociales_deja_versees" id="aides_sociales_deja_versees" />
+                            </div>
+                            <div class="form-text" id="aides_sociales_help">{{ __('ui.allowances.aid_help') }}</div>
+                        </div>
 
+                        <hr class="my-3">
+
+                        <div id="step-avantages-cnss">
                         <div class="mb-1">
                             <label class="form-label fw-semibold small" for="avantages_cnss">{{ __('ui.calculator.cnss_exempt_label') }}</label>
                             <div class="input-group">
                                 <input type="number" name="avantages_cnss" id="avantages_cnss"
                                        class="form-control @error('avantages_cnss') is-invalid @enderror"
-                                       {{ $ariaChamp('avantages_cnss') }}
+                                       {{ $ariaChamp('avantages_cnss', 'avantages_cnss_help') }}
                                        value="{{ old('avantages_cnss', 0) }}"
                                        min="0" step="0.01" placeholder="0">
                                 <span class="input-group-text">{{ __('ui.result.unit_mad_month_label') }}</span>
                                 <x-erreur-champ champ="avantages_cnss" id="avantages_cnss" />
                             </div>
-                            <div class="form-text">{{ __('ui.calculator.cnss_exempt_consolidated_help') }}</div>
+                            <div class="form-text" id="avantages_cnss_help">{{ __('ui.calculator.cnss_exempt_help') }} {{ __('ui.calculator.cnss_exempt_consolidated_help') }}</div>
                         </div>
-
+                        </div>
                     </div>
                 </details>
 
@@ -1185,11 +1191,10 @@ const TRANS_ALLOWANCE_TYPE = @json(__('ui.calculator.allowance_type_label'));
 const TRANS_ALLOWANCE_AMOUNT = @json(__('ui.calculator.allowance_amount_label'));
 const TRANS_REMOVE_ALLOWANCE = @json(__('ui.calculator.remove_allowance_aria'));
 const TRANS_OR_MORE = @json(__('ui.calculator.children_or_more'));
-const TRANS_CEILING_SIMULATED = @json(__('ui.calculator.ceiling_simulated'));
+const TRANS_ALLOWANCE_DUPLICATE = @json(__('ui.allowances.duplicate'));
+const TRANS_ALLOWANCE_INCOMPATIBLE = @json(__('ui.allowances.incompatible'));
+const TRANS_ALLOWANCE_ABOVE_CAP = @json(__('ui.allowances.above_cap'));
 // Mêmes formulations que le tableau des indemnités de la documentation (#17).
-const TRANS_CEILING_PCT_OF_BASE = @json(__('ui.documentation.pct_of_base'));
-const TRANS_CEILING_PER_WORKING_DAY = @json(__('ui.documentation.per_working_day'));
-const TRANS_CEILING_PER_MONTH = @json(__('ui.documentation.per_month'));
 const TRANS_WIZARD_MODE_GROSS = @json(__('ui.calculator.wizard_mode_gross'));
 const TRANS_WIZARD_MODE_NET = @json(__('ui.calculator.wizard_mode_net'));
 const TRANS_SUMMARY = @json($transSummary);
@@ -1328,15 +1333,14 @@ function getStepSummary(index) {
             return count > 0 ? transReplace(count > 1 ? TRANS_SUMMARY.overtimeOther : TRANS_SUMMARY.overtimeOne, {count}) : '';
         }
         case 3: {
-            const rows = section.querySelectorAll('#indemniteContainer .ind-row');
-            const count = rows.length;
-            return count > 0 ? transReplace(count > 1 ? TRANS_SUMMARY.allowancesOther : TRANS_SUMMARY.allowancesOne, {count}) : '';
+            const count = section.querySelectorAll('#indemniteContainer .ind-row').length;
+            const parts = [];
+            if (count > 0) parts.push(transReplace(count > 1 ? TRANS_SUMMARY.allowancesOther : TRANS_SUMMARY.allowancesOne, {count}));
+            const total = parseFloat(document.getElementById('avantages_cnss').value) || 0;
+            if (total > 0) parts.push(transReplace(TRANS_SUMMARY.cnssBenefits, {amount: formatMAD(total)}));
+            return parts.join(' + ');
         }
         case 4: {
-            const total = parseFloat(document.getElementById('avantages_cnss').value) || 0;
-            return total > 0 ? transReplace(TRANS_SUMMARY.cnssBenefits, {amount: formatMAD(total)}) : '';
-        }
-        case 5: {
             const parts = [];
             const taux = parseFloat(document.getElementById('cimrTaux').value) || 0;
             if (taux > 0) parts.push('CIMR ' + taux + '%');
@@ -1344,7 +1348,7 @@ function getStepSummary(index) {
             if (rc > 0) parts.push('RC ' + formatMAD(rc));
             return parts.join(' + ');
         }
-        case 6: {
+        case 5: {
             const parts = [];
             const mut = cotisationSaisie('mutuelle_salarie', 'mutuelle_salarie_unite');
             if (mut) parts.push(transReplace(TRANS_SUMMARY.mutual, {amount: mut}));
@@ -1352,7 +1356,7 @@ function getStepSummary(index) {
             if (prev) parts.push(transReplace(TRANS_SUMMARY.prevoyance, {amount: prev}));
             return parts.join(' + ');
         }
-        case 7: {
+        case 6: {
             const parts = [];
             const mut = parseFloat(document.getElementById('mutuelle_patronale').value) || 0;
             if (mut > 0) parts.push(transReplace(TRANS_SUMMARY.mutual, {amount: formatMAD(mut)}));
@@ -1364,14 +1368,14 @@ function getStepSummary(index) {
             if (rc) parts.push('RC ' + rc);
             return parts.join(' + ');
         }
-        case 8: {
+        case 7: {
             const parts = [];
             const nb = parseInt(document.getElementById('nb_enfants').value) || 0;
             if (nb > 0) parts.push(transReplace(nb > 1 ? TRANS_SUMMARY.childrenOther : TRANS_SUMMARY.childrenOne, {count: nb}));
             if (document.getElementById('conjointCharge').checked) parts.push(TRANS_SUMMARY.spouse);
             return parts.join(' + ');
         }
-        case 9: {
+        case 8: {
             const exo = parseFloat(document.getElementById('retenues_exonerees_ir').value) || 0;
             const imp = parseFloat(document.getElementById('retenues_imposees_ir').value) || 0;
             const val = exo + imp;
@@ -1471,7 +1475,7 @@ document.getElementById('payrollForm').addEventListener('change', () => {
 updateWizardState();
 
 // Lien profond depuis la documentation ou le resultat (#step-xxx) : ouvre l'etape ciblee
-const hashStepIndex = stepSections.findIndex(section => section.id === window.location.hash.replace('#', ''));
+const hashStepIndex = stepSections.indexOf(document.getElementById(window.location.hash.slice(1))?.closest('[data-step-section]'));
 if (hashStepIndex !== -1) {
     navigateToStep(hashStepIndex);
 }
@@ -1558,20 +1562,48 @@ function buildIndOptions(selectedType) {
     ).join('');
 }
 
-// Plafond d'une indemnité dans la langue active, nombres compris. Les lignes
-// restituées par le serveur et les lignes ajoutées ici partagent ce texte (#17).
-function textePlafond(cfg) {
-    const nombre = valeur => valeur.toLocaleString(INTL_LOCALE, { maximumFractionDigits: 2 });
-    if (cfg.base_salaire) {
-        return TRANS_CEILING_PCT_OF_BASE.replace(':pct', nombre(cfg.pct * 100));
-    }
-    return (cfg.par_jour ? TRANS_CEILING_PER_WORKING_DAY : TRANS_CEILING_PER_MONTH)
-        .replace(':amount', nombre(cfg.montant));
+// Aide rédigée par le serveur, commune aux lignes restituées et ajoutées (#17).
+function getPlafondHint(select) {
+    return INDEMNITES_CONFIG[select.value]?.aide ?? '';
 }
 
-function getPlafondHint(select) {
-    const cfg = INDEMNITES_CONFIG[select.value];
-    return cfg ? `${TRANS_CEILING_SIMULATED} ${textePlafond(cfg)}` : '';
+// Plafond d'IR estimé pendant la saisie (#57). null : le serveur seul peut conclure.
+function plafondIrEstime(regle) {
+    const base = salaireBaseInput.disabled ? NaN : parseFloat(salaireBaseInput.value);
+    const jours = parseInt(document.getElementById('joursTravailles').value, 10);
+    const deja = parseFloat(document.getElementById('aides_sociales_deja_versees').value) || 0;
+    const plafonds = Object.entries(regle).filter(([cle]) => cle !== 'pct_brut').map(([cle, valeur]) => ({
+        mois: valeur,
+        jour: valeur * jours,
+        pct_base: valeur * base,
+        an: Math.max(0, valeur - deja),
+    }[cle]));
+    const plafond = Math.min(...plafonds);
+    return plafonds.length && Number.isFinite(plafond) ? plafond : null;
+}
+
+// Doublon, couple incompatible ou dépassement : annoncé sans bloquer, le serveur reste l'arbitre.
+function controlerIndemnites() {
+    const lignes = Array.from(document.querySelectorAll('#indemniteContainer .ind-row'));
+    const types = lignes.map(ligne => ligne.querySelector('select').value);
+    lignes.forEach((ligne, rang) => {
+        const cfg = INDEMNITES_CONFIG[types[rang]];
+        const montant = parseFloat(ligne.querySelector('input[type="number"]').value) || 0;
+        const avant = types.slice(0, rang);
+        const exclu = avant.find(type => cfg?.exclut.includes(type));
+        const plafond = cfg ? plafondIrEstime(cfg.plafond_ir) : null;
+        let alerte = '';
+        if (avant.includes(types[rang])) {
+            alerte = TRANS_ALLOWANCE_DUPLICATE;
+        } else if (exclu) {
+            alerte = transReplace(TRANS_ALLOWANCE_INCOMPATIBLE, {a: INDEMNITES_CONFIG[exclu].label, b: cfg.label});
+        } else if (plafond !== null && montant - plafond >= 0.01) {
+            alerte = transReplace(TRANS_ALLOWANCE_ABOVE_CAP, {amount: (montant - plafond).toLocaleString(INTL_LOCALE, {maximumFractionDigits: 2})});
+        }
+        const zone = ligne.querySelector('.ind-alerte');
+        if (zone.textContent !== alerte) zone.textContent = alerte;
+    });
+    document.getElementById('aides_sociales_wrap').hidden = !types.includes('aide_sociale');
 }
 
 function createIndRow(i, selectedType) {
@@ -1593,6 +1625,7 @@ function createIndRow(i, selectedType) {
             <button type="button" class="btn btn-sm btn-outline-danger remove-row" aria-label="${TRANS_REMOVE_ALLOWANCE}"><i class="bi bi-trash" aria-hidden="true"></i></button>
         </div>
         <div class="col-12">
+            <div class="ind-alerte small fw-semibold result-warn-ink" role="status"></div>
             <div class="form-text mt-0 ind-plafond-hint" id="indemnites_${i}_plafond"></div>
         </div>`;
     const sel = row.querySelector('.ind-type-select');
@@ -1612,14 +1645,17 @@ document.getElementById('addIndemnite').addEventListener('click', () => {
     const i = indIndex++;
     const row = createIndRow(i, null);
     document.getElementById('indemniteContainer').appendChild(row);
-    document.getElementById('indemnitePlaceholder').style.display = 'none';
+    updateIndemnitePlaceholder();
     updateWizardState();
     row.querySelector('select').focus();
 });
 
+['input', 'change'].forEach(nom => document.getElementById('payrollForm').addEventListener(nom, controlerIndemnites));
+
 function updateIndemnitePlaceholder() {
     document.getElementById('indemnitePlaceholder').style.display =
         document.querySelectorAll('#indemniteContainer .ind-row').length ? 'none' : '';
+    controlerIndemnites();
 }
 
 // Hints sur les lignes existantes (rechargement apres erreur)
@@ -1628,6 +1664,8 @@ document.querySelectorAll('.ind-type-select').forEach(sel => {
     if (hint) hint.textContent = getPlafondHint(sel);
     sel.addEventListener('change', () => { if (hint) hint.textContent = getPlafondHint(sel); });
 });
+
+controlerIndemnites();
 
 // Boutons supprimer existants
 document.querySelectorAll('.remove-row').forEach(btn => {

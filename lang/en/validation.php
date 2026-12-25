@@ -76,6 +76,7 @@ return [
         'indemnites.*.type' => 'allowance type (line :position)',
         'indemnites.*.montant' => 'allowance amount (line :position)',
         'avantages_cnss' => 'CNSS-exempt benefits',
+        'aides_sociales_deja_versees' => 'social aid already paid this year',
         'exercice' => 'fiscal year',
         'autres_retenues' => 'other deductions',
         'cimr_taux_employeur_inconnu' => 'unknown CIMR employer rate',

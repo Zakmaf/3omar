@@ -342,21 +342,14 @@
                     <p class="text-muted mb-3">{{ __('ui.documentation.allowances_intro') }}</p>
                     <table class="table table-sm table-hover">
                         <thead class="table-light">
-                            <tr><th>{{ __('ui.documentation.col_allowance_type') }}</th><th class="text-end">{{ __('ui.documentation.col_legal_ceiling') }}</th></tr>
+                            <tr><th>{{ __('ui.documentation.col_allowance_type') }}</th><th>{{ __('ui.allowances.col_ir') }}</th><th>{{ __('ui.allowances.col_social') }}</th></tr>
                         </thead>
                         <tbody>
-                            @foreach($indemnites_config as $key => $cfg)
+                            @foreach($indemnites_config as $cfg)
                             <tr>
-                                <td>{{ $cfg['label'] }}</td>
-                                <td class="text-end fw-semibold">
-                                    @if($cfg['base_salaire'])
-                                        {{ __('ui.documentation.pct_of_base', ['pct' => round($cfg['pct'] * 100)]) }}
-                                    @elseif(!empty($cfg['par_jour']))
-                                        {{ __('ui.documentation.per_working_day', ['amount' => number_format($cfg['montant'], 2, ',', ' ')]) }}
-                                    @else
-                                        {{ __('ui.documentation.per_month', ['amount' => number_format($cfg['montant'], 0, ',', "\u{00A0}")]) }}
-                                    @endif
-                                </td>
+                                <td>{{ $cfg['label'] }}@if($cfg['nature']) <span class="badge text-bg-light">{{ __('ui.result.in_kind_badge') }}</span>@endif</td>
+                                <td>{{ $cfg['ir'] }}</td>
+                                <td>{{ $cfg['social'] }}</td>
                             </tr>
                             @endforeach
                         </tbody>

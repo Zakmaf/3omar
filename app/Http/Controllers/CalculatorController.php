@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\PayrollValidation;
 use App\Services\ExercicesFiscaux;
 use App\Services\PayrollCalculatorService;
+use App\Services\PresentationIndemnites;
 use App\Services\RetourNavigation;
 use App\Services\SimulationCodec;
 use App\Services\SimulationComparator;
@@ -67,7 +68,7 @@ class CalculatorController extends Controller
         // si l'injection a effectivement eu lieu (sinon l'ancien input a
         // gagné et rien n'a réellement été chargé dans le formulaire).
         return view('calculator.index', [
-            'indemnites_config' => config('payroll.indemnites'),
+            'indemnites_config' => app(PresentationIndemnites::class)->toutes(),
             'hs_labels' => config('payroll.heures_sup.labels'),
             'profiles' => $this->profiles->all(),
             'profile_loaded' => $injected ? $profileLoaded : null,
@@ -200,7 +201,7 @@ class CalculatorController extends Controller
 
         return view('calculator.result', [
             'r' => $result,
-            'indemnites_config' => config('payroll.indemnites'),
+            'indemnites_config' => app(PresentationIndemnites::class)->toutes(),
             'hs_labels' => config('payroll.heures_sup.labels'),
             'share_payload' => $sharePayload,
             // Page obtenue par POST, non rejouable : la langue recharge le

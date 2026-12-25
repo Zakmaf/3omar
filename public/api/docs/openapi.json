@@ -336,7 +336,7 @@
             "items": {
               "type": "object",
               "properties": {
-                "type": { "type": "string", "enum": ["transport", "panier", "representation", "salissure", "outillage", "vestimentaire", "logement", "voiture_fonction"] },
+                "type": { "type": "string", "enum": ["transport", "transport_hors_urbain", "panier", "titres_restaurant", "representation", "salissure", "outillage", "vestimentaire", "logement", "logement_nature", "voiture_fonction", "aide_sociale"] },
                 "montant": { "type": "number", "nullable": true, "minimum": 0, "maximum": 1000000 }
               },
               "anyOf": [
@@ -344,8 +344,9 @@
                 { "not": { "required": ["montant"], "properties": { "montant": { "type": "number" } } } }
               ]
             },
-            "description": "Indemnites exonerees"
+            "description": "Indemnités et avantages du mois. Pour titres_restaurant, logement_nature et voiture_fonction, montant est une valeur en nature : elle entre dans les bases sans augmenter salaire_net. Refusés ensemble (422) : transport et transport_hors_urbain, panier et titres_restaurant"
           },
+          "aides_sociales_deja_versees": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000, "description": "Aides sociales ponctuelles déjà versées dans l'année avant ce mois, en MAD. Lu seulement avec une ligne aide_sociale. Absent ou null : 0" },
           "avantages_cnss": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000, "description": "Avantages exclus de l'assiette CNSS et AMO mais imposables a l'IR, en MAD" }
         }
       },
@@ -412,7 +413,7 @@
             "items": {
               "type": "object",
               "properties": {
-                "type": { "type": "string", "enum": ["transport", "panier", "representation", "salissure", "outillage", "vestimentaire", "logement", "voiture_fonction"] },
+                "type": { "type": "string", "enum": ["transport", "transport_hors_urbain", "panier", "titres_restaurant", "representation", "salissure", "outillage", "vestimentaire", "logement", "logement_nature", "voiture_fonction", "aide_sociale"] },
                 "montant": { "type": "number", "nullable": true, "minimum": 0, "maximum": 1000000 }
               },
               "anyOf": [
@@ -421,6 +422,7 @@
               ]
             }
           },
+          "aides_sociales_deja_versees": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000 },
           "avantages_cnss": { "type": "number", "nullable": true, "minimum": 0, "maximum": 10000000 }
         }
       },
@@ -454,7 +456,10 @@
           "prevoyance_salarie": { "type": "number", "description": "Prévoyance salariale retenue sur la paie, en MAD" },
           "prevoyance_deductible": { "type": "boolean", "description": "Vrai si une prévoyance est retenue et déduite de la base IR" },
           "total_retenues": { "type": "number", "description": "Retenues mensuelles hors cotisations sociales et IR" },
-          "total_indemnites": { "type": "number" },
+          "total_indemnites": { "type": "number", "description": "Parts exonérées d'IR des indemnités et avantages, valeurs en nature comprises" },
+          "excedent_indemnites": { "type": "number", "description": "Parts des indemnités et avantages ajoutées au sbi" },
+          "excedent_indemnites_social": { "type": "number", "description": "Parts des indemnités et avantages ajoutées à assiette_sociale" },
+          "total_avantages_nature": { "type": "number", "description": "Valeur des avantages en nature, comprise dans salaire_brut_total et retirée de salaire_net" },
           "total_sociales": { "type": "number" },
           "total_patronal": { "type": "number" },
           "cout_total_employeur": { "type": "number" },
@@ -469,7 +474,7 @@
           "repartition": { "type": "object", "description": "Donnees pour graphique (Chart.js)" },
           "avertissements": { "type": "array", "items": { "type": "string" } },
           "detail_hs": { "type": "array", "items": { "type": "object" } },
-          "detail_indemnites": { "type": "array", "items": { "type": "object" } },
+          "detail_indemnites": { "type": "array", "items": { "type": "object" }, "description": "Par type : declare, nature (booléen), puis plafond, retenu, excedent et depasse pour l'IR, plafond_social et excedent_social pour la CNSS et l'AMO" },
           "exercice": { "type": "integer", "description": "Exercice fiscal reellement applique au calcul (2027 si la requete n'en precise pas ou envoie null). Distinct de la version applicative." },
           "reference_fiscale": {
             "type": "object",

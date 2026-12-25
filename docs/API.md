@@ -170,7 +170,8 @@ Le champ `version` reflete toujours la version de l'application actuellement dep
 | `jours_travailles` | integer (1-31) | Jours travailles dans le mois |
 | `exercice` | integer (2027-2031), nullable | Exercice fiscal. Absent, `null` ou vide : 2027. Un exercice anterieur, dont 2026, renvoie un 422 sur `exercice`. 2028 a 2031 (trajectoire du bareme seule) renvoient un 422 sur `exercice`, jamais un calcul complete par d'autres parametres. Une valeur non entiere renvoie un 422. Une `type_frais_pro` que le profil de l'exercice ne rattache pas a son regime renvoie un 422 sur `type_frais_pro` |
 | `heures_sup` | array | Heures supplementaires (max 10) |
-| `indemnites` | array | Indemnites exonerees (max 10) |
+| `indemnites` | array | Indemnités et avantages du mois, 10 au plus. Voir [Indemnités et avantages](#indemnités-et-avantages) |
+| `aides_sociales_deja_versees` | number (0-10000000) | Aides sociales ponctuelles déjà versées dans l’année (MAD). Lu avec une ligne `aide_sociale`, 0 par défaut |
 | `avantages_cnss` | number (0-10000000) | Avantages exclus de l'assiette CNSS et AMO mais imposables a l'IR (MAD) |
 
 En mode `personnalise`, le taux `amo_taux_salarie` doit être présent et non nul au sens JSON (la valeur numérique 0 est admise). En dehors de cette condition, les champs du tableau sont facultatifs et acceptent aussi `null` explicite (`nullable: true` dans `openapi.json`, verifie contre la validation par `OpenApiContractTest`). Pour la plupart, `null` equivaut a l'omission : le moteur applique la meme valeur par defaut. Cela vaut aussi pour `heures_sup` et `indemnites` a `null`, et pour les membres `nb_heures` et `montant` a `null` (la ligne est ignoree).
@@ -182,6 +183,15 @@ La reponse des deux simulations porte aussi `champs_employeur_inconnus` (#208) :
 Restent refuses a `null` (422 sur le champ) : `salaire_base`, `net_cible` et `type_frais_pro`, ainsi que le membre `type` d'une ligne de `heures_sup` ou d'`indemnites` dont la valeur est renseignee.
 
 Dans les deux modes, chaque ligne de `heures_sup` ou d'`indemnites` exige `type` des que sa quantite (`nb_heures` ou `montant`) est un nombre, y compris `0` : sans `type`, la reponse est un 422 sur `heures_sup.N.type` ou `indemnites.N.type`. Une ligne sans `type` reste acceptee si la quantite est omise ou `null`. `openapi.json` exprime cette condition dans le schema de chaque ligne, sans modifier les types, les valeurs permises ni les bornes.
+
+#### Indemnités et avantages
+
+Types acceptés : `transport`, `transport_hors_urbain`, `panier`, `titres_restaurant`, `representation`, `salissure`, `outillage`, `vestimentaire`, `logement`, `logement_nature`, `voiture_fonction` et `aide_sociale`.
+
+- L’IR et le social ont chacun leur plafond. Dans `detail_indemnites`, `plafond`, `retenu` et `excedent` décrivent l’IR ; `plafond_social` et `excedent_social` décrivent la CNSS et l’AMO.
+- `titres_restaurant`, `logement_nature` et `voiture_fonction` sont en nature : leur valeur entre dans les bases, puis `salaire_net` la retire. `total_avantages_nature` en donne la somme.
+- Deux couples sont refusés avec un 422 sur la seconde ligne : `transport` avec `transport_hors_urbain`, et `panier` avec `titres_restaurant`.
+- `GET /api/v1/parametres` publie `plafond_ir`, `plafond_social`, `versement` et `source` pour chaque type. `base_salaire`, `montant`, `pct` et `par_jour` décrivent toujours le plafond IR.
 
 Par défaut, tout autre champ est ignoré, sans erreur ni avertissement. Le [mode strict](#rejeter-les-champs-inconnus-301), recommandé à tout nouveau client, le refuse. Les exemples de requete et de reponse de ce document et de `openapi.json` sont verifies contre le moteur par `tests/Feature/Api/V1/OpenApiContractTest.php`.
 
