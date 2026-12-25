@@ -18,7 +18,7 @@ Aucune authentification requise. L'API est publique.
 - Un exercice anterieur, dont `2026`, est refuse : 422 sur `exercice`. Il n'est jamais remplace en silence.
 - 2028 a 2031 : declares (trajectoire du bareme seule), non calculables : 422 sur `exercice`.
 - Statut : `publie`. Source : loi de finances n° 60-26, promulguee par le dahir n° 1.26.95 du 10 decembre 2026 et publiee au [Bulletin officiel n° 7568 bis du 11 decembre 2026](https://www.sgg.gov.ma/BO/AR/3111/2026/BO_7568-bis_Ar.pdf). Elle s'applique aux revenus acquis a compter du 1er janvier 2027. Cotisations sociales, SMIG et indemnites gardent les derniers parametres publies.
-- Limite (frontiere #350) : les regles 2027 des contrats d'assurance retraite (CGI 28-III-A et 57-11°) ne sont pas modelisees. Toute saisie de retraite ajoute un avertissement dans `avertissements`.
+- Assurance retraite 2027 (#350) : une `rc_part_employeur` au-delà de 18 % du net imposable (CGI 57-11°) ajoute un avertissement dans `avertissements`, sans changer les montants. L'option de 18 % du revenu global (CGI 28-III-A) n'est pas calculée.
 
 ### Rupture de contrat (#297)
 
@@ -150,20 +150,28 @@ Le champ `version` reflete toujours la version de l'application actuellement dep
 | `amo_mode` | string ou null | `standard`, `sans_prelevement` ou `personnalise`. Un mode explicite prime sur l’ancien booléen. |
 | `amo_taux_salarie_personnalise` | boolean | Compatibilité sans mode ou avec mode nul. Si vrai, active le taux saisi, nul par défaut. Sinon, le taux standard reste actif. |
 | `amo_taux_salarie` | number (0-100) | Pourcentage obligatoire en mode `personnalise`. Les modes `standard` et `sans_prelevement` ignorent sa valeur. |
+| `amo_exoneration_partielle` | boolean ou null | Exonération partielle de l’employeur. Avec le mode `sans_prelevement`, limite la part patronale à la solidarité de 1,85 %. Sans effet dans les autres modes. |
 | `retraite_complementaire_mensuel` | number (0-10000000) | Retraite complementaire (MAD) |
 | `rc_mode` | string ou null | `paie` prélève la totalité et applique la déduction admissible. `paie_sans_deduction` prélève sans avantage fiscal. `hors_paie` ne modifie ni la paie ni son IR. Absent ou null conserve le calcul historique. |
 | `rc_part_employeur` | number (0-10000000) | Part employeur retraite complementaire (MAD) |
-| `mutuelle_salarie` | number (0-10000000) | Cotisation mutuelle salarie (MAD) |
+| `mutuelle_salarie` | number (0-10000000) | Mutuelle, part salarié. MAD par mois par défaut |
+| `prevoyance_salarie` | number (0-10000000) | Prévoyance, part salarié. Pourcentage par défaut |
+| `prevoyance_deductible` | boolean ou null | Vrai par défaut : la prévoyance réduit la base IR et le net (CGI, art. 59-IV). Faux : elle réduit seulement le net |
+| `mutuelle_salarie_unite` | string ou null | `mad` (défaut) ou `pct`, pourcentage de `assiette_sociale` |
+| `prevoyance_salarie_unite` | string ou null | `pct` (défaut), pourcentage de `assiette_sociale`, ou `mad` |
+| `assurance_at_unite` | string ou null | `pct` (défaut), pourcentage du `sbi`, ou `mad` |
+| `assurance_rc_pro_unite` | string ou null | `mad` (défaut) ou `pct`, pourcentage du `sbi` |
 | `mutuelle_patronale` | number (0-10000000) | Cotisation mutuelle patronale (MAD) |
-| `assurance_at_taux` | number (0-100) | Taux d'assurance accident du travail en pourcentage, a la charge de l'employeur |
-| `assurance_rc_pro` | number (0-10000000) | Assurance RC professionnelle mensuelle a la charge de l'employeur (MAD) |
+| `assurance_at_taux` | number (0-10000000) | Assurance accident du travail, à la charge de l’employeur. Pourcentage par défaut, 100 au plus |
+| `assurance_rc_pro` | number (0-10000000) | Assurance RC professionnelle, à la charge de l’employeur. MAD par mois par défaut |
 | `retenues_exonerees_ir` | number (0-10000000) | Retenues exonerees d'IR (MAD) : prelevees sur la paie et deduites du revenu net imposable avant le bareme IR. Incluses dans `total_retenues`, donc retirees de `salaire_net`. |
 | `retenues_imposees_ir` | number (0-10000000) | Retenues imposees a l'IR (MAD) : retirees de `salaire_net` sans effet sur l'IR. Incluses dans `total_retenues`. |
 | `autres_retenues` | number (0-10000000) | Alias historique de `retenues_imposees_ir` (MAD), utilise si `retenues_imposees_ir` est absent ou `null` |
 | `jours_travailles` | integer (1-31) | Jours travailles dans le mois |
 | `exercice` | integer (2027-2031), nullable | Exercice fiscal. Absent, `null` ou vide : 2027. Un exercice anterieur, dont 2026, renvoie un 422 sur `exercice`. 2028 a 2031 (trajectoire du bareme seule) renvoient un 422 sur `exercice`, jamais un calcul complete par d'autres parametres. Une valeur non entiere renvoie un 422. Une `type_frais_pro` que le profil de l'exercice ne rattache pas a son regime renvoie un 422 sur `type_frais_pro` |
 | `heures_sup` | array | Heures supplementaires (max 10) |
-| `indemnites` | array | Indemnites exonerees (max 10) |
+| `indemnites` | array | Indemnités et avantages du mois, 10 au plus. Voir [Indemnités et avantages](#indemnités-et-avantages) |
+| `aides_sociales_deja_versees` | number (0-10000000) | Aides sociales ponctuelles déjà versées dans l’année (MAD). Lu avec une ligne `aide_sociale`, 0 par défaut |
 | `avantages_cnss` | number (0-10000000) | Avantages exclus de l'assiette CNSS et AMO mais imposables a l'IR (MAD) |
 
 En mode `personnalise`, le taux `amo_taux_salarie` doit être présent et non nul au sens JSON (la valeur numérique 0 est admise). En dehors de cette condition, les champs du tableau sont facultatifs et acceptent aussi `null` explicite (`nullable: true` dans `openapi.json`, verifie contre la validation par `OpenApiContractTest`). Pour la plupart, `null` equivaut a l'omission : le moteur applique la meme valeur par defaut. Cela vaut aussi pour `heures_sup` et `indemnites` a `null`, et pour les membres `nb_heures` et `montant` a `null` (la ligne est ignoree).
@@ -176,9 +184,18 @@ Restent refuses a `null` (422 sur le champ) : `salaire_base`, `net_cible` et `ty
 
 Dans les deux modes, chaque ligne de `heures_sup` ou d'`indemnites` exige `type` des que sa quantite (`nb_heures` ou `montant`) est un nombre, y compris `0` : sans `type`, la reponse est un 422 sur `heures_sup.N.type` ou `indemnites.N.type`. Une ligne sans `type` reste acceptee si la quantite est omise ou `null`. `openapi.json` exprime cette condition dans le schema de chaque ligne, sans modifier les types, les valeurs permises ni les bornes.
 
+#### Indemnités et avantages
+
+Types acceptés : `transport`, `transport_hors_urbain`, `panier`, `titres_restaurant`, `representation`, `salissure`, `outillage`, `vestimentaire`, `logement`, `logement_nature`, `voiture_fonction` et `aide_sociale`.
+
+- L’IR et le social ont chacun leur plafond. Dans `detail_indemnites`, `plafond`, `retenu` et `excedent` décrivent l’IR ; `plafond_social` et `excedent_social` décrivent la CNSS et l’AMO.
+- `titres_restaurant`, `logement_nature` et `voiture_fonction` sont en nature : leur valeur entre dans les bases, puis `salaire_net` la retire. `total_avantages_nature` en donne la somme.
+- Deux couples sont refusés avec un 422 sur la seconde ligne : `transport` avec `transport_hors_urbain`, et `panier` avec `titres_restaurant`.
+- `GET /api/v1/parametres` publie `plafond_ir`, `plafond_social`, `versement` et `source` pour chaque type. `base_salaire`, `montant`, `pct` et `par_jour` décrivent toujours le plafond IR.
+
 Par défaut, tout autre champ est ignoré, sans erreur ni avertissement. Le [mode strict](#rejeter-les-champs-inconnus-301), recommandé à tout nouveau client, le refuse. Les exemples de requete et de reponse de ce document et de `openapi.json` sont verifies contre le moteur par `tests/Feature/Api/V1/OpenApiContractTest.php`.
 
-Chaque montant est borne a 10 000 000 MAD et chaque taux a 100 (bornes techniques, pas reglementaires) : une valeur au-dela renvoie un 422 qui nomme le champ. Des valeurs toutes valides peuvent encore donner un `salaire_net` negatif (retenues superieures a la remuneration) : la reponse reste un 200 et `avertissements` le signale.
+Chaque montant est borne a 10 000 000 MAD, sauf `indemnites[].montant`, borne a 1 000 000 MAD par ligne, et chaque taux a 100. Ces bornes de saisie sont techniques : ce ne sont ni des limites reglementaires, ni les plafonds d'exoneration des indemnites. Une valeur au-dela renvoie un 422 qui nomme le champ, par exemple `indemnites.0.montant`. Des valeurs toutes valides peuvent encore donner un `salaire_net` negatif (retenues superieures a la remuneration) : la reponse reste un 200 et `avertissements` le signale.
 
 ### Rejeter les champs inconnus (#301)
 
@@ -199,7 +216,7 @@ La réponse est alors un 422 au [format d'erreur habituel](#erreur-de-validation
 
 ### AMO sur le bulletin
 
-Les deux routes permettent de reproduire une absence de retenue avec `"amo_mode": "sans_prelevement"`. La réponse renvoie `amo_mode`, les taux appliqués en fractions (`amo_taux_salarie`, `amo_taux_patronal`) et les montants en MAD (`cotisation_amo`, `cout_amo_patronal`). Sur 10 000 MAD soumis, ce choix donne 0 et 411 MAD. Le taux patronal standard reste une hypothèse. Le message dans `avertissements` invite à vérifier les deux parts. Voir [les hypothèses de paie](CALCUL.md#amo-sur-le-bulletin).
+Les deux routes permettent de reproduire une absence de retenue avec `"amo_mode": "sans_prelevement"`. La réponse renvoie `amo_mode`, les taux appliqués en fractions (`amo_taux_salarie`, `amo_taux_patronal`) et les montants en MAD (`cotisation_amo`, `cout_amo_patronal`). Sur 10 000 MAD soumis, ce choix donne 0 et 411 MAD. Le taux patronal standard reste une hypothèse. Le message dans `avertissements` invite à vérifier les deux parts. Avec `"amo_exoneration_partielle": true`, la part employeur passe à 185 MAD et la réponse renvoie `amo_exoneration_partielle: true`. Voir [les hypothèses de paie](CALCUL.md#amo-sur-le-bulletin).
 
 ### Provenance fiscale
 
@@ -237,6 +254,21 @@ En cas de depassement, l'API retourne un statut **429** :
 ## Format d'erreur (RFC 7807)
 
 Toutes les erreurs API suivent le format RFC 7807 (Problem Details for HTTP APIs).
+
+### Corps JSON illisible (400)
+
+Un corps envoyé avec `Content-Type: application/json` mais mal formé n'est pas simulé :
+
+```json
+{
+  "type": "about:blank",
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "The request body is not valid JSON."
+}
+```
+
+Un corps vide ou un JSON valide auquel il manque un champ obligatoire donne un 422.
 
 ### Erreur de validation (422)
 

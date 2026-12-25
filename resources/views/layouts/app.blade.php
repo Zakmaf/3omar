@@ -3,6 +3,10 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    {{-- Adresse canonique sans paramètre (#378). Une page à état est en noindex : pas de canonique contradictoire. --}}
+    @if (! ($url_a_etat ?? false) && $canonique = app(\App\Services\PagesPubliques::class)->canonique(request()->route()?->getName()))
+    <link rel="canonical" href="{{ $canonique }}">
+    @endif
     <meta name="description" content="@yield('meta_description', __('ui.meta_description'))">
     <meta property="og:title" content="@yield('title', __('ui.meta_title'))">
     <meta property="og:description" content="@yield('meta_description', __('ui.meta_social'))">
@@ -107,11 +111,12 @@
             background: var(--paper);
             border-bottom-color: var(--hairline);
         }
-        [data-bs-theme="dark"] .navbar-brand img {
-            background: #fff;
-            border-radius: 6px;
-            padding: 4px 8px;
-        }
+        /* Le logotype n'a pas de version inversée : icône et nom sur fond foncé (#98). */
+        .brand-dark { display: none; align-items: center; gap: .5rem; height: 40px; }
+        .brand-dark img { border-radius: .5rem; }
+        .brand-dark span { font-family: var(--f-display); font-weight: 700; font-size: 1.6rem; letter-spacing: -.02em; color: #fff; }
+        [data-bs-theme="dark"] .brand-light { display: none; }
+        [data-bs-theme="dark"] .brand-dark { display: inline-flex; }
         [data-bs-theme="dark"] footer {
             background: #111315;
             color: #E8E6E1;
@@ -160,10 +165,6 @@
             background: #21704F;
             color: #fff !important;
             border-color: #21704F;
-        }
-        [data-bs-theme="dark"] [style*="background:var(--g-500)"],
-        [data-bs-theme="dark"] [style*="background: var(--g-500)"] {
-            background: #21704F !important;
         }
         [data-bs-theme="dark"] .language-switcher-link.active {
             color: #fff;
@@ -368,6 +369,47 @@
         .alert-danger  { background: var(--s-tax-bg); }
         .alert-info    { background: var(--s-info-bg); }
 
+        /* Classes communes (#59) : une couleur se choisit par son rôle, jamais en ligne dans une vue.
+           Comme les utilitaires de Bootstrap, elles priment sur les règles d'une page. */
+        .text-tone-ink { color: var(--ink) !important; }
+        .text-tone-muted { color: var(--ink-2) !important; }
+        .text-tone-info { color: var(--s-info) !important; }
+        .text-tone-succ { color: var(--s-succ) !important; }
+        .text-tone-tax { color: var(--s-tax) !important; }
+        .text-tone-warn { color: var(--s-warn) !important; }
+        .text-tone-warn-ink { color: var(--s-warn-ink) !important; }
+        .text-tone-cot { color: var(--s-cot) !important; }
+        .text-tone-neutral { color: var(--s-neutral) !important; }
+        .text-tone-brand { color: var(--g-500) !important; }
+        .text-tone-link { color: var(--g-600) !important; }
+        .text-tone-brand-ink { color: var(--g-700) !important; }
+        .text-tone-danger { color: var(--r-500) !important; }
+        .bg-tone-info { background: var(--s-info) !important; }
+        .bg-tone-succ { background: var(--s-succ) !important; }
+        .bg-tone-tax { background: var(--s-tax) !important; }
+        .bg-tone-warn { background: var(--s-warn) !important; }
+        .bg-tone-cot { background: var(--s-cot) !important; }
+        .bg-soft-brand { background: var(--g-50) !important; }
+        .bg-soft-info { background: var(--s-info-bg) !important; }
+        .bg-soft-succ { background: var(--s-succ-bg) !important; }
+        .bg-soft-tax { background: var(--s-tax-bg) !important; }
+        .bg-soft-warn { background: var(--s-warn-bg) !important; }
+        .bg-soft-cot { background: var(--s-cot-bg) !important; }
+        .line-soft { border: 1px solid var(--hairline) !important; }
+        .line-strong { border: 1px solid var(--hairline-strong) !important; }
+        .line-brand { border: 1px solid var(--g-500) !important; }
+        .line-brand-soft { border: 1px solid var(--g-200) !important; }
+        .line-ink { border: 1px solid var(--ink-3) !important; }
+        .font-code { font-family: var(--f-mono) !important; }
+        .font-display { font-family: var(--f-display) !important; }
+
+        /* Boutons : action principale, action secondaire de marque, action neutre. */
+        .btn-brand { background: var(--g-500) !important; color: #fff !important; }
+        .btn-brand-outline { border: 1px solid var(--g-500) !important; color: var(--g-500) !important; }
+        .btn-line { border: 1px solid var(--hairline-strong) !important; }
+        /* Le vert clair du thème sombre ne porte pas de texte blanc : le vert de marque reste fixe. */
+        [data-bs-theme="dark"] .btn-brand { background: #21704F !important; }
+
         /* Footer */
         footer {
             background: var(--g-800);
@@ -396,7 +438,7 @@
         }
 
         @media (max-width: 991.98px) {
-            .navbar-brand img {
+            .navbar-brand .brand-light {
                 max-width: clamp(100px, 40vw, 160px);
                 height: auto;
             }
@@ -428,7 +470,7 @@
             }
         }
         @media print {
-            .navbar, footer, .no-print { display: none !important; }
+            .navbar, footer, .skip-link, .no-print { display: none !important; }
             main { padding: 0 !important; }
             body { background: #fff; }
             .section-card, .card { box-shadow: none !important; border: 1px solid var(--hairline-strong) !important; }
@@ -437,7 +479,9 @@
 
     <script>
     (function() {
-        var s = localStorage.getItem('theme');
+        // Un navigateur peut refuser le stockage : la page garde alors le thème du système.
+        var s = null;
+        try { s = localStorage.getItem('theme'); } catch (e) {}
         var t = s || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
         document.documentElement.setAttribute('data-bs-theme', t);
     })();
@@ -452,7 +496,11 @@
 <nav class="navbar navbar-expand-lg navbar-light" aria-label="{{ __('ui.nav.main') }}">
     <div class="container">
         <a class="navbar-brand d-flex align-items-center" href="{{ route('home') }}">
-            <img src="{{ asset('img/logo_header_400x100.png') }}" alt="3omar" height="40" width="160">
+            <img class="brand-light" src="{{ asset('img/logo_header_400x100.png') }}" alt="3omar" height="40" width="160">
+            <span class="brand-dark" dir="ltr">
+                <img src="{{ asset('img/app_icon_192.png') }}" alt="" width="36" height="36">
+                <span>3omar</span>
+            </span>
         </a>
         <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#nav"
                 aria-controls="nav" aria-expanded="false" aria-label="{{ __('ui.toggle_nav_aria') }}">
@@ -525,9 +573,8 @@
                     </div>
                 </li>
                 <li class="nav-item mt-2 mt-lg-0 ms-lg-1">
-                    <button type="button" class="btn btn-sm border-0 p-2" id="themeToggle"
-                            aria-label="{{ __('ui.theme_toggle_aria') }}"
-                            style="color:var(--ink-2);min-height:38px;min-width:38px">
+                    <button type="button" class="btn btn-sm border-0 p-2 text-tone-muted" id="themeToggle"
+                            aria-label="{{ __('ui.theme_toggle_aria') }}" style="min-height:38px;min-width:38px">
                         <i class="bi bi-sun-fill" id="themeIcon" aria-hidden="true"></i>
                     </button>
                 </li>
@@ -548,7 +595,7 @@
             <div class="col-md-4">
                 <div class="d-flex align-items-center gap-2 mb-3">
                     <img src="{{ asset('img/app_icon_192.png') }}" alt="" width="36" height="36" style="border-radius:.5rem">
-                    <span class="footer-brand-text" style="font-family:var(--f-display);font-weight:700;font-size:1.3rem">3omar</span>
+                    <span class="footer-brand-text font-display" style="font-weight:700;font-size:1.3rem">3omar</span>
                 </div>
                 <p class="footer-body-text small mb-2" style="font-family:var(--f-body)">
                     {{ __('ui.footer.tagline') }}
@@ -565,7 +612,7 @@
 
             {{-- Colonne 2 : Navigation --}}
             <div class="col-md-4">
-                <h2 class="h6 fw-semibold mb-3" style="font-family:var(--f-display)">
+                <h2 class="h6 fw-semibold mb-3 font-display">
                     <i class="bi bi-signpost-split me-1" aria-hidden="true"></i>{{ __('ui.footer.navigation') }}
                 </h2>
                 <ul class="list-unstyled small mb-0">
@@ -602,7 +649,7 @@
                 </ul>
 
                 @inject('guideService', 'App\Services\GuideService')
-                <h2 class="h6 fw-semibold mb-3 mt-4" style="font-family:var(--f-display)">
+                <h2 class="h6 fw-semibold mb-3 mt-4 font-display">
                     <i class="bi bi-book me-1" aria-hidden="true"></i>{{ __('ui.guides.common.footer_heading') }}
                 </h2>
                 <ul class="list-unstyled small mb-0">
@@ -618,7 +665,7 @@
 
             {{-- Colonne 3 : Disclaimer --}}
             <div class="col-md-4">
-                <h2 class="h6 fw-semibold mb-3" style="font-family:var(--f-display);color:#F59E0B">
+                <h2 class="h6 fw-semibold mb-3 font-display" style="color:#F59E0B">
                     <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>{{ __('ui.footer.warning') }}
                 </h2>
                 <p class="footer-body-text small mb-2">
@@ -653,6 +700,10 @@
     var toggle = document.getElementById('themeToggle');
     var icon = document.getElementById('themeIcon');
 
+    // Choix du visiteur, gardé en mémoire si le navigateur refuse le stockage.
+    var themeChoisi = null;
+    try { themeChoisi = localStorage.getItem('theme'); } catch (e) {}
+
     function updateIcon() {
         var isDark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
         icon.className = isDark ? 'bi bi-moon-fill' : 'bi bi-sun-fill';
@@ -664,7 +715,8 @@
             var current = document.documentElement.getAttribute('data-bs-theme');
             var next = current === 'dark' ? 'light' : 'dark';
             document.documentElement.setAttribute('data-bs-theme', next);
-            localStorage.setItem('theme', next);
+            themeChoisi = next;
+            try { localStorage.setItem('theme', next); } catch (e) {}
             updateIcon();
         });
     }
@@ -684,7 +736,7 @@
     });
 
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function(e) {
-        if (!localStorage.getItem('theme')) {
+        if (!themeChoisi) {
             document.documentElement.setAttribute('data-bs-theme', e.matches ? 'dark' : 'light');
             updateIcon();
         }

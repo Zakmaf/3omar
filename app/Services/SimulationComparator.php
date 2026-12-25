@@ -121,6 +121,13 @@ class SimulationComparator
                 return $resultatA['rc_annuel'] > 0 || $resultatB['rc_annuel'] > 0;
             }
 
+            // Une unité ne compte que si elle change le montant (#210).
+            if (isset(UniteCotisation::CHAMPS[$champ])) {
+                $montant = UniteCotisation::CHAMPS[$champ]['resultat'];
+
+                return $resultatA[$montant] !== $resultatB[$montant];
+            }
+
             return ! array_key_exists($champ, $resultatA) || $resultatA[$champ] !== $resultatB[$champ];
         }));
     }
@@ -136,6 +143,14 @@ class SimulationComparator
             $annee = $this->exercices->resoudre($value);
 
             return $annee !== null ? (string) $annee : $this->normalize($value);
+        }
+
+        // Absente, l'unité vaut celle du champ et la prévoyance est déductible (#210).
+        if (isset(UniteCotisation::CHAMPS[$champ])) {
+            return $value === UniteCotisation::CHAMPS[$champ]['defaut'] ? null : $this->normalize($value);
+        }
+        if ($champ === 'prevoyance_deductible') {
+            return filter_var($value ?? true, FILTER_VALIDATE_BOOLEAN) ? null : 'non';
         }
 
         return $this->normalize($value);

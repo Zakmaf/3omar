@@ -117,12 +117,13 @@ class ValidationBoundsTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $attribute = trans("validation.attributes.{$field}", [], 'fr');
+        $borne = number_format($max, 0, ',', "\u{00A0}");
 
         $this->withSession(['locale' => 'fr'])
             ->from('/calculateur')
             ->post('/calculateur/calculer', $input + [$field => $max + 0.01])
             ->assertRedirect('/calculateur')
-            ->assertSessionHasErrors([$field => "Le champ {$attribute} ne peut pas dépasser {$max}."]);
+            ->assertSessionHasErrors([$field => "Le champ {$attribute} ne peut pas dépasser {$borne}."]);
     }
 
     public function test_a_share_link_with_an_out_of_bounds_value_is_rejected(): void

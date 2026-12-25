@@ -60,7 +60,7 @@ class RetraiteComplementaireTest extends TestCase
         $this->assertSame(14000.0, $r['total_retenues']);
         $this->assertSame(12943.32, $r['salaire_net']);
         // Plafond de déduction, puis règles de retraite 2027 non modélisées (#350).
-        $this->assertCount(2, $r['avertissements']);
+        $this->assertCount(1, $r['avertissements']);
         $this->assertSame(168000.0, $moteur->calculer(['rc_mode' => null] + $saisie)['rc_deduite']);
     }
 
@@ -79,7 +79,7 @@ class RetraiteComplementaireTest extends TestCase
             $this->assertSame(min(round($montant * 12, 2), 39531.18), $r['rc_deduite']);
             $this->assertSame(round($montant + 80, 2), $r['total_retenues']);
             $this->assertSame(11949.80, $r['cout_total_employeur']);
-            $this->assertCount($montant > 3294.26 ? 2 : 1, $r['avertissements']);
+            $this->assertCount($montant > 3294.26 ? 1 : 0, $r['avertissements']);
         }
         $nul = $moteur->calculer(['rc_mode' => 'paie', 'mutuelle_salarie' => 17000] + self::CAS);
         $this->assertSame(0.0, $nul['rc_deduite']);

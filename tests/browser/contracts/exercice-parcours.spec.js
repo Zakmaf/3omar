@@ -429,8 +429,11 @@ for (const cell of CELLS) {
             if (cell.print) {
                 await page.emulateMedia({ media: 'print' });
                 await stabilize(page);
-                await assertProvenance(page, EXERCICE_NOUVEAU, 'publie', 'resultat 2027 imprime');
-                await assertFraisPro2027(page, attendu, 'resultat 2027 imprime');
+                // Gabarit dédié (#211) : exercice, statut de la loi et frais professionnels.
+                const gabarit = page.locator('[data-impression]');
+                await expect(gabarit).toContainText(EXERCICE_NOUVEAU);
+                await expect(gabarit).toContainText('Loi publiée au Bulletin officiel');
+                await expect(gabarit.locator('.impression-calcul')).toContainText(attendu.plafondMensuel);
                 await assertNoOverflow(page, 'resultat 2027 imprime');
                 await capture(page, cell, '03-resultat-2027-impression');
                 await page.emulateMedia({ media: 'screen' });

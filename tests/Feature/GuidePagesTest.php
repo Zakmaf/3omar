@@ -124,7 +124,6 @@ class GuidePagesTest extends TestCase
     public function test_other_pages_keep_default_metadata(): void
     {
         $this->get('/')->assertOk()
-            ->assertSee('<meta name="description" content="'.e(__('ui.meta_description')).'">', false)
-            ->assertDontSee('rel="canonical"', false);
+            ->assertSee('<meta name="description" content="'.e(__('ui.meta_description')).'">', false);
     }
 }

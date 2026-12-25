@@ -146,3 +146,25 @@ test.describe('Bouton de mode sombre - arabe rtl mobile 390x844', () => {
         await verifierEtat(page, NOM_THEME_AR, 'dark', 'systeme clair, choix sombre conserve');
     });
 });
+
+test('le thème suit le système et le bouton quand le navigateur refuse le stockage', async ({ browser }) => {
+    const contexte = await browser.newContext({ colorScheme: 'dark' });
+    const page = await contexte.newPage();
+    const erreurs = [];
+    page.on('pageerror', erreur => erreurs.push(erreur.message));
+    await page.addInitScript(() => {
+        Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('refus', 'SecurityError'); } });
+    });
+
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveAttribute('data-bs-theme', 'dark');
+    await page.locator('#themeToggle').click();
+    await expect(page.locator('html')).toHaveAttribute('data-bs-theme', 'light');
+
+    // Le choix du visiteur prime encore sur un changement de préférence système.
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect(page.locator('html')).toHaveAttribute('data-bs-theme', 'light');
+    expect(erreurs).toEqual([]);
+    await contexte.close();
+});
