@@ -185,17 +185,18 @@ docker/
 
 Dans [la configuration](../config/payroll.php), rattacher le barème IR, les frais professionnels et les charges de famille au profil `exercices.<année>` avec leur source. Un barème seul ne permet pas de calculer un bulletin. Les [profils fiscaux](CALCUL.md#exercices-fiscaux-281) précisent le statut du texte et les vérifications encore attendues.
 
-Vérifier les limites et les arrondis dans [les tests unitaires](../tests/Unit/), puis contrôler les deux sens de calcul. Vérifier l’[exercice par défaut et le recalcul des anciens liens](../tests/Feature/ExerciceParDefautWebTest.php) ainsi que [l’API v1](API.md#exercice-fiscal-applique). Pour ouvrir un nouvel exercice, ajouter son profil complet, changer `exercice_defaut` puis retirer l’ancien : ses liens partagés sont alors recalculés avec un avis.
+Vérifier les limites et les arrondis dans [les tests unitaires](../tests/Unit/), puis contrôler les deux sens de calcul. Vérifier l’[exercice par défaut et le recalcul des anciens liens](../tests/Feature/ExerciceParDefautWebTest.php) ainsi que [l’API v1](API.md#exercice-fiscal-appliqué). Pour ouvrir un nouvel exercice, ajouter son profil complet, changer `exercice_defaut` puis retirer l’ancien : ses liens partagés sont alors recalculés avec un avis.
 
 #### Garder la page publique à jour
 
-[Le registre des règles](../config/regles.php) relie chaque paramètre du moteur à la règle qui le publie, à ses sources et à la date de leur dernière lecture. La page [Règles de calcul](https://3omar.ma/documentation) en découle. [ReglesDePaieTest](../tests/Unit/ReglesDePaieTest.php) bloque la CI dans ces cas :
+[Le registre des règles](../config/regles.php) relie chaque paramètre du moteur à la règle qui le publie, à ses sources et à la date de leur dernière lecture. La page [Règles de calcul](https://3omar.ma/documentation) en découle. [ReglesDePaieTest](../tests/Unit/ReglesDePaieTest.php) et le contrôle du contrat de l'API bloquent la CI dans ces cas :
 
 | Changement | Ce que le test demande |
 |---|---|
 | Un paramètre change de valeur | Relire la source et les textes de la règle, puis mettre à jour `verifiee_le` et `empreinte`. Le message d'échec donne la nouvelle empreinte. |
 | Un paramètre est ajouté | Le rattacher à une seule règle. |
 | L'exercice par défaut change | Relire les sources de toutes les règles après la publication de la nouvelle loi. |
+| L'API renvoie un nouveau champ | Le décrire dans `openapi.json` (contrôle de `OpenApiContractTest`). |
 | Un taux, un montant ou une année est écrit dans un texte | Le remplacer par un paramètre lu dans la configuration. |
 
 Ne jamais recopier l'empreinte sans avoir relu la source : la date affichée au public deviendrait fausse. Les tests ne voient pas un changement de calcul sans changement de paramètre. Dans ce cas, relire à la main les textes `ui.documentation.rules` dans les quatre langues, en particulier les « Bon à savoir » qui disent ce que le calculateur n'applique pas.

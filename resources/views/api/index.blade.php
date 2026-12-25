@@ -3,12 +3,22 @@
 @section('title', __('ui.page_meta.api.title').' | 3omar')
 @section('meta_description', __('ui.page_meta.api.description'))
 
+{{-- Routes, champs, exemples et erreurs viennent de openapi.json, comparé au
+     moteur par OpenApiContractTest : ne rien recopier ici. --}}
 @push('head')
 <style>
+    .api-page { max-width: 60rem; }
+    .api-page h1 { font-size: clamp(1.9rem, 4vw, 3rem); line-height: 1.15; text-wrap: balance; }
+
     /* Méthodes HTTP : texte blanc, donc fond fixe dans les deux thèmes (AA). */
     .api-methode { color: #fff; font-family: var(--f-mono); font-size: .75rem; }
     .api-methode-post { background: #1B5FD9; }
     .api-methode-get { background: #1B7A4A; }
+
+    .api-code { padding: 1rem; margin-bottom: 1rem; border-radius: var(--bs-border-radius); font-family: var(--f-mono); font-size: .8rem; }
+    .api-try-output { max-height: 20rem; overflow: auto; }
+    .api-try-body { font-size: .8rem; }
+    .api-page summary { min-height: 44px; padding-block: .625rem; }
 
     /* Sur mobile, chaque champ s'empile : nom, type, description. Côte à côte, les
        noms et valeurs sans espace, comme sans_prelevement, élargissaient la page. */
@@ -22,310 +32,135 @@
 @endpush
 
 @section('content')
-<div class="container">
-
-    <div class="row mb-4">
-        <div class="col">
-            <div class="eyebrow mb-2">{{ __('ui.api.eyebrow') }}</div>
-            <h1 class="h2 fw-bold mb-1"><i class="bi bi-braces me-2 text-tone-brand" aria-hidden="true"></i>{{ __('ui.api.title') }}</h1>
-            <p class="text-tone-muted">
-                {{ __('ui.api.intro') }}
-                <span class="badge rounded-pill ms-1 px-2 py-1 bg-soft-brand text-tone-brand-ink line-brand-soft">v1</span>
-            </p>
-            <div class="d-flex flex-wrap gap-2 mb-3">
-                <span class="badge rounded-pill px-3 py-2 bg-soft-info text-tone-info">
-                    <i class="bi bi-unlock me-1" aria-hidden="true"></i>{{ __('ui.api.no_auth') }}
-                </span>
-                <span class="badge rounded-pill px-3 py-2 bg-soft-succ text-tone-succ">
-                    <i class="bi bi-globe me-1" aria-hidden="true"></i>{{ __('ui.api.cors') }}
-                </span>
-                <span class="badge rounded-pill px-3 py-2 bg-soft-warn text-tone-warn-ink">
-                    <i class="bi bi-speedometer me-1" aria-hidden="true"></i>{{ __('ui.api.rate_limit') }}
-                </span>
-            </div>
-            <nav class="d-flex flex-wrap gap-2" aria-label="{{ __('ui.api.quick_nav') }}">
-                <a class="btn btn-line btn-sm" href="#brut-vers-net">POST /simuler/brut-vers-net</a>
-                <a class="btn btn-line btn-sm" href="#net-vers-brut">POST /simuler/net-vers-brut</a>
-                <a class="btn btn-line btn-sm" href="#parametres">GET /parametres</a>
-                <a class="btn btn-line btn-sm" href="#health">GET /health</a>
-                <a class="btn btn-line btn-sm" href="#errors">{{ __('ui.api.nav_errors') }}</a>
-            </nav>
+@php
+    $json = fn ($valeur) => json_encode($valeur, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    $exemple = fn (array $contenu) => $contenu['content']['application/json']['example'];
+    $simulations = [
+        'brut-vers-net' => ['schema' => 'BrutVersNetInput', 'texte' => 'brut_vers_net_desc'],
+        'net-vers-brut' => ['schema' => 'NetVersBrutInput', 'texte' => 'net_vers_brut_desc'],
+    ];
+    $erreurs = $endpoints['/simuler/brut-vers-net']['post']['responses'];
+@endphp
+<div class="container api-page">
+    <header class="mb-4">
+        <div class="eyebrow mb-2">{{ __('ui.api.eyebrow') }}</div>
+        <h1 class="fw-bold mb-3">{{ __('ui.api.title') }}</h1>
+        <p class="lead">{{ __('ui.api.intro') }}</p>
+        <ul class="list-unstyled d-flex flex-wrap column-gap-4 row-gap-2">
+            <li><i class="bi bi-unlock me-1 text-tone-brand" aria-hidden="true"></i>{{ __('ui.api.no_auth') }}</li>
+            <li><i class="bi bi-globe me-1 text-tone-brand" aria-hidden="true"></i>{{ __('ui.api.cors') }}</li>
+            <li><i class="bi bi-speedometer me-1 text-tone-brand" aria-hidden="true"></i>{{ __('ui.api.rate_limit') }}</li>
+        </ul>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ asset('api/docs/openapi.json') }}" class="btn btn-brand" target="_blank" rel="noopener">
+                <i class="bi bi-file-earmark-code me-1" aria-hidden="true"></i>{{ __('ui.api.openapi_download') }}
+            </a>
+            <a href="https://github.com/Zakmaf/3omar/blob/main/docs/API.md" class="btn btn-line" target="_blank" rel="noopener">
+                <i class="bi bi-file-earmark-text me-1" aria-hidden="true"></i>{{ __('ui.api.markdown_reference') }}
+            </a>
         </div>
-    </div>
+    </header>
 
-    <div class="row g-4">
-        <div class="col-lg-8">
+    <nav class="d-flex flex-wrap gap-2 mb-4" aria-label="{{ __('ui.api.quick_nav') }}">
+        <a class="btn btn-line btn-sm" href="#brut-vers-net" dir="ltr">POST /simuler/brut-vers-net</a>
+        <a class="btn btn-line btn-sm" href="#net-vers-brut" dir="ltr">POST /simuler/net-vers-brut</a>
+        <a class="btn btn-line btn-sm" href="#parametres" dir="ltr">GET /parametres</a>
+        <a class="btn btn-line btn-sm" href="#health" dir="ltr">GET /health</a>
+        <a class="btn btn-line btn-sm" href="#errors">{{ __('ui.api.nav_errors') }}</a>
+    </nav>
 
-            {{-- Base URL --}}
-            <div class="section-card p-4 mb-4">
-                <h2 class="h6 fw-bold mb-2"><i class="bi bi-link-45deg me-1 text-tone-info" aria-hidden="true"></i>{{ __('ui.api.base_url') }}</h2>
-                <pre dir="ltr" tabindex="0" class="mb-0 p-3 rounded bg-soft-brand font-code" style="font-size:.85rem"><code>{{ url('/api/v1') }}</code></pre>
-            </div>
+    <section class="section-card p-4 mb-4">
+        <h2 class="h6 fw-bold">{{ __('ui.api.base_url') }}</h2>
+        <pre dir="ltr" tabindex="0" class="api-code bg-soft-brand"><code>{{ url('/api/v1') }}</code></pre>
+        <h2 class="h6 fw-bold">{{ __('ui.api.year_title', ['exercice' => $exercice]) }}</h2>
+        <p>{{ __('ui.api.year_text', ['exercice' => $exercice]) }}</p>
+        <h2 class="h6 fw-bold">{{ __('ui.api.strict_title') }}</h2>
+        <p>{{ __('ui.api.strict_text') }}</p>
+        <pre dir="ltr" tabindex="0" class="api-code bg-soft-brand mb-0" id="mode-strict"><code>Prefer: handling=strict</code></pre>
+    </section>
 
-            {{-- POST /simuler/brut-vers-net --}}
-            <div class="card section-card mb-4" id="brut-vers-net">
-                <div class="card-header px-4 py-3 d-flex align-items-center gap-2">
-                    <span class="badge px-2 py-1 api-methode api-methode-post">POST</span>
-                    <code dir="ltr" class="font-code" style="font-size:.85rem">/simuler/brut-vers-net</code>
-                </div>
-                <div class="card-body px-4 py-3">
-                    <p class="mb-3">{{ __('ui.api.brut_vers_net_desc') }}</p>
-
-                    <h3 class="h6 fw-bold mb-2">{{ __('ui.api.required_fields') }}</h3>
-                    <table class="table table-sm detail-table api-champs mb-3">
-                        <thead><tr><th>{{ __('ui.api.field') }}</th><th>{{ __('ui.api.type') }}</th><th>{{ __('ui.api.description') }}</th></tr></thead>
-                        <tbody>
-                            <tr><td><code>salaire_base</code></td><td>number</td><td>{{ __('ui.api.field_salaire_base') }}</td></tr>
-                            <tr><td><code>type_frais_pro</code></td><td>string</td><td>{{ __('ui.api.field_type_frais_pro') }}</td></tr>
-                        </tbody>
-                    </table>
-
-                    <details>
-                        <summary class="fw-semibold mb-2 text-tone-link">{{ __('ui.api.optional_fields') }} ({{ count($schemas['BrutVersNetInput']['properties'] ?? []) - 2 }})</summary>
-                        <table class="table table-sm detail-table api-champs mb-0 mt-2">
-                            <thead><tr><th>{{ __('ui.api.field') }}</th><th>{{ __('ui.api.type') }}</th><th>{{ __('ui.api.description') }}</th></tr></thead>
-                            <tbody>
-                                @foreach(($schemas['BrutVersNetInput']['properties'] ?? []) as $field => $props)
-                                    @if(!in_array($field, ['salaire_base', 'type_frais_pro']))
-                                    <tr>
-                                        <td><code>{{ $field }}</code></td>
-                                        <td>{{ $props['type'] ?? 'mixed' }}@if(isset($props['enum'])) <span class="text-muted">({{ implode(', ', array_map(fn ($valeur) => $valeur ?? 'null', $props['enum'])) }})</span>@endif</td>
-                                        <td>{{ $props['description'] ?? '' }}</td>
-                                    </tr>
-                                    @endif
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </details>
-
-                    <div class="d-flex justify-content-between align-items-center mt-3 mb-2">
-                        <h3 class="h6 fw-bold mb-0">{{ __('ui.api.example_request') }}</h3>
-                        <button type="button" class="btn btn-line btn-sm py-0 px-2 api-copy-btn" data-copy-target="curl-brut-vers-net" data-copied-label="{{ __('ui.api.copy_done') }}" style="font-size:.75rem">
-                            <i class="bi bi-clipboard me-1" aria-hidden="true"></i>{{ __('ui.api.copy_button') }}
-                        </button>
-                    </div>
-                    <pre dir="ltr" tabindex="0" id="curl-brut-vers-net" class="p-3 rounded bg-soft-brand font-code" style="font-size:.8rem"><code>curl -X POST {{ url('/api/v1/simuler/brut-vers-net') }} \
-  -H "Content-Type: application/json" \
-  -d '{!! json_encode($endpoints['/simuler/brut-vers-net']['post']['requestBody']['content']['application/json']['example'] ?? new stdClass, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) !!}'</code></pre>
-
-                    <div class="d-flex justify-content-between align-items-center mt-3 mb-2">
-                        <h3 class="h6 fw-bold mb-0">{{ __('ui.api.js_example') }}</h3>
-                        <button type="button" class="btn btn-line btn-sm py-0 px-2 api-copy-btn" data-copy-target="js-brut-vers-net" data-copied-label="{{ __('ui.api.copy_done') }}" style="font-size:.75rem">
-                            <i class="bi bi-clipboard me-1" aria-hidden="true"></i>{{ __('ui.api.copy_button') }}
-                        </button>
-                    </div>
-                    <pre dir="ltr" tabindex="0" id="js-brut-vers-net" class="p-3 rounded bg-soft-brand font-code" style="font-size:.8rem"><code>fetch("{{ url('/api/v1/simuler/brut-vers-net') }}", {
-  method: "POST",
-  headers: {"Content-Type": "application/json"},
-  body: JSON.stringify({!! json_encode($endpoints['/simuler/brut-vers-net']['post']['requestBody']['content']['application/json']['example'] ?? new stdClass, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) !!})
-}).then(r => r.json()).then(console.log);</code></pre>
-
-                    <h3 class="h6 fw-bold mt-3 mb-2">{{ __('ui.api.full_response_example') }}</h3>
-                    <pre dir="ltr" tabindex="0" class="p-3 rounded mb-0 bg-soft-brand font-code" style="font-size:.8rem"><code>{!! json_encode($endpoints['/simuler/brut-vers-net']['post']['responses']['200']['content']['application/json']['example'] ?? new stdClass, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) !!}</code></pre>
-
-                    <details class="mt-3">
-                        <summary class="fw-semibold mb-2 text-tone-link"><i class="bi bi-play-circle me-1" aria-hidden="true"></i>{{ __('ui.api.try_it') }}</summary>
-                        <p class="text-muted small mt-2 mb-2">{{ __('ui.api.try_it_desc') }}</p>
-                        <form class="api-try-form" data-api-url="{{ url('/api/v1/simuler/brut-vers-net') }}" data-api-method="POST" data-error-label="{{ __('ui.api.try_it_error') }}">
-                            <label class="form-label small fw-semibold" for="try-body-brut-vers-net">{{ __('ui.api.try_it_body_label') }}</label>
-                            <textarea dir="ltr" id="try-body-brut-vers-net" class="form-control form-control-sm mb-2 api-try-body font-code" rows="8" style="font-size:.8rem" spellcheck="false">{{ json_encode($endpoints['/simuler/brut-vers-net']['post']['requestBody']['content']['application/json']['example'] ?? new stdClass, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) }}</textarea>
-                            <button type="submit" class="btn btn-brand btn-sm api-try-submit" data-sending-label="{{ __('ui.api.try_it_sending') }}">
-                                <i class="bi bi-send me-1" aria-hidden="true"></i>{{ __('ui.api.try_it_send') }}
-                            </button>
-                            <div class="mt-2 d-none api-try-result-wrap">
-                                <div class="small fw-semibold mb-1">{{ __('ui.api.try_it_response_label') }} <span class="api-try-status"></span></div>
-                                <pre dir="ltr" tabindex="0" class="p-3 rounded mb-0 api-try-output bg-soft-brand font-code" style="font-size:.8rem;max-height:320px;overflow:auto"><code></code></pre>
-                            </div>
-                        </form>
-                    </details>
-                </div>
-            </div>
-
-            {{-- POST /simuler/net-vers-brut --}}
-            <div class="card section-card mb-4" id="net-vers-brut">
-                <div class="card-header px-4 py-3 d-flex align-items-center gap-2">
-                    <span class="badge px-2 py-1 api-methode api-methode-post">POST</span>
-                    <code dir="ltr" class="font-code" style="font-size:.85rem">/simuler/net-vers-brut</code>
-                </div>
-                <div class="card-body px-4 py-3">
-                    <p class="mb-3">{{ __('ui.api.net_vers_brut_desc') }}</p>
-
-                    <h3 class="h6 fw-bold mb-2">{{ __('ui.api.required_fields') }}</h3>
-                    <table class="table table-sm detail-table api-champs mb-3">
-                        <thead><tr><th>{{ __('ui.api.field') }}</th><th>{{ __('ui.api.type') }}</th><th>{{ __('ui.api.description') }}</th></tr></thead>
-                        <tbody>
-                            <tr><td><code>net_cible</code></td><td>number</td><td>{{ __('ui.api.field_net_cible') }}</td></tr>
-                            <tr><td><code>type_frais_pro</code></td><td>string</td><td>{{ __('ui.api.field_type_frais_pro') }}</td></tr>
-                        </tbody>
-                    </table>
-
-                    <details>
-                        <summary class="fw-semibold mb-2 text-tone-link">{{ __('ui.api.optional_fields') }} ({{ count($schemas['NetVersBrutInput']['properties'] ?? []) - 2 }})</summary>
-                        <p class="text-muted small mt-2">{{ __('ui.api.same_optional') }}</p>
-                    </details>
-
-                    <div class="d-flex justify-content-between align-items-center mt-3 mb-2">
-                        <h3 class="h6 fw-bold mb-0">{{ __('ui.api.example_request') }}</h3>
-                        <button type="button" class="btn btn-line btn-sm py-0 px-2 api-copy-btn" data-copy-target="curl-net-vers-brut" data-copied-label="{{ __('ui.api.copy_done') }}" style="font-size:.75rem">
-                            <i class="bi bi-clipboard me-1" aria-hidden="true"></i>{{ __('ui.api.copy_button') }}
-                        </button>
-                    </div>
-                    <pre dir="ltr" tabindex="0" id="curl-net-vers-brut" class="p-3 rounded bg-soft-brand font-code" style="font-size:.8rem"><code>curl -X POST {{ url('/api/v1/simuler/net-vers-brut') }} \
-  -H "Content-Type: application/json" \
-  -d '{!! json_encode($endpoints['/simuler/net-vers-brut']['post']['requestBody']['content']['application/json']['example'] ?? new stdClass, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) !!}'</code></pre>
-
-                    <div class="d-flex justify-content-between align-items-center mt-3 mb-2">
-                        <h3 class="h6 fw-bold mb-0">{{ __('ui.api.js_example') }}</h3>
-                        <button type="button" class="btn btn-line btn-sm py-0 px-2 api-copy-btn" data-copy-target="js-net-vers-brut" data-copied-label="{{ __('ui.api.copy_done') }}" style="font-size:.75rem">
-                            <i class="bi bi-clipboard me-1" aria-hidden="true"></i>{{ __('ui.api.copy_button') }}
-                        </button>
-                    </div>
-                    <pre dir="ltr" tabindex="0" id="js-net-vers-brut" class="p-3 rounded bg-soft-brand font-code" style="font-size:.8rem"><code>fetch("{{ url('/api/v1/simuler/net-vers-brut') }}", {
-  method: "POST",
-  headers: {"Content-Type": "application/json"},
-  body: JSON.stringify({!! json_encode($endpoints['/simuler/net-vers-brut']['post']['requestBody']['content']['application/json']['example'] ?? new stdClass, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) !!})
-}).then(r => r.json()).then(console.log);</code></pre>
-
-                    <h3 class="h6 fw-bold mt-3 mb-2">{{ __('ui.api.full_response_example') }}</h3>
-                    <pre dir="ltr" tabindex="0" class="p-3 rounded mb-0 bg-soft-brand font-code" style="font-size:.8rem"><code>{!! json_encode($endpoints['/simuler/net-vers-brut']['post']['responses']['200']['content']['application/json']['example'] ?? new stdClass, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) !!}</code></pre>
-
-                    <details class="mt-3">
-                        <summary class="fw-semibold mb-2 text-tone-link"><i class="bi bi-play-circle me-1" aria-hidden="true"></i>{{ __('ui.api.try_it') }}</summary>
-                        <p class="text-muted small mt-2 mb-2">{{ __('ui.api.try_it_desc') }}</p>
-                        <form class="api-try-form" data-api-url="{{ url('/api/v1/simuler/net-vers-brut') }}" data-api-method="POST" data-error-label="{{ __('ui.api.try_it_error') }}">
-                            <label class="form-label small fw-semibold" for="try-body-net-vers-brut">{{ __('ui.api.try_it_body_label') }}</label>
-                            <textarea dir="ltr" id="try-body-net-vers-brut" class="form-control form-control-sm mb-2 api-try-body font-code" rows="6" style="font-size:.8rem" spellcheck="false">{{ json_encode($endpoints['/simuler/net-vers-brut']['post']['requestBody']['content']['application/json']['example'] ?? new stdClass, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) }}</textarea>
-                            <button type="submit" class="btn btn-brand btn-sm api-try-submit" data-sending-label="{{ __('ui.api.try_it_sending') }}">
-                                <i class="bi bi-send me-1" aria-hidden="true"></i>{{ __('ui.api.try_it_send') }}
-                            </button>
-                            <div class="mt-2 d-none api-try-result-wrap">
-                                <div class="small fw-semibold mb-1">{{ __('ui.api.try_it_response_label') }} <span class="api-try-status"></span></div>
-                                <pre dir="ltr" tabindex="0" class="p-3 rounded mb-0 api-try-output bg-soft-brand font-code" style="font-size:.8rem;max-height:320px;overflow:auto"><code></code></pre>
-                            </div>
-                        </form>
-                    </details>
-                </div>
-            </div>
-
-            {{-- GET /parametres --}}
-            <div class="card section-card mb-4" id="parametres">
-                <div class="card-header px-4 py-3 d-flex align-items-center gap-2">
-                    <span class="badge px-2 py-1 api-methode api-methode-get">GET</span>
-                    <code dir="ltr" class="font-code" style="font-size:.85rem">/parametres</code>
-                </div>
-                <div class="card-body px-4 py-3">
-                    <p class="mb-3">{{ __('ui.api.parametres_desc') }}</p>
-                    <h3 class="h6 fw-bold mb-2">{{ __('ui.api.example_request') }}</h3>
-                    <pre dir="ltr" tabindex="0" id="curl-parametres" class="p-3 rounded bg-soft-brand font-code" style="font-size:.8rem;white-space:pre-wrap;overflow-wrap:anywhere"><code>curl {{ url('/api/v1/parametres') }}</code></pre>
-
-                    <details class="mt-3">
-                        <summary class="fw-semibold mb-2 text-tone-link"><i class="bi bi-play-circle me-1" aria-hidden="true"></i>{{ __('ui.api.try_it') }}</summary>
-                        <p class="text-muted small mt-2 mb-2">{{ __('ui.api.try_it_desc') }}</p>
-                        <form class="api-try-form" data-api-url="{{ url('/api/v1/parametres') }}" data-api-method="GET" data-error-label="{{ __('ui.api.try_it_error') }}">
-                            <button type="submit" class="btn btn-brand btn-sm api-try-submit" data-sending-label="{{ __('ui.api.try_it_sending') }}">
-                                <i class="bi bi-send me-1" aria-hidden="true"></i>{{ __('ui.api.try_it_send') }}
-                            </button>
-                            <div class="mt-2 d-none api-try-result-wrap">
-                                <div class="small fw-semibold mb-1">{{ __('ui.api.try_it_response_label') }} <span class="api-try-status"></span></div>
-                                <pre dir="ltr" tabindex="0" class="p-3 rounded mb-0 api-try-output bg-soft-brand font-code" style="font-size:.8rem;max-height:320px;overflow:auto"><code></code></pre>
-                            </div>
-                        </form>
-                    </details>
-                </div>
-            </div>
-
-            {{-- GET /health --}}
-            <div class="card section-card mb-4" id="health">
-                <div class="card-header px-4 py-3 d-flex align-items-center gap-2">
-                    <span class="badge px-2 py-1 api-methode api-methode-get">GET</span>
-                    <code dir="ltr" class="font-code" style="font-size:.85rem">/health</code>
-                </div>
-                <div class="card-body px-4 py-3">
-                    <p class="mb-3">{{ __('ui.api.health_desc') }}</p>
-                    <h3 class="h6 fw-bold mb-2">{{ __('ui.api.example_response') }}</h3>
-                    <pre dir="ltr" tabindex="0" class="p-3 rounded mb-0 bg-soft-brand font-code" style="font-size:.8rem"><code>{!! json_encode($endpoints['/health']['get']['responses']['200']['content']['application/json']['example'] ?? new stdClass, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) !!}</code></pre>
-                    <p class="text-muted small mt-2 mb-0">{{ __('ui.api.health_version_note') }}</p>
-
-                    <details class="mt-3">
-                        <summary class="fw-semibold mb-2 text-tone-link"><i class="bi bi-play-circle me-1" aria-hidden="true"></i>{{ __('ui.api.try_it') }}</summary>
-                        <p class="text-muted small mt-2 mb-2">{{ __('ui.api.try_it_desc') }}</p>
-                        <form class="api-try-form" data-api-url="{{ url('/api/v1/health') }}" data-api-method="GET" data-error-label="{{ __('ui.api.try_it_error') }}">
-                            <button type="submit" class="btn btn-brand btn-sm api-try-submit" data-sending-label="{{ __('ui.api.try_it_sending') }}">
-                                <i class="bi bi-send me-1" aria-hidden="true"></i>{{ __('ui.api.try_it_send') }}
-                            </button>
-                            <div class="mt-2 d-none api-try-result-wrap">
-                                <div class="small fw-semibold mb-1">{{ __('ui.api.try_it_response_label') }} <span class="api-try-status"></span></div>
-                                <pre dir="ltr" tabindex="0" class="p-3 rounded mb-0 api-try-output bg-soft-brand font-code" style="font-size:.8rem;max-height:320px;overflow:auto"><code></code></pre>
-                            </div>
-                        </form>
-                    </details>
-                </div>
-            </div>
-
-            {{-- Errors --}}
-            <div class="card section-card mb-4" id="errors">
-                <div class="card-header px-4 py-3 d-flex align-items-center gap-2">
-                    <span class="badge rounded-circle p-2 bg-tone-tax"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i></span>
-                    <span>{{ __('ui.api.errors_title') }}</span>
-                </div>
-                <div class="card-body px-4 py-3">
-                    <p class="mb-3">{{ __('ui.api.errors_intro') }}</p>
-
-                    <h3 class="h6 fw-bold mb-2">422 - {{ __('ui.api.error_validation') }}</h3>
-                    <pre dir="ltr" tabindex="0" class="p-3 rounded bg-soft-tax font-code" style="font-size:.8rem"><code>{!! json_encode([
-    'type' => 'about:blank',
-    'title' => 'Unprocessable Content',
-    'status' => 422,
-    'detail' => 'The salaire_base field is required.',
-    'errors' => ['salaire_base' => ['The salaire_base field is required.']],
-], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) !!}</code></pre>
-
-                    <h3 class="h6 fw-bold mb-2">429 - {{ __('ui.api.error_rate_limit') }}</h3>
-                    <pre dir="ltr" tabindex="0" class="p-3 rounded mb-0 bg-soft-warn font-code" style="font-size:.8rem"><code>{!! json_encode([
-    'type' => 'about:blank',
-    'title' => 'Too Many Requests',
-    'status' => 429,
-    'detail' => 'Rate limit exceeded. Try again later.',
-], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE) !!}</code></pre>
-                </div>
-            </div>
-
+    @foreach ($simulations as $id => $simulation)
+    @php
+        $operation = $endpoints["/simuler/{$id}"]['post'];
+        $corps = $json($exemple($operation['requestBody']));
+        $schema = $schemas[$simulation['schema']];
+        $obligatoires = array_intersect_key($schema['properties'], array_flip($schema['required']));
+        $facultatifs = array_diff_key($schema['properties'], $obligatoires);
+        $reponse = $schemas['SimulationResult']['properties'];
+        $url = url("/api/v1/simuler/{$id}");
+    @endphp
+    <section class="card section-card mb-4" id="{{ $id }}">
+        <div class="card-header px-4 py-3 d-flex align-items-center gap-2">
+            <span class="badge px-2 py-1 api-methode api-methode-post">POST</span>
+            <h2 class="h6 mb-0"><code dir="ltr" class="font-code">/simuler/{{ $id }}</code></h2>
         </div>
+        <div class="card-body px-4 py-3">
+            <p>{{ __('ui.api.'.$simulation['texte']) }}</p>
 
-        {{-- Sidebar --}}
-        <div class="col-lg-4">
-            <div class="section-card p-4 mb-4">
-                <h2 class="h6 fw-bold mb-3"><i class="bi bi-info-circle me-1 text-tone-info" aria-hidden="true"></i>{{ __('ui.api.sidebar_info') }}</h2>
-                <ul class="list-unstyled small mb-0">
-                    <li class="mb-2"><strong>{{ __('ui.api.format') }} :</strong> JSON</li>
-                    <li class="mb-2"><strong>{{ __('ui.api.auth') }} :</strong> {{ __('ui.api.none') }}</li>
-                    <li class="mb-2"><strong>CORS :</strong> {{ __('ui.api.cors_detail') }}</li>
-                    <li class="mb-2"><strong>{{ __('ui.api.rate_limit_label') }} :</strong> {{ __('ui.api.rate_limit_detail') }}</li>
-                    <li class="mb-0"><strong>{{ __('ui.api.error_format') }} :</strong> RFC 7807</li>
-                </ul>
-            </div>
+            <h3 class="h6 fw-bold mb-2">{{ __('ui.api.required_fields') }}</h3>
+            @include('api._champs', ['champs' => $obligatoires])
 
-            <div class="section-card p-4 mb-4">
-                <h2 class="h6 fw-bold mb-3"><i class="bi bi-file-earmark-code me-1 text-tone-brand" aria-hidden="true"></i>{{ __('ui.api.openapi_spec') }}</h2>
-                <p class="small mb-2 text-tone-muted">{{ __('ui.api.openapi_desc') }}</p>
-                <a href="{{ asset('api/docs/openapi.json') }}" class="btn btn-brand-outline btn-sm w-100 mb-2" target="_blank" rel="noopener">
-                    <i class="bi bi-download me-1" aria-hidden="true"></i>openapi.json
-                </a>
-                <a href="https://github.com/Zakmaf/3omar/blob/main/docs/API.md" class="btn btn-line btn-sm w-100" target="_blank" rel="noopener">
-                    <i class="bi bi-file-earmark-text me-1" aria-hidden="true"></i>{{ __('ui.api.markdown_reference') }}
-                </a>
-            </div>
+            @if ($loop->first)
+            <details>
+                <summary class="fw-semibold text-tone-link">{{ __('ui.api.optional_fields', ['count' => count($facultatifs)]) }}</summary>
+                @include('api._champs', ['champs' => $facultatifs])
+            </details>
+            @else
+            <p>{{ __('ui.api.same_optional') }}</p>
+            @endif
 
-            <div class="section-card p-4">
-                <h2 class="h6 fw-bold mb-3"><i class="bi bi-shield-check me-1 text-tone-warn" aria-hidden="true"></i>{{ __('ui.api.sidebar_limits') }}</h2>
-                <div class="small text-tone-muted">
-                    <p class="mb-2">{{ __('ui.api.limit_simulation') }}</p>
-                    <p class="mb-0">{{ __('ui.api.limit_get') }}</p>
-                </div>
-            </div>
+            @include('api._code', ['id' => "curl-{$id}", 'titre' => __('ui.api.example_request'), 'code' => "curl -X POST {$url} \\\n  -H \"Content-Type: application/json\" \\\n  -d '{$corps}'"])
+            @include('api._code', ['id' => "js-{$id}", 'titre' => __('ui.api.js_example'), 'code' => "fetch(\"{$url}\", {\n  method: \"POST\",\n  headers: {\"Content-Type\": \"application/json\"},\n  body: JSON.stringify({$corps})\n}).then(r => r.json()).then(console.log);"])
+
+            <h3 class="h6 fw-bold mb-2">{{ __('ui.api.response_excerpt') }}</h3>
+            <pre dir="ltr" tabindex="0" class="api-code bg-soft-brand"><code>{{ $json($exemple($operation['responses']['200'])) }}</code></pre>
+
+            @if ($loop->first)
+            <details>
+                <summary class="fw-semibold text-tone-link">{{ __('ui.api.response_fields', ['count' => count($reponse)]) }}</summary>
+                @include('api._champs', ['champs' => $reponse])
+            </details>
+            @endif
+
+            @include('api._essai', ['id' => $id, 'route' => "/simuler/{$id}", 'corps' => $corps])
         </div>
-    </div>
+    </section>
+    @endforeach
 
+    <section class="card section-card mb-4" id="parametres">
+        <div class="card-header px-4 py-3 d-flex align-items-center gap-2">
+            <span class="badge px-2 py-1 api-methode api-methode-get">GET</span>
+            <h2 class="h6 mb-0"><code dir="ltr" class="font-code">/parametres</code></h2>
+        </div>
+        <div class="card-body px-4 py-3">
+            <p>{{ __('ui.api.parametres_desc') }}</p>
+            <h3 class="h6 fw-bold mb-2">{{ __('ui.api.example_request') }}</h3>
+            <pre dir="ltr" tabindex="0" id="curl-parametres" class="api-code bg-soft-brand" style="white-space:pre-wrap;overflow-wrap:anywhere"><code>curl {{ url('/api/v1/parametres') }}</code></pre>
+            @include('api._essai', ['id' => 'parametres', 'route' => '/parametres'])
+        </div>
+    </section>
+
+    <section class="card section-card mb-4" id="health">
+        <div class="card-header px-4 py-3 d-flex align-items-center gap-2">
+            <span class="badge px-2 py-1 api-methode api-methode-get">GET</span>
+            <h2 class="h6 mb-0"><code dir="ltr" class="font-code">/health</code></h2>
+        </div>
+        <div class="card-body px-4 py-3">
+            <p>{{ __('ui.api.health_desc') }}</p>
+            <h3 class="h6 fw-bold mb-2">{{ __('ui.api.example_response') }}</h3>
+            <pre dir="ltr" tabindex="0" class="api-code bg-soft-brand"><code>{{ $json($exemple($endpoints['/health']['get']['responses']['200'])) }}</code></pre>
+            @include('api._essai', ['id' => 'health', 'route' => '/health'])
+        </div>
+    </section>
+
+    <section class="section-card p-4 mb-4" id="errors" aria-labelledby="errors-titre">
+        <h2 class="h5 fw-bold" id="errors-titre">{{ __('ui.api.errors_title') }}</h2>
+        <p>{{ __('ui.api.errors_intro') }}</p>
+        @foreach (['400' => 'error_json', '422' => 'error_validation', '429' => 'error_rate_limit'] as $code => $libelle)
+        <h3 class="h6 fw-bold mb-2"><bdi dir="ltr">{{ $code }}</bdi> · {{ __('ui.api.'.$libelle) }}</h3>
+        <pre dir="ltr" tabindex="0" class="api-code bg-soft-brand"><code>{{ $json($exemple($erreurs[$code])) }}</code></pre>
+        @endforeach
+    </section>
 </div>
 @endsection
 
