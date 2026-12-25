@@ -804,6 +804,18 @@ return [
         'note_future_law' => 'قد يغير قانون مالية لاحق هذا المسار.',
         'jump_link' => 'عرض مسار جدول الضريبة على الدخل (2027 إلى 2031)',
     ],
+    // Heures supplémentaires (#17) : taux lus dans config('payroll.heures_sup.majorations').
+    'overtime' => [
+        'types' => [
+            'semaine_diurne' => 'يوم عمل، من السادسة صباحا إلى التاسعة ليلا (+:pct%)',
+            'semaine_nocturne' => 'يوم عمل، من التاسعة ليلا إلى السادسة صباحا (+:pct%)',
+            'repos_diurne' => 'يوم الراحة الأسبوعية، من السادسة صباحا إلى التاسعة ليلا (+:pct%)',
+            'repos_nocturne' => 'يوم الراحة الأسبوعية، من التاسعة ليلا إلى السادسة صباحا (+:pct%)',
+        ],
+        'hours' => 'عدد الساعات: :hours',
+        'public_holiday' => 'يخضع يوم العطلة المؤدى عنه لقواعد خاصة (المواد من 223 إلى 225 من مدونة الشغل)، لا تُحسب هنا.',
+    ],
+
     // Gabarit d'impression du résultat (#211).
     'print' => [
         'title' => 'محاكاة الأجر',

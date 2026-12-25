@@ -649,7 +649,7 @@
                         <span class="step-pill">{{ __('ui.calculator.step_optional') }}</span>
                     </summary>
                     <div class="card-body px-4 py-3">
-                        <div class="form-text mb-3">{{ __('ui.calculator.overtime_help', ['hours' => config('payroll.smig.heures_legales')]) }}</div>
+                        <div class="form-text mb-3">{{ __('ui.calculator.overtime_help', ['hours' => config('payroll.smig.heures_legales')]) }} {{ __('ui.overtime.public_holiday') }}</div>
                         <div id="hsContainer">
                             @if(old('heures_sup'))
                                 @foreach(old('heures_sup') as $i => $hs)

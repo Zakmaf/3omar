@@ -817,6 +817,18 @@ return [
         'note_future_law' => 'Une loi de finances ultérieure peut modifier cette trajectoire.',
         'jump_link' => "Voir la trajectoire du barème de l'IR (2027 à 2031)",
     ],
+    // Heures supplémentaires (#17) : taux lus dans config('payroll.heures_sup.majorations').
+    'overtime' => [
+        'types' => [
+            'semaine_diurne' => 'Jour travaillé, de 6 h à 21 h (+:pct %)',
+            'semaine_nocturne' => 'Jour travaillé, de 21 h à 6 h (+:pct %)',
+            'repos_diurne' => 'Repos hebdomadaire, de 6 h à 21 h (+:pct %)',
+            'repos_nocturne' => 'Repos hebdomadaire, de 21 h à 6 h (+:pct %)',
+        ],
+        'hours' => ':hours h',
+        'public_holiday' => 'Un jour férié payé suit des règles propres (articles 223 à 225 du Code du travail), non calculées ici.',
+    ],
+
     // Gabarit d'impression du résultat (#211).
     'print' => [
         'title' => 'Simulation de paie',

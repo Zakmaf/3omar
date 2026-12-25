@@ -788,7 +788,7 @@
 
                         @foreach($r['detail_hs'] as $hs)
                         <tr class="row-brut">
-                            <td class="px-3 py-2">{{ __('ui.result.overtime_line', ['label' => $hs['label']]) }}</td>
+                            <td class="px-3 py-2">{{ __('ui.result.overtime_line', ['label' => $hs_labels[$hs['type']]]) }}</td>
                             <td class="text-end px-3 py-2 result-muted"><span class="num">{{ $hs['nb_heures'] }}h × {{ number_format($hs['taux_horaire'], 2, ',', '.') }}</span></td>
                             <td class="text-end px-3 py-2 result-muted"><span class="num">×{{ number_format(1 + $hs['majoration'], 2, ',', '.') }}</span></td>
                             <td class="text-end px-3 py-2 fw-semibold" style="color:var(--s-info)"><span class="num">{{ $fmt($hs['montant']) }}</span></td>

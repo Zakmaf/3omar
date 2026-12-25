@@ -739,6 +739,18 @@ return [
         'note_future_law' => 'A later finance law may change this path.',
         'jump_link' => 'See the income tax schedule path (2027 to 2031)',
     ],
+    // Heures supplémentaires (#17) : taux lus dans config('payroll.heures_sup.majorations').
+    'overtime' => [
+        'types' => [
+            'semaine_diurne' => 'Working day, 6 am to 9 pm (+:pct%)',
+            'semaine_nocturne' => 'Working day, 9 pm to 6 am (+:pct%)',
+            'repos_diurne' => 'Weekly rest day, 6 am to 9 pm (+:pct%)',
+            'repos_nocturne' => 'Weekly rest day, 9 pm to 6 am (+:pct%)',
+        ],
+        'hours' => ':hours h',
+        'public_holiday' => 'A paid public holiday follows its own rules (Labor Code, Articles 223 to 225), not calculated here.',
+    ],
+
     // Gabarit d'impression du résultat (#211).
     'print' => [
         'title' => 'Payslip simulation',

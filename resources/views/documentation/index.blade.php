@@ -381,7 +381,7 @@
                         <tbody>
                             @foreach($payroll['heures_sup']['majorations'] as $type => $taux)
                             <tr>
-                                <td>{{ $payroll['heures_sup']['labels'][$type] ?? $type }}</td>
+                                <td>{{ $hs_labels[$type] }}</td>
                                 <td class="text-center fw-bold" style="color:{{ $taux >= 1.0 ? 'var(--s-tax)' : ($taux >= 0.5 ? 'var(--s-warn-ink)' : 'var(--s-info)') }}">
                                     +{{ round($taux * 100) }}%
                                 </td>
@@ -389,7 +389,7 @@
                             @endforeach
                         </tbody>
                     </table>
-                    <div class="form-text">{{ __('ui.documentation.hourly_rate_formula', ['hours' => $payroll['smig']['heures_legales']]) }}</div>
+                    <div class="form-text">{{ __('ui.documentation.hourly_rate_formula', ['hours' => $payroll['smig']['heures_legales']]) }} {{ __('ui.overtime.public_holiday') }}</div>
                     {!! $simCta('step-heures-sup') !!}
                 </div>
             </div>

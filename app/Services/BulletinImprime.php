@@ -14,6 +14,8 @@ class BulletinImprime
      */
     public function lignes(array $r): array
     {
+        $heures = app(PresentationHeures::class)->toutes();
+
         return [
             'gains' => $this->nonNulles([
                 $this->ligne(__('ui.result.base_salary'), $r['input']['salaire_base'] ?? 0),
@@ -21,7 +23,7 @@ class BulletinImprime
                 $this->ligne(__('ui.result.year_bonus'), $r['prime_bilan']),
                 $this->ligne(__('ui.result.performance_bonus'), $r['prime_rendement']),
                 $this->ligne(__('ui.result.other_taxable_bonuses'), $r['autres_primes']),
-                ...array_map(fn (array $hs): array => $this->ligne(__('ui.result.overtime_line', ['label' => $hs['label']]).' ('.$hs['nb_heures'].' h)', $hs['montant']), $r['detail_hs']),
+                ...array_map(fn (array $hs): array => $this->ligne(__('ui.result.overtime_line', ['label' => $heures[$hs['type']]]).' ('.__('ui.overtime.hours', ['hours' => str_replace('.', ',', (string) $hs['nb_heures'])]).')', $hs['montant']), $r['detail_hs']),
                 $this->ligne(__('ui.result.cnss_exempt_line'), $r['total_avantages_cnss_exoneres']),
                 ...array_map(fn (array $i): array => $this->ligne(__("ui.allowances.types.{$i['type']}.label"), $i['declare']) + [
                     // Parts soumises, seulement si l'une dépasse son plafond.

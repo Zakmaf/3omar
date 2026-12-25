@@ -797,6 +797,18 @@ return [
         'note_future_law' => 'Una ley de finanzas posterior puede modificar esta trayectoria.',
         'jump_link' => 'Ver la trayectoria de la escala del IR (2027 a 2031)',
     ],
+    // Heures supplémentaires (#17) : taux lus dans config('payroll.heures_sup.majorations').
+    'overtime' => [
+        'types' => [
+            'semaine_diurne' => 'Día laborable, de 6 h a 21 h (+:pct %)',
+            'semaine_nocturne' => 'Día laborable, de 21 h a 6 h (+:pct %)',
+            'repos_diurne' => 'Descanso semanal, de 6 h a 21 h (+:pct %)',
+            'repos_nocturne' => 'Descanso semanal, de 21 h a 6 h (+:pct %)',
+        ],
+        'hours' => ':hours h',
+        'public_holiday' => 'Un festivo pagado sigue reglas propias (artículos 223 a 225 del Código del Trabajo), no calculadas aquí.',
+    ],
+
     // Gabarit d'impression du résultat (#211).
     'print' => [
         'title' => 'Simulación de nómina',

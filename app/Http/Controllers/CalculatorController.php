@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\PayrollValidation;
 use App\Services\ExercicesFiscaux;
 use App\Services\PayrollCalculatorService;
+use App\Services\PresentationHeures;
 use App\Services\PresentationIndemnites;
 use App\Services\RetourNavigation;
 use App\Services\SimulationCodec;
@@ -69,7 +70,7 @@ class CalculatorController extends Controller
         // gagné et rien n'a réellement été chargé dans le formulaire).
         return view('calculator.index', [
             'indemnites_config' => app(PresentationIndemnites::class)->toutes(),
-            'hs_labels' => config('payroll.heures_sup.labels'),
+            'hs_labels' => app(PresentationHeures::class)->toutes(),
             'profiles' => $this->profiles->all(),
             'profile_loaded' => $injected ? $profileLoaded : null,
             'simulation_restored' => $injected && $restored,
@@ -202,7 +203,7 @@ class CalculatorController extends Controller
         return view('calculator.result', [
             'r' => $result,
             'indemnites_config' => app(PresentationIndemnites::class)->toutes(),
-            'hs_labels' => config('payroll.heures_sup.labels'),
+            'hs_labels' => app(PresentationHeures::class)->toutes(),
             'share_payload' => $sharePayload,
             // Page obtenue par POST, non rejouable : la langue recharge le
             // calculateur avec la saisie, par son lien partagé (#295).
