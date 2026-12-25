@@ -17,21 +17,21 @@ const { setLocale, stabilize } = require('../helpers/simulation');
  *    rubrique ouverte au chargement (aria-controls="step-remuneration") et
  *    expose son etat reel (aria-expanded="true"). Controle complementaire : les
  *    boutons visibles a cette largeur correspondent un a un, par index, aux vrais
- *    details[data-step-section] lus dans la page (ids non vides et uniques) ;
+ *    details[data-step-section] visibles pour ce public (#212), lus dans la page (ids non vides et uniques) ;
  *    chacun designe sa rubrique (aria-controls) et expose son etat open
  *    (aria-expanded).
  * 2. Coche d'une rubrique fermee (controle RED d'origine) : #step-primes est
  *    ouverte par un vrai clic sur son resume, 150 est saisi dans le champ
  *    optionnel #autres_primes, puis la rubrique est refermee par le meme resume.
- *    Le bouton d'index 1 porte alors la description accessible de la locale
+ *    Le bouton d'index 2 porte alors la description accessible de la locale
  *    ("renseignée" en francais, "قسم معبأ" en arabe). Controle negatif : apres
  *    effacement du meme champ et nouvelle fermeture, cette description disparait.
  *    Controle complementaire : apres la saisie et avant la fermeture, rubrique
  *    encore ouverte, le bouton n'a aucune description accessible.
  * 3. Transitions : l'ouverture directe de #step-primes par son resume natif
- *    laisse #step-remuneration ouverte et les boutons 0 et 1 exposent tous deux
+ *    laisse #step-remuneration ouverte et les boutons 0 et 2 exposent tous deux
  *    aria-expanded="true" ; focus sur le bouton 0 puis touche Entree :
- *    #step-remuneration redevient la seule rubrique ouverte et le bouton 1
+ *    #step-remuneration redevient la seule rubrique ouverte et le bouton 2
  *    expose aria-expanded="false".
  *
  * La description est lue par le calcul d'accessibilite du navigateur
@@ -135,6 +135,7 @@ for (const cell of CELLS) {
             // uniques, un bouton visible par rubrique a cette largeur.
             const rubriques = await page.locator('details[data-step-section]').evaluateAll((elements) => elements.map((el) => ({
                 id: el.id,
+                visible: el.checkVisibility(),
                 open: el.hasAttribute('open'),
                 occurrences: Array.from(document.querySelectorAll('[id]')).filter((autre) => autre.id === el.id).length,
             })));
@@ -144,7 +145,7 @@ for (const cell of CELLS) {
                 expect(rubrique.occurrences, `rubrique d'index ${i} : id "${rubrique.id}" unique dans la page`).toBe(1);
             });
             const boutonsVisibles = page.locator(`[${cell.attribut}]`).filter({ visible: true });
-            await expect(boutonsVisibles, `un bouton ${cell.attribut} visible par rubrique`).toHaveCount(rubriques.length);
+            await expect(boutonsVisibles, `un bouton ${cell.attribut} visible par rubrique`).toHaveCount(rubriques.filter((rubrique) => rubrique.visible).length);
 
             // Contrat complementaire : chaque bouton visible, par index, designe sa vraie
             // rubrique et expose son etat open.
@@ -156,15 +157,16 @@ for (const cell of CELLS) {
                 }))
                 .sort((x, y) => Number(x.index) - Number(y.index)), cell.attribut);
             expect.soft(relations, 'relations de tous les boutons visibles avec les vraies rubriques').toEqual(
-                rubriques.map((rubrique, i) => ({ index: String(i), controls: rubrique.id, expanded: String(rubrique.open) })),
+                rubriques.map((rubrique, i) => ({ index: String(i), controls: rubrique.id, expanded: String(rubrique.open), visible: rubrique.visible }))
+                    .filter(({ visible }) => visible).map(({ index, controls, expanded }) => ({ index, controls, expanded })),
             );
         });
 
         test('coche d\'une rubrique fermee : description renseignee apres saisie, retiree apres effacement', async ({ page }) => {
             await ouvrirCalculateur(page, cell);
-            const bouton = boutonAssistant(page, cell, 1);
+            const bouton = boutonAssistant(page, cell, 2);
             const champ = page.locator('#autres_primes');
-            await expect(bouton, `bouton ${cell.attribut}="1" rendu a cette largeur`).toBeVisible();
+            await expect(bouton, `bouton ${cell.attribut}="2" rendu a cette largeur`).toBeVisible();
 
             // Parcours : saisie reelle d'un champ optionnel, puis fermeture directe.
             await basculerRubrique(page, 'step-primes', true);
@@ -190,22 +192,22 @@ for (const cell of CELLS) {
             await champ.clear();
             await expect(champ, 'champ efface').toHaveValue('');
             await basculerRubrique(page, 'step-primes', false);
-            await expect(bouton, `bouton ${cell.attribut}="1" toujours rendu`).toBeVisible();
+            await expect(bouton, `bouton ${cell.attribut}="2" toujours rendu`).toBeVisible();
             await expect(bouton, 'champ efface : plus de description renseignee').not.toHaveAccessibleDescription(cell.description);
         });
 
         test('transitions : resume natif puis Entree sur le bouton 0, aria-expanded suit les vraies rubriques', async ({ page }) => {
             await ouvrirCalculateur(page, cell);
             const bouton0 = boutonAssistant(page, cell, 0);
-            const bouton1 = boutonAssistant(page, cell, 1);
+            const boutonPrimes = boutonAssistant(page, cell, 2);
             await expect(bouton0, `bouton ${cell.attribut}="0" rendu a cette largeur`).toBeVisible();
-            await expect(bouton1, `bouton ${cell.attribut}="1" rendu a cette largeur`).toBeVisible();
+            await expect(boutonPrimes, `bouton ${cell.attribut}="2" rendu a cette largeur`).toBeVisible();
 
             // Resume natif : step-primes s'ouvre, step-remuneration reste ouverte.
             await basculerRubrique(page, 'step-primes', true);
             await expect(page.locator('#step-remuneration'), 'step-remuneration toujours ouverte').toHaveAttribute('open', '');
             await expect.soft(bouton0, 'deux rubriques ouvertes : bouton 0').toHaveAttribute('aria-expanded', 'true');
-            await expect.soft(bouton1, 'deux rubriques ouvertes : bouton 1').toHaveAttribute('aria-expanded', 'true');
+            await expect.soft(boutonPrimes, 'deux rubriques ouvertes : bouton des primes').toHaveAttribute('aria-expanded', 'true');
 
             // Clavier : focus sur le bouton 0 puis Entree, step-remuneration seule ouverte.
             await bouton0.focus();
@@ -215,7 +217,7 @@ for (const cell of CELLS) {
             await expect(page.locator('#step-remuneration'), 'step-remuneration ouverte').toHaveAttribute('open', '');
             await expect(page.locator('#payrollForm details[open]'), 'une seule rubrique ouverte').toHaveCount(1);
             await expect.soft(bouton0, 'apres Entree : bouton 0').toHaveAttribute('aria-expanded', 'true');
-            await expect.soft(bouton1, 'apres Entree : bouton 1').toHaveAttribute('aria-expanded', 'false');
+            await expect.soft(boutonPrimes, 'apres Entree : bouton des primes').toHaveAttribute('aria-expanded', 'false');
         });
     });
 }

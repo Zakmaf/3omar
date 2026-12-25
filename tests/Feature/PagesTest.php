@@ -300,7 +300,7 @@ class PagesTest extends TestCase
 
         foreach ([
             'step-remuneration', 'step-primes', 'step-heures-sup', 'step-indemnites',
-            'step-avantages-cnss', 'step-cimr', 'step-mutuelle', 'step-charges-famille', 'step-retenues',
+            'step-avantages-cnss', 'step-cimr', 'step-mutuelle', 'step-employeur', 'step-charges-famille', 'step-retenues',
         ] as $anchor) {
             $this->assertStringContainsString('id="'.$anchor.'"', $html);
         }

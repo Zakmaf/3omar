@@ -89,6 +89,7 @@
             ['label' => 'retirement_amount', 'champs' => ['retraite_complementaire_mensuel'], 'a' => $inputRow($a, 'retraite_complementaire_mensuel'), 'b' => $inputRow($b, 'retraite_complementaire_mensuel'), 'format' => 'mad'],
             ['label' => 'retirement_mode', 'champs' => ['rc_mode'], 'a' => $rcMode($a), 'b' => $rcMode($b), 'format' => 'text'],
             ['label' => 'employee_mutuelle', 'champs' => ['mutuelle_salarie'], 'a' => $a['mutuelle_salarie'], 'b' => $b['mutuelle_salarie'], 'format' => 'mad'],
+            ['label' => 'employee_prevoyance', 'champs' => ['prevoyance_salarie'], 'a' => $a['prevoyance_salarie'], 'b' => $b['prevoyance_salarie'], 'format' => 'mad'],
             ['label' => 'dependents', 'champs' => ['nb_enfants', 'conjoint_charge'], 'a' => $a['nb_personnes'], 'b' => $b['nb_personnes'], 'format' => 'count'],
             ['label' => 'pro_expenses', 'champs' => ['type_frais_pro'], 'a' => $inputRow($a, 'type_frais_pro') ?? 'commun', 'b' => $inputRow($b, 'type_frais_pro') ?? 'commun', 'format' => 'category'],
         ];
@@ -152,16 +153,16 @@
         <div>
             <div class="eyebrow mb-1">{{ __('ui.comparison.eyebrow') }}</div>
             <h1 class="h2 fw-bold mb-1">
-                <i class="bi bi-columns-gap me-2" style="color:var(--g-500)" aria-hidden="true"></i>{{ __('ui.comparison.title') }}
+                <i class="bi bi-columns-gap me-2 text-tone-brand" aria-hidden="true"></i>{{ __('ui.comparison.title') }}
             </h1>
-            <p class="mb-0" style="color:var(--ink-2)">{{ __('ui.comparison.intro') }}</p>
+            <p class="mb-0 text-tone-muted">{{ __('ui.comparison.intro') }}</p>
         </div>
         <div class="d-flex flex-column flex-sm-row gap-2 no-print">
             <a href="{{ route('calculator.index', ['s' => $payload_b, 'a' => $payload_a]) }}"
-               class="btn text-white fw-semibold" style="background:var(--g-500)">
+               class="btn btn-brand fw-semibold">
                 <i class="bi bi-pencil me-1" aria-hidden="true"></i>{{ __('ui.comparison.edit_b') }}
             </a>
-            <button type="button" onclick="window.print()" class="btn fw-semibold" style="border:1px solid var(--ink-3);color:var(--ink-2)">
+            <button type="button" onclick="window.print()" class="btn fw-semibold line-ink text-tone-muted">
                 <i class="bi bi-printer me-1" aria-hidden="true"></i>{{ __('ui.result.print') }}
             </button>
         </div>
@@ -178,14 +179,14 @@
                     <span class="h3 fw-bold mb-0 cmp-num" style="color:{{ $toneColor[$t] }}">
                         <bdi dir="ltr">{{ $signed($metric['ecart']) }}</bdi>
                     </span>
-                    <span class="small" style="color:var(--ink-2)">{{ __('ui.result.unit_mad_month_label') }}</span>
+                    <span class="small text-tone-muted">{{ __('ui.result.unit_mad_month_label') }}</span>
                     @if ($metric['ecart_pct'] !== null)
-                    <span class="badge rounded-pill" style="background:var(--g-50);color:var(--g-700)">
+                    <span class="badge rounded-pill bg-soft-brand text-tone-brand-ink">
                         <bdi dir="ltr">{{ $signed($metric['ecart_pct']) }} %</bdi>
                     </span>
                     @endif
                 </div>
-                <div class="small mt-2" style="color:var(--ink-2)">
+                <div class="small mt-2 text-tone-muted">
                     {{ __('ui.comparison.scenario_a') }} : <span class="cmp-num">{{ $madMonth($metric['a']) }}</span>
                     <span aria-hidden="true">&rarr;</span>
                     {{ __('ui.comparison.scenario_b') }} : <span class="cmp-num">{{ $madMonth($metric['b']) }}</span>
@@ -198,22 +199,22 @@
     {{-- What changed between the two scenarios --}}
     <section class="section-card p-3 p-md-4 mb-4" aria-labelledby="cmp-inputs-title">
         <h2 id="cmp-inputs-title" class="h6 fw-bold mb-1">
-            <i class="bi bi-sliders me-2" style="color:var(--s-info)" aria-hidden="true"></i>{{ __('ui.comparison.inputs_title') }}
+            <i class="bi bi-sliders me-2 text-tone-info" aria-hidden="true"></i>{{ __('ui.comparison.inputs_title') }}
         </h2>
-        <p class="small mb-3" style="color:var(--ink-2)">{{ __('ui.comparison.inputs_intro') }}</p>
+        <p class="small mb-3 text-tone-muted">{{ __('ui.comparison.inputs_intro') }}</p>
 
         {{-- Provenance fiscale de chaque scénario, A puis B (#281) --}}
         <div class="row g-2 mb-3">
             @foreach (['scenario_a' => $a, 'scenario_b' => $b] as $scenarioKey => $scenario)
             <div class="col-md-6">
-                <p class="small fw-semibold mb-1" style="color:var(--ink-2)">{{ __('ui.comparison.'.$scenarioKey) }}</p>
+                <p class="small fw-semibold mb-1 text-tone-muted">{{ __('ui.comparison.'.$scenarioKey) }}</p>
                 <x-fiscal-provenance :exercice="$scenario['exercice']" :reference="$scenario['reference_fiscale']" />
             </div>
             @endforeach
         </div>
 
         @if ($shownChanges === [] && $autresSaisies === [])
-        <p class="small mb-0" style="color:var(--ink-2)">
+        <p class="small mb-0 text-tone-muted">
             <i class="bi bi-info-circle me-1" aria-hidden="true"></i>{{ __('ui.comparison.inputs_identical') }}
         </p>
         @else
@@ -234,7 +235,7 @@
                         <th scope="row" class="fw-normal">
                             {{ __('ui.comparison.inputs.'.$row['label']) }}
                             @if ($row['changed'])
-                            <span class="badge rounded-pill ms-1" style="background:var(--s-info-bg);color:var(--s-info)">{{ __('ui.comparison.changed') }}</span>
+                            <span class="badge rounded-pill ms-1 bg-soft-info text-tone-info">{{ __('ui.comparison.changed') }}</span>
                             @endif
                         </th>
                         <td class="text-end cmp-num">{{ $row['a_label'] }}</td>
@@ -247,7 +248,7 @@
         @endif
 
         @if ($autresSaisies !== [])
-        <p class="small mb-0 mt-3" style="color:var(--ink-2)">
+        <p class="small mb-0 mt-3 text-tone-muted">
             <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
             {{ __('ui.comparison.inputs_advanced_diff') }}
             <span data-autres-saisies>{{ implode(__('ui.comparison.list_separator'), $autresSaisies) }}</span>
@@ -258,7 +259,7 @@
     {{-- Full metric comparison --}}
     <section class="section-card p-3 p-md-4 mb-4" aria-labelledby="cmp-metrics-title">
         <h2 id="cmp-metrics-title" class="h6 fw-bold mb-3">
-            <i class="bi bi-table me-2" style="color:var(--s-cot)" aria-hidden="true"></i>{{ __('ui.comparison.metrics_title') }}
+            <i class="bi bi-table me-2 text-tone-cot" aria-hidden="true"></i>{{ __('ui.comparison.metrics_title') }}
         </h2>
         <div class="cmp-scroll" data-table-scroll tabindex="0" role="region" aria-labelledby="cmp-metrics-title">
             <table class="table table-sm cmp-table mb-0">
@@ -290,7 +291,7 @@
                 </tbody>
             </table>
         </div>
-        <p class="small mb-0 mt-3" style="color:var(--ink-2)">
+        <p class="small mb-0 mt-3 text-tone-muted">
             <i class="bi bi-info-circle me-1" aria-hidden="true"></i>{{ __('ui.comparison.amounts_note') }}
         </p>
     </section>
@@ -305,13 +306,13 @@
         ];
     @endphp
     @if (array_filter($remarques) !== [])
-    <section class="section-card p-3 p-md-4 mb-4" style="background:var(--s-warn-bg)" aria-labelledby="cmp-warnings-title">
+    <section class="section-card p-3 p-md-4 mb-4 bg-soft-warn" aria-labelledby="cmp-warnings-title">
         <h2 id="cmp-warnings-title" class="h6 fw-bold mb-2">
-            <i class="bi bi-exclamation-triangle-fill me-2" style="color:var(--s-warn)" aria-hidden="true"></i>{{ __('ui.result.simulation_notes_title') }}
+            <i class="bi bi-exclamation-triangle-fill me-2 text-tone-warn" aria-hidden="true"></i>{{ __('ui.result.simulation_notes_title') }}
         </h2>
         @foreach (array_filter($remarques) as $portee => $messages)
         <h3 class="small fw-bold mb-1 {{ $loop->first ? '' : 'mt-3' }}">{{ __('ui.comparison.'.$portee) }}</h3>
-        <ul class="small mb-0" style="color:var(--ink-2)" data-remarques="{{ $portee }}">
+        <ul class="small mb-0 text-tone-muted" data-remarques="{{ $portee }}">
             @foreach (array_unique($messages) as $message)
             <li><x-avertissement-moteur :message="$message" /></li>
             @endforeach
@@ -323,30 +324,30 @@
     {{-- Share and drill down --}}
     <section class="section-card p-3 p-md-4 mb-4 no-print" aria-labelledby="cmp-share-title">
         <h2 id="cmp-share-title" class="h6 fw-bold mb-1">
-            <i class="bi bi-share me-2" style="color:var(--g-500)" aria-hidden="true"></i>{{ __('ui.comparison.share_title') }}
+            <i class="bi bi-share me-2 text-tone-brand" aria-hidden="true"></i>{{ __('ui.comparison.share_title') }}
         </h2>
-        <p class="small mb-3" style="color:var(--ink-2)">{{ __('ui.comparison.share_text') }}</p>
+        <p class="small mb-3 text-tone-muted">{{ __('ui.comparison.share_text') }}</p>
 
         <label for="comparisonUrl" class="form-label small fw-semibold">{{ __('ui.result.share_link_label') }}</label>
         <div class="input-group mb-2">
             <input type="text" class="form-control form-control-sm" id="comparisonUrl" value="{{ $comparisonUrl }}" readonly onfocus="this.select()">
-            <button type="button" class="btn btn-sm" style="border:1px solid var(--g-500);color:var(--g-500)"
+            <button type="button" class="btn btn-brand-outline btn-sm"
                     data-copy-target="comparisonUrl" data-copied-label="{{ __('ui.result.share_copied') }}">
                 <i class="bi bi-clipboard me-1" aria-hidden="true"></i><span>{{ __('ui.result.share_copy') }}</span>
             </button>
         </div>
-        <p class="small mb-3" style="color:var(--s-warn-ink)">
+        <p class="small mb-3 text-tone-warn-ink">
             <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>{{ __('ui.result.share_privacy_warning') }}
         </p>
 
         <div class="d-flex flex-wrap gap-2">
-            <a href="{{ route('calculator.index', ['s' => $payload_a]) }}" class="btn btn-sm fw-semibold" style="border:1px solid var(--g-500);color:var(--g-500)">
+            <a href="{{ route('calculator.index', ['s' => $payload_a]) }}" class="btn btn-brand-outline btn-sm fw-semibold">
                 <i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>{{ __('ui.comparison.open_a') }}
             </a>
-            <a href="{{ route('calculator.index', ['s' => $payload_b]) }}" class="btn btn-sm fw-semibold" style="border:1px solid var(--g-500);color:var(--g-500)">
+            <a href="{{ route('calculator.index', ['s' => $payload_b]) }}" class="btn btn-brand-outline btn-sm fw-semibold">
                 <i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>{{ __('ui.comparison.open_b') }}
             </a>
-            <a href="{{ route('calculator.index') }}" class="btn btn-sm fw-semibold" style="border:1px solid var(--ink-3);color:var(--ink-2)">
+            <a href="{{ route('calculator.index') }}" class="btn btn-sm fw-semibold line-ink text-tone-muted">
                 <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{{ __('ui.result.action_simulate_again') }}
             </a>
         </div>

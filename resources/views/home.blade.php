@@ -172,8 +172,8 @@
                     </div>
                     <div class="eyebrow mb-1" style="color:var(--accent)">{{ $persona['label'] }}</div>
                     <h3 class="h6 fw-bold mb-2">{{ $persona['title'] }}</h3>
-                    <p class="small mb-3" style="color:var(--ink-2)">{{ $persona['text'] }}</p>
-                    <a href="{{ route($persona['cta_route']) }}" class="btn btn-sm fw-semibold mt-auto d-inline-flex align-items-center">
+                    <p class="small mb-3 text-tone-muted">{{ $persona['text'] }}</p>
+                    <a href="{{ route($persona['cta_route'], $persona['cta_route'] === 'calculator.index' ? ['public' => 'paie'] : []) }}" class="btn btn-sm fw-semibold mt-auto d-inline-flex align-items-center">
                         {{ $persona['cta'] }}
                     </a>
                 </article>
@@ -190,7 +190,7 @@
             <div class="row row-cols-1 row-cols-md-2 g-3 mt-2">
                 @foreach (__('ui.home.coverage') as $item)
                 <div class="col d-flex gap-2">
-                    <i class="bi bi-check-circle-fill flex-shrink-0" style="color:var(--s-succ)" aria-hidden="true"></i>
+                    <i class="bi bi-check-circle-fill flex-shrink-0 text-tone-succ" aria-hidden="true"></i>
                     <span>{{ $item }}</span>
                 </div>
                 @endforeach
@@ -207,7 +207,7 @@
     {{-- Final CTA --}}
     <section class="text-center my-5 py-4" aria-labelledby="final-cta-title">
         <h2 id="final-cta-title" class="h3 fw-bold">{{ __('ui.home.ready') }}</h2>
-        <p style="color:var(--ink-2)">{{ __('ui.home.free') }}</p>
+        <p class="text-tone-muted">{{ __('ui.home.free') }}</p>
         <a href="{{ route('calculator.index') }}" class="btn btn-lg px-4 home-primary fw-semibold">
             <i class="bi bi-calculator me-2" aria-hidden="true"></i>{{ __('ui.home.simulate') }}
         </a>

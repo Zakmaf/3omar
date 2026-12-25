@@ -24,6 +24,25 @@ bordures. Sur un fond de couleur portant du texte blanc, choisir une couleur
 fixe, car les couleurs sémantiques s'éclaircissent en thème sombre. Le contrat
 `pages-publiques` le vérifie sur cinq pages dans les deux thèmes.
 
+## Classes communes (#59)
+
+`layouts/app.blade.php` définit les classes à réutiliser. Bootstrap reste la base.
+
+| Besoin | Classe |
+|---|---|
+| Action principale | `btn btn-brand` |
+| Action secondaire | `btn btn-brand-outline` |
+| Action neutre | `btn btn-line` |
+| Couleur de texte ou d’icône | `text-tone-*`, par exemple `text-tone-muted`, `text-tone-tax`, `text-tone-link` |
+| Fond plein ou clair | `bg-tone-*`, `bg-soft-*` |
+| Bordure | `line-soft`, `line-strong`, `line-brand` |
+| Police des titres ou du code | `font-display`, `font-code` |
+
+- Choisir la classe selon le rôle, pas la teinte : les deux thèmes suivent alors sans règle en plus.
+- `text-tone-warn` convient à une icône. Pour un texte, utiliser `text-tone-warn-ink`, plus contrasté.
+- Un style en ligne reste admis pour une dimension propre à un seul élément.
+- `StylesCommunsTest` refuse une couleur commune écrite en ligne dans une vue.
+
 ## Aperçu de l’accueil (#114)
 
 « Et en net, ça fait combien ? » est la question de départ. Salma, salariée
@@ -120,10 +139,10 @@ seulement à nommer les charges et à choisir les liens.
 - **Charges nommées.** La carte liste les charges non renseignées avec le libellé de leur
   ligne dans le détail employeur, jamais une charge connue.
 - **Une action par rubrique utile.** « Compléter la rubrique » renvoie au formulaire avec la
-  simulation d'origine (`s` du lien de partage) puis l'ancre `#step-cimr` (CIMR et retraite)
-  ou `#step-mutuelle` (mutuelle, AT, RC pro), qui ouvre la rubrique par l'assistant actuel.
+  simulation d'origine (`s` du lien de partage) puis l'ancre `#step-employeur`, qui réunit
+  toutes les charges patronales et ouvre la rubrique par l'assistant actuel.
   Le point clé du diagnostic renvoie à la carte au lieu d'un formulaire vide.
-- **Impression.** Statut, minimum, montants et liste restent imprimés ; les liens sont masqués.
+- **Impression.** Le gabarit dédié garde le statut, le minimum et les charges non renseignées.
 - **Messages classés à la source.** Le moteur fixe la catégorie de chaque message, réservée au
   rendu web et absente de l'API : règles légales (SMIG, plafonds, indemnités) sous
   « Avertissements réglementaires », cohérence du résultat et limites de modélisation
@@ -152,6 +171,29 @@ en [français avant](ux/377-saisie/avant-fr390.png) et
 [après](ux/377-saisie/fr390.png), en [arabe](ux/377-saisie/ar390.png),
 en [espagnol sombre](ux/377-saisie/es320.png) et
 [sur ordinateur](ux/377-saisie/fr1440.png).
+
+## Parcours de saisie par public (#212, #48, #129)
+
+« Vous êtes » propose Salarié, RH ou paie, et Employeur. `ParcoursSaisie::NIVEAUX` range chaque
+rubrique dans l'un des trois niveaux suivants.
+
+| Niveau | Affichage |
+|---|---|
+| `direct` | Rubrique ouverte |
+| `question` | Rubrique repliée, présentée par une question en langage courant |
+| `autres` | Rangée derrière « Afficher les autres rubriques » |
+
+- **Le public ne change jamais le calcul**, ni le lien partagé. Il voyage dans `public`, à part de `s`.
+- **Une saisie reste visible.** Une rubrique renseignée n'est jamais rangée, même après un changement de public.
+- **Une charge employeur est inconnue par défaut** sur un formulaire neuf : le coût est annoncé comme
+  incomplet. Un ancien lien garde son sens.
+- **Pour l'employeur**, le coût total vient en premier dans le résultat.
+- **« Je recopie mon bulletin »** relie neuf lignes courantes à leur rubrique.
+- **Sans JavaScript**, toutes les rubriques sont visibles.
+
+Toute nouvelle rubrique doit être classée pour les trois publics : `ParcoursSaisieTest` le vérifie.
+Captures : [mobile](ux/212-parcours/fr-390.png), [bureau](ux/212-parcours/fr-1440.png),
+[aide en arabe](ux/212-parcours/ar-390-bulletin.png).
 
 ## Retours de navigation sans référent (#295)
 
@@ -245,6 +287,28 @@ et [après](ux/58-regles/en390.png). Autres vues en
 en [espagnol à 320 px](ux/58-regles/es320.png) et
 [sur ordinateur](ux/58-regles/fr1440.png).
 
+Chaque règle a son ancre, un titre, sa source, son effet sur le résultat et un lien vers sa rubrique.
+`ui.documentation.rules` fournit l'accès direct et l'effet, dans l'ordre de la page.
+
+Après un résultat, ce lien rouvre la simulation de l'onglet au lieu d'un formulaire vide. Le lien est
+gardé dans `sessionStorage` et n'est jamais ajouté à l'adresse de la documentation : il contient la
+saisie. Ouvrir un formulaire neuf l'efface. Le contrat `regles-retour` couvre ce trajet.
+
+## Gabarit d'impression (#211)
+
+Le résultat s'imprime avec un gabarit dédié, `calculator/_impression.blade.php`. La page web, elle,
+ne sort pas : ni explication, ni graphique, ni navigation.
+
+- **Une seule liste de lignes.** `BulletinImprime` lit le résultat du moteur. Les gains moins les
+  cotisations, l'IR et les retenues donnent le net. Ajouter toute nouvelle ligne du bulletin ici aussi.
+- **Chaque page se suffit.** Le logo, l'adresse, la date, l'exercice, le statut de la loi et la mention
+  « Simulation pédagogique » se répètent, car une page peut circuler seule.
+- **Aucun lien vers la simulation.** Le papier ne transmet que ce qu'il affiche.
+- **Un montant inconnu** s'écrit « Non renseigné », jamais zéro.
+
+Captures : [français](ux/211-impression/fr.png), [arabe](ux/211-impression/ar.png), cas chargé
+[page 1](ux/211-impression/charge-1.png) et [page 2](ux/211-impression/charge-2.png).
+
 ## Thème sombre et impression (#456)
 
 Bootstrap garde `table-light`, `table-danger` et `table-warning` clairs en thème
@@ -270,7 +334,7 @@ Les [contrats navigateur](../tests/browser/contracts/) vérifient aussi le formu
 | `result-composition` | Aucune bande multi-colonnes ne laisse plus de 15 % de sa surface vide. Aucun montant ni pourcentage coupé par un retour à la ligne. |
 | `result-responsive` | Absence de défilement horizontal du document, ordre de lecture des sections, largeur des tableaux denses (140 px par colonne sur grand écran) ou débordement local focusable, longueur de ligne de prose. |
 | `result-accessibility` | axe sans violation `critical` ou `serious`, indicateur de focus visible à chaque arrêt de tabulation, hiérarchie de titres sans saut de niveau. |
-| `result-print` | Sous `@media print` : contenu essentiel présent et ordonné, habillage d'écran masqué, aucun débordement. |
+| `result-print` | Vrai PDF A4 : une page pour un cas courant dans les quatre langues, deux au plus pour un cas chargé, noir sur blanc, aucun lien ni débordement. |
 | `result-structure` | Instantané textuel du squelette de la page, comparé à la référence versionnée de `tests/browser/__structure__/`. |
 
 La régression est **structurelle** et non pixel : un squelette comparé ligne à ligne se

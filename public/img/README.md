@@ -13,4 +13,5 @@ Toute version absente de ce dossier n'existe pas officiellement (voir
 
 Règles d'usage : fond clair uniquement pour le logotype (il n'existe pas de
 version inversée blanche) ; sur fond foncé, utiliser l'icône application ou le
-wordmark typographié « 3omar » en Outfit 700.
+wordmark typographié « 3omar » en Outfit 700. L'en-tête du site
+applique cette règle : logotype en thème clair, icône et wordmark en thème sombre.
