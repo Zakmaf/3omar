@@ -15,8 +15,8 @@ const CAS = [
 ];
 
 for (const { locale, dir, borne } of [
-    { locale: 'fr', dir: 'ltr', borne: /ne peut pas dépasser 10000000/ },
-    { locale: 'ar', dir: 'rtl', borne: /10000000/ },
+    { locale: 'fr', dir: 'ltr', borne: /ne peut pas dépasser 10\s000\s000/ },
+    { locale: 'ar', dir: 'rtl', borne: /10\s000\s000/ },
 ]) {
     test.describe(`Erreurs des champs du calculateur, ${locale} mobile`, () => {
         test.use({ viewport: { width: 390, height: 844 } });

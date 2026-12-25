@@ -719,6 +719,7 @@ return [
         'recalculated' => 'Un scénario au moins vient d\'un lien créé avant les règles de l\'exercice :exercice. Les deux scénarios sont recalculés avec les règles applicables : les montants peuvent différer de ceux partagés à l\'origine.',
         'scenario_a' => 'Scénario A',
         'scenario_b' => 'Scénario B',
+        'scenario_both' => 'Les deux scénarios',
         'delta' => 'Écart',
         'delta_pct' => 'Écart %',
         'metric_label' => 'Indicateur',
