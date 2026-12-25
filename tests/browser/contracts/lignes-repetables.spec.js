@@ -21,16 +21,15 @@ const LARGEURS = [1280, 768, 390, 360, 320];
 const CAPTURES = [1280, 390];
 // Point de rupture md de Bootstrap : en dessous, les champs d'une ligne s'empilent.
 const LARGE = 768;
-// Début de l'aide, clé ui.calculator.ceiling_simulated.
-const PLAFOND = { fr: /^Plafond simulé/, en: /^Simulated ceiling/, ar: /^السقف المحاكى/, es: /^Tope simulado/ };
-// Aide complète des trois indemnités du contrat, dans l'ordre : transport et
-// panier restitués, représentation ajoutée. Mêmes formulations que le tableau
-// de la documentation, nombres au format de la langue (#17).
+// Début de l'aide, clé ui.allowances.help_line.
+const PLAFOND = { fr: /^Exonéré d’IR/, en: /^Exempt from income tax/, ar: /^معفى من الضريبة/, es: /^Exento de IR/ };
+// Plafonds annoncés pour les trois indemnités du contrat, dans l'ordre : transport
+// et panier restitués, représentation ajoutée. Nombres au format de la langue (#17).
 const AIDES = {
-    fr: ['Plafond simulé : 500 MAD/mois', 'Plafond simulé : 35,84 MAD/jour travaillé', 'Plafond simulé : 10% du salaire de base'],
-    en: ['Simulated ceiling: 500 MAD/month', 'Simulated ceiling: 35.84 MAD/working day', 'Simulated ceiling: 10% of base salary'],
-    ar: ['السقف المحاكى : 500 درهم/شهر', 'السقف المحاكى : 35,84 درهم/يوم عمل', 'السقف المحاكى : 10% من الأجر الأساسي'],
-    es: ['Tope simulado: 500 MAD/mes', 'Tope simulado: 35,84 MAD/día trabajado', 'Tope simulado: 10% del salario base'],
+    fr: [/500 MAD par mois/, /35,84 MAD par jour travaillé/, /10 % du salaire de base/],
+    en: [/500 MAD per month/, /35\.84 MAD per day worked/, /10% of base salary/],
+    ar: [/500 درهم في الشهر/, /35,84 درهم عن كل يوم عمل/, /10% من الأجر الأساسي/],
+    es: [/500 MAD al mes/, /35,84 MAD por día trabajado/, /10 % del salario base/],
 };
 const COMPOSANTS = [
     { nom: 'indemnités', rubrique: '#step-indemnites', ligne: '#indemniteContainer .ind-row', ajout: '#addIndemnite', valeur: '12500.50' },

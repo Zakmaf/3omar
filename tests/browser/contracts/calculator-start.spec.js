@@ -29,9 +29,14 @@ for (const locale of ['fr', 'en', 'ar', 'es']) {
         await page.keyboard.press('Tab');
         await expect(page.locator('[data-trajectoire-lien]')).toBeFocused();
         await page.keyboard.press('Tab');
-        await expect(page.locator('#type_frais_pro')).toBeFocused();
+        await expect(page.locator('#categorieFraisPro > summary')).toBeFocused();
+        // La situation familiale fait partie de l'essentiel : elle précède l'envoi (#212).
         await page.keyboard.press('Tab');
-        await expect(page.locator('.quick-submit-panel button[type="submit"]')).toBeFocused();
+        await expect(page.locator('#step-charges-famille > summary')).toBeFocused();
+        for (const champ of ['#nb_enfants', '#conjointCharge', '.quick-submit-panel button[type="submit"]']) {
+            await page.keyboard.press('Tab');
+            await expect(page.locator(champ)).toBeFocused();
+        }
         await page.keyboard.press('Enter');
         const summary = page.locator('[data-result-section="synthese"]');
         await expect(summary.locator('.result-kpi-value .num')).toHaveCount(3);

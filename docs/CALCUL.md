@@ -6,11 +6,11 @@ La [revue des hypothèses de paie](PAIE.md) relie chaque règle suivie aux sourc
 
 ## Séquence brut → net
 
-1. Le **SBI** (salaire brut imposable) additionne salaire de base, primes imposables, ancienneté, heures supplémentaires, excédents d'indemnités dépassant leur plafond exonéré et avantages CNSS exonérés (imposables IR mais exclus de l'assiette CNSS/AMO).
+1. Le **SBI** (salaire brut imposable) additionne salaire de base, primes imposables, ancienneté, heures supplémentaires, part des indemnités et avantages soumise à l'IR et avantages CNSS exonérés (imposables IR mais exclus de l'assiette CNSS/AMO).
 2. **CNSS et AMO** sont calculées sur l'**assiette sociale** (SBI hors avantages CNSS exonérés). La **CIMR** comporte une part salarié et une part employeur, chacune selon son propre taux ; seule la part salarié est déduite du SNC.
-3. Le **RNI** (revenu net imposable) déduit les cotisations sociales, la mutuelle salariale, les frais professionnels et les retenues exonérées d'IR (`retenues_exonerees_ir`) du SBI.
+3. Le **RNI** (revenu net imposable) déduit les cotisations sociales, la mutuelle salariale, la prévoyance déductible, les frais professionnels et les retenues exonérées d'IR (`retenues_exonerees_ir`) du SBI.
 4. L'**IR** est calculé sur le RNI annualisé avec le barème de l'exercice, puis diminué de la réduction pour charges de famille de l'exercice (montant annuel mensualisé une seule fois, IR borné à zéro).
-5. Le **net à payer** ajoute les parts d'indemnités traitées comme exonérées et retire toutes les retenues salariales (`total_retenues`) : retenues exonérées d'IR, retenues imposées à l’IR, mutuelle salariale et retraite prélevée sur paie. La mutuelle salariale et les retenues exonérées d'IR réduisent aussi l'assiette IR, sans être agrégées aux cotisations sociales CNSS/AMO/CIMR.
+5. Le **net à payer** ajoute les parts d'indemnités traitées comme exonérées, retire la valeur des avantages en nature et retire toutes les retenues salariales (`total_retenues`) : retenues exonérées d'IR, retenues imposées à l’IR, mutuelle salariale, prévoyance et retraite prélevée sur paie. La mutuelle salariale et les retenues exonérées d'IR réduisent aussi l'assiette IR, sans être agrégées aux cotisations sociales CNSS/AMO/CIMR.
 6. Le **coût total employeur** additionne le salaire brut total versé (indemnités comprises) et les charges patronales (CNSS, AMO, AF, TFP, mutuelle patronale, CIMR part employeur, retraite complémentaire part employeur, assurance accident du travail `SBI × assurance_at_taux`, assurance RC professionnelle `assurance_rc_pro`). Le formulaire accepte les taux d’assurance accident du travail à trois décimales de point de pourcentage (par exemple `0,347 %`). Le taux est transmis sans arrondi préalable ; seul le montant de la cotisation est arrondi au centime.
 
 ## Hypothèses explicites
@@ -19,10 +19,10 @@ La [revue des hypothèses de paie](PAIE.md) relie chaque règle suivie aux sourc
 - Chaque montant est arrondi au centime dès son calcul, le demi-centime vers le haut : 3 525 MAD × 2,26 % = 79,665 donne une AMO de 79,67 MAD. [Les tests](../tests/Unit/ArrondiCentimeTest.php) comparent les cotisations à un calcul en nombres entiers.
 - Toute simulation est calculée sous l'exercice 2027 (loi de finances n° 60-26, publiée au Bulletin officiel). Cotisations sociales, SMIG, indemnités et règles hors IR gardent les derniers paramètres publiés : aucun texte les modifiant pour 2027 n'avait été identifié au 22 décembre 2026 (voir « Exercices fiscaux »).
 - La retraite hors CIMR distingue le prélèvement effectif et la déduction fiscale selon le mode de paiement.
-- Les indemnités configurées sont traitées comme exonérées dans leurs plafonds. Leur éligibilité CNSS et IR réelle dépend de la nature, des justificatifs et de la situation contractuelle.
+- Les indemnités sont supposées remplir leurs conditions. L'éligibilité réelle dépend de la nature, des justificatifs et du contrat. Voir [Indemnités et avantages](#indemnités-et-avantages-158).
 - Les déclarations d'une même indemnité sont agrégées avant application d'un plafond unique.
 - Les frais professionnels utilisent le SBI et le plafond mensuel configuré.
-- La mutuelle salariale est traitée comme une cotisation salariale pré-fiscale pour le calcul de l'IR, puis retirée du net à payer.
+- La mutuelle salariale est traitée comme une cotisation salariale pré-fiscale pour le calcul de l'IR, puis retirée du net à payer. La prévoyance suit la même règle si elle est déductible : voir [Santé, prévoyance et assurances](#santé-prévoyance-et-assurances-210).
 - Les retenues exonérées d'IR (`retenues_exonerees_ir`) sont des retenues réellement prélevées sur la paie et déductibles de l'IR : elles réduisent le RNI avant le barème, puis sont retirées du net à payer (décision Product owner, #165 question 3, #166). Le net baisse donc du montant saisi moins l'économie d'IR.
 - Les retenues imposées à l'IR (`retenues_imposees_ir`, alias API `autres_retenues`) sont retirées du net à payer sans effet sur l'IR.
 - L'avertissement SMIG compare le SMIG mensuel au **salaire de base** saisi, pas au SBI total.
@@ -44,7 +44,7 @@ Un avertissement est émis pour chaque taux qui dépasse `config('payroll.cimr.t
 Pour le total déclaré via `avantages_cnss` (sans choix de nature ni contrôle des plafonds légaux), le simulateur applique les hypothèses suivantes :
 
 - **Inclus** dans le SBI (soumis à l'IR).
-- **Exclus** de l'assiette sociale : CNSS et AMO sont calculées sur `assiette_sociale = SBI − total_avantages_cnss_exoneres`.
+- **Exclus** de l'assiette sociale : `assiette_sociale` ne les contient pas.
 - Les cotisations patronales (CNSS, AMO, AF, TFP) utilisent également cette assiette réduite dans le moteur. Cela ne vaut pas équivalence juridique des assiettes, notamment pour la TFP.
 
 ## Assurance retraite hors CIMR
@@ -60,7 +60,7 @@ Le [CGI 2026, art. 28-III-A](https://www.finances.gov.ma/Publication/dgi/2025/CG
 
 L’[article 59-II-A du CGI](https://www.finances.gov.ma/Publication/dgi/2025/CGI-2026-FR.pdf#page=98) précise les conditions de retenue et de versement par l’employeur pour les organismes qu’il vise. Les trois modes explicites annualisent la mensualité arrondie au centime. Pour les deux sens du calcul, le montant annuel `rc_deduite` reste distinct de la retenue mensuelle `rc_prelevee`, incluse une fois dans `total_retenues`. Le champ `rni` reste le net imposable mensuel avant cette déduction. Exemple fictif, 26 136,53 MAD réguliers × 12 × 50 % donnent **156 819,18 MAD** de plafond, sans arrondir chaque demi-mensualité. La retenue de 14 000 MAD reste intégrale au-delà du plafond.
 
-La [note DGI 737, p. 12 et 13](https://tax.gov.ma/wps/wcm/connect/e48c5c9d-ae80-4b30-a1b3-80af7ec09be1/NC%2B737%2BLF%2B2026.pdf?MOD=AJPERES#page=12) décrit certains contrats collectifs CIMR. Le simulateur ne sait pas qualifier le contrat ni agréger plusieurs contrats admissibles au plafond. Il signale les combinaisons avec la CIMR salariale ou des éléments potentiellement irréguliers. Vérifier le cumul et la base régulière dans #15. Les nouveautés 2027 restent hors périmètre (#350).
+La [note DGI 737, p. 12 et 13](https://tax.gov.ma/wps/wcm/connect/e48c5c9d-ae80-4b30-a1b3-80af7ec09be1/NC%2B737%2BLF%2B2026.pdf?MOD=AJPERES#page=12) décrit certains contrats collectifs CIMR. Le simulateur ne sait pas qualifier le contrat ni agréger plusieurs contrats admissibles au plafond. Il signale les combinaisons avec la CIMR salariale ou des éléments potentiellement irréguliers. Vérifier le cumul et la base régulière dans #15. La [règle 2027](#contrats-dassurance-retraite-en-2027-350) confirme ce plafond commun.
 
 ### Part employeur
 
@@ -76,11 +76,16 @@ Les deux sens du calcul utilisent la même assiette sociale sans plafond CNSS. E
 |---|---:|---:|
 | Standard, par défaut | 226 MAD | 411 MAD |
 | Aucun prélèvement observé | 0 MAD | 411 MAD par hypothèse |
+| Aucun prélèvement, exonération partielle de l’employeur déclarée | 0 MAD | 185 MAD |
 | Taux saisi de 1,5 % | 150 MAD | 411 MAD par hypothèse |
 
-Une mutuelle ne change aucun des deux taux. Le simulateur traite la prime privée séparément. Si la retenue salariale diffère du barème, il faut vérifier le régime réel auprès de l’employeur. Le modèle conserve le taux patronal standard, y compris pour une ancienne simulation à zéro. Il ne déduit aucune exonération patronale de l’absence de retenue.
+Une mutuelle ne change aucun des deux taux. Le simulateur traite la prime privée séparément. Si la retenue salariale diffère du barème, il faut vérifier le régime réel auprès de l’employeur. Le modèle conserve le taux patronal standard, y compris pour une ancienne simulation à zéro. Il ne déduit aucune exonération patronale de la seule absence de retenue.
 
-Le régime partiel documenté et les transitions de 2027 restent à traiter dans #128. Aucun changement automatique selon le mois ne s’applique. Les lignes patronales AMO, allocations familiales et taxe de formation indiquent l’assiette sociale utilisée par le moteur. La qualification des exclusions reste à vérifier dans #158.
+**Exonération partielle.** Une entreprise qui maintient une couverture de groupe antérieure à l’AMO reste redevable de la seule [cotisation de solidarité de 1,85 %](https://www.cnss.ma/fr/employeur/affilie/demarches-et-procedures/paiement-des-cotisations), justifiée chaque année par le formulaire 325-1-03 (loi 65-00, art. 114). Le simulateur l’applique uniquement si l’utilisateur la déclare avec `amo_exoneration_partielle` et si aucune retenue salariale n’est prélevée. Il ne vérifie pas les justificatifs.
+
+**Réforme.** La [loi 54.23](https://www.sgg.gov.ma/BO/AR/3111/2026/BO_7478_Ar.pdf#page=79) entre en vigueur le 1er février 2027. Elle renvoie à un texte réglementaire la durée de transition des contrats de groupe. Ce texte n’était pas identifié au 24 décembre 2026 : l’exonération n’a donc aucune date de fin dans le simulateur, et le calcul ne dépend pas du mois.
+
+Les lignes patronales AMO, allocations familiales et taxe de formation indiquent l’assiette sociale utilisée par le moteur. La qualification des exclusions reste à vérifier dans #158.
 
 ## Solver net → brut (V1.1)
 
@@ -143,7 +148,7 @@ Les paramètres qui changent d'une année à l'autre sont regroupés par exercic
 | Barème 2031 | CGI 73-I | 9544 | art. 7-IV-13, p. 9567 : 1er janvier 2031 |
 | Frais professionnels, 45 %, 35 000 MAD | CGI 59-I | 9544 | art. 7-IV-11, p. 9567 : 1er janvier 2027 |
 | Charges de famille, 700 et 4 200 MAD | CGI 74-I | 9545 | art. 7-IV-14, p. 9567 : 1er janvier 2027 |
-| Assurance retraite, non modélisée | CGI 28-III-A et 57-11° | 9542-9543 | art. 7-IV-4 et 7-IV-7, p. 9566 : 1er janvier 2027 |
+| Assurance retraite, en partie modélisée (#350) | CGI 28-III-A et 57-11° | 9542-9543 | art. 7-IV-4 et 7-IV-7, p. 9566 : 1er janvier 2027 |
 | Indemnités, non appliquée | CGI 57-1° | 9543 | art. 7-IV-6, p. 9566 : 1er janvier 2030 |
 
 - **Portée.** `complet` (2027 : bulletin calculable) ou `bareme_seul` (2028 à 2031 : trajectoire du barème). Les profils 2028 à 2031 n'ont ni frais professionnels ni charges de famille : la validation renvoie une erreur sur `exercice` et le moteur lève une exception avant tout calcul. Aucun paramètre d'un autre exercice ne complète un profil.
@@ -178,14 +183,77 @@ Les barèmes votés pour 2028, 2029 et 2030 (CGI 247-XXXXVII) et le barème cibl
 
 Tableau accessible : légende, en-têtes de colonnes et de lignes, zone défilante focalisable au clavier (`tabindex="0"`, `role="region"` nommée) pour les écrans étroits, nombres et dates isolés en LTR dans les pages RTL.
 
-## Frontière avec #350 : contrats d'assurance retraite 2027
+## Indemnités et avantages (#158)
 
-La loi de finances n° 60-26 modifie les art. 28-III-A (déduction des cotisations aux contrats d'assurance retraite : parts individuelle et collective, limites et cumul) et 57-11° (exonération conditionnelle de la part employeur des contrats collectifs), pour les versements à compter du 1er janvier 2027. **Ces règles ne sont pas modélisées ; #350 reste ouvert.**
+Chaque ligne a deux plafonds, un pour l'IR et un pour la CNSS et l'AMO. Le moteur en tire deux parts soumises, `excedent` et `excedent_social`, qui n'entrent pas dans la même base :
 
-- Les modes de paiement et la base retenue pour la simulation décrits en #209 précèdent cette loi. Les changements propres aux contrats individuels ou collectifs de 2027 restent hors périmètre.
-- Dès qu'une saisie de retraite est présente (CIMR salarié ou employeur, retraite complémentaire salarié ou employeur), le résultat porte l'avertissement `ui.result.warning_retirement_rules_not_modelled` avec la référence lue dans le profil (`limites_non_modelisees.retraite`). Le formulaire et la page Fiabilité affichent la même limite.
-- Les anciennes saisies sans mode de paiement gardent leur plafond historique sur le SBI avec un avertissement. Cette compatibilité ne décrit pas la règle 2027. Le simulateur ne qualifie pas les versements patronaux et ne calcule pas la déduction sur le revenu global.
-- Interfaces à adapter par #350 : saisie distinguant assurance retraite et CIMR, parts individuelle et collective (`PayrollValidation`, formulaire, API, OpenAPI) ; paramètres de limites dans le profil 2027 ; retrait de l'avertissement une fois la règle modélisée.
+- `sbi` = base, primes, heures supplémentaires, parts soumises à l'IR et `avantages_cnss` ;
+- `assiette_sociale` = base, primes, heures supplémentaires et parts soumises au social.
+
+| Type | Plafond IR | Plafond social |
+|---|---|---|
+| `transport` | 500 MAD par mois | 500 MAD par mois |
+| `transport_hors_urbain` | 750 MAD par mois | 750 MAD par mois |
+| `panier` | 2 x SMIG horaire par jour travaillé | identique |
+| `titres_restaurant`, en nature | 40 MAD par jour travaillé, et 20 % du SBI au plus | 2 x SMIG horaire par jour travaillé |
+| `representation` | 10 % du salaire de base | 10 % du salaire de base |
+| `outillage` | 100 MAD par mois | 7 x SMIG horaire pour 26 jours |
+| `salissure` et `vestimentaire`, une seule enveloppe | 210 MAD par mois | 14 x SMIG horaire pour 26 jours |
+| `logement`, `logement_nature`, `voiture_fonction` | aucune exonération | aucune exonération |
+| `aide_sociale` | 2 500 MAD par an | 5 000 MAD par an |
+
+Les sources sont dans `config/payroll.php` et [PAIE.md](PAIE.md#indemnités-et-avantages).
+
+- **Avantage en nature.** Sa valeur entre dans les bases et dans le coût employeur, puis elle est retirée du net, car elle n'est pas versée. À bases égales, seul un versement augmente les espèces.
+- **Titres-restaurant.** La limite de 20 % utilise le SBI avant l'excédent des titres, ce qui évite un calcul circulaire. Exemple : 20 titres de 40 MAD pour 8 000 MAD de brut ajoutent 0 à la base IR et 83,20 MAD à la base sociale.
+- **Plafonds pour 26 jours.** En dessous de 26 jours travaillés, le simulateur applique un prorata. C'est une convention. Au-delà, le plafond ne monte pas.
+- **Montants de la note DGI.** Les 100 et 210 MAD sont indexés selon la note du 13 mars 2017. Aucune valeur plus récente n'a été trouvée.
+- **Non-cumuls.** `transport` avec `transport_hors_urbain`, et `panier` avec `titres_restaurant`, sont refusés à la validation.
+- **CIMR.** Elle reste calculée sur le SBI. L'assiette réelle dépend du produit souscrit.
+
+### Aides sociales ponctuelles (#54)
+
+Les aides de l'Aïd, de la rentrée ou d'autres occasions partagent un plafond annuel par régime. L'aide se saisit le mois du versement, avec le cumul déjà versé dans l'année (`aides_sociales_deja_versees`). Le plafond du mois est la part annuelle restante. Pour trois aides de 2 000 MAD :
+
+| Cumul déjà versé | Ajout à la base IR | Ajout à la base sociale |
+|---:|---:|---:|
+| 0 | 0 | 0 |
+| 2 000 | 1 500 | 0 |
+| 4 000 | 2 000 | 1 000 |
+
+Le moteur annualise le mois simulé, comme pour une prime de bilan. L'IR sur la part imposable d'une aide ponctuelle peut donc être surestimé ; un avertissement le dit.
+
+## Santé, prévoyance et assurances (#210)
+
+Le payeur et le risque couvert déterminent l'effet. Exemple pour 30 MAD par mois :
+
+| Qui paie ? | Net versé | Base IR | Coût employeur |
+|---|---:|---:|---:|
+| Salarié, assurance de groupe maladie, maternité, invalidité ou décès | -30, plus l'IR économisé | -30 | 0 |
+| Salarié, autre contrat ou incapacité seule | -30 | 0 | 0 |
+| Employeur | 0 | 0 | +30 |
+
+- **Fondement.** Le [CGI, art. 59-IV](https://www.finances.gov.ma/Publication/dgi/2025/cgi-2026-fr.pdf#page=99) déduit la part salariale des assurances de groupe citées. L'[art. 57-12°](https://www.finances.gov.ma/Publication/dgi/2025/cgi-2026-fr.pdf#page=90) exonère la part patronale correspondante. Le mot « incapacité » n'y figure pas : l'utilisateur choisit le cas de son contrat avec `prevoyance_deductible`.
+- **Unités.** La mutuelle, la prévoyance, l'assurance accident du travail et la RC professionnelle se saisissent en pourcentage ou en MAD par mois. Une valeur en pourcentage est arrondie au centime après multiplication.
+- **Assiette d'un pourcentage.** Assiette sociale non plafonnée pour les parts salariales, SBI pour les assurances employeur. C'est une convention du simulateur, car le contrat peut en fixer une autre.
+- **Anciennes saisies.** Sans unité, la mutuelle et la RC professionnelle restent en MAD, l'assurance accident du travail en pourcentage. Les montants ne changent pas.
+
+## Contrats d'assurance retraite en 2027 (#350)
+
+Articles relus au Bulletin officiel n° 7568 bis le 25 décembre 2026.
+
+| Règle | Page | Simulateur |
+|---|---|---|
+| CGI 28-III-A : les contrats individuels et collectifs partagent un plafond de 50 % du salaire net imposable régulier | 9542 | Appliqué en mode `paie`, si l'utilisateur saisit la somme de ses contrats |
+| CGI 28-III-A : option de 18 % du revenu global imposable | 9542 | Non calculée : le bulletin ne connaît pas ce revenu |
+| CGI 57-11° : part employeur d'un contrat collectif exonérée jusqu'à 18 % du salaire net imposable régulier | 9543 | Avertissement au-delà, sans nouveau calcul |
+
+Ces règles visent les cotisations versées à compter du 1er janvier 2027 (art. 7-IV-4 et 7-IV-7, p. 9566). Les deux limites de 18 % n'ont pas la même base.
+
+- **Limite employeur.** `round(max(0, rni) x 18 %, 2)`, avec le `rni` du mois avant la déduction de l'assurance retraite. Exemple : un net imposable annuel de 240 000 MAD donne une limite de 43 200 MAD. Une part de 45 000 MAD la dépasse de 1 800 MAD.
+- **Excédent.** Il n'est pas ajouté à la base de l'IR. Le message prévient que l'impôt affiché peut être trop bas.
+- **CIMR.** La CIMR employeur n'entre pas dans la comparaison, car son libellé ne dit pas si le contrat relève de l'art. 28-III. Si elle s'ajoute à une part employeur trop élevée, le message demande de cumuler les contrats collectifs CIMR concernés.
+- **Anciennes saisies.** Sans mode de paiement, elles gardent leur plafond historique sur le SBI avec un avertissement. Cette compatibilité ne décrit pas la règle 2027.
 
 ## Frais professionnels (#282)
 
@@ -193,7 +261,7 @@ La loi de finances n° 60-26 modifie les art. 28-III-A (déduction des cotisatio
 
 - **Taux et plafond.** 45 %, sans seuil de salaire. `plafond_annuel` (35 000 MAD) est la seule valeur configurée. `regime_fp` vaut `commun_unique`.
 - **Plafond mensuel.** Le moteur le dérive du plafond annuel : `round(plafond_annuel / nb_mois, 2)`, soit 2 916,67 MAD. Sur douze mois, l'arrondi au centime donne 35 000,04 MAD ; l'écart de 0,04 MAD est une conséquence connue de la mensualisation.
-- **Assiette.** Le taux s'applique au SBI. La règle d'assiette hors avantages en argent ou en nature n'est pas isolée par le simulateur (#158).
+- **Assiette.** Le taux s'applique à `assiette_frais_pro`, le SBI sans la part imposable des avantages en nature (art. 59-I). Les avantages en argent ne sont pas isolés : leur qualification dépend du contrat.
 - **Catégories.** Le profil déclare explicitement `categories` : `commun`, `journaliste`, `artiste`. Les journalistes et les artistes relevaient du B abrogé : ils relèvent désormais du A. Une catégorie que le profil ne rattache pas est refusée (erreur sur `type_frais_pro` à la validation, exception du moteur), jamais calculée par repli. Le C (personnel navigant de la marine marchande et de la pêche maritime) n'est pas modélisé.
 - **Indemnités.** La modification de l'art. 57-1° s'applique aux revenus acquis à compter du **1er janvier 2030**. Non appliquée par le moteur ; affichée dans la trajectoire. Suivi dans #158.
 - **Nature.** Les frais professionnels réduisent l'assiette IR ; ils ne sont pas versés au salarié et n'apparaissent pas dans le net.
@@ -215,8 +283,7 @@ Les routes `calculator.*` portent des montants de salaire, dans la page ou dans 
 Avant un usage opérationnel, faire confirmer :
 
 - Les conditions d'admissibilité des personnes à charge (art. 74-II).
-- Les règles 2027 des contrats d'assurance retraite (CGI 28-III-A et 57-11°), non modélisées (#350).
+- La qualification des contrats de retraite et le traitement de l'excédent employeur (CGI 57-11°).
 - L'éligibilité CNSS et IR de chaque type d'indemnité et avantage.
 - Les règles d'assiette et de déductibilité CIMR et bancassurance.
 - Les assiettes exactes des contributions patronales.
-- La légitimité d'une AMO salariale nulle ou variable observée sur un bulletin de paie réel (issue #128).

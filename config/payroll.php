@@ -83,6 +83,27 @@ $chargesFamille2027 = [
     'reference' => 'Art. 74-I CGI (LF n° 60-26, art. 7 ; BO n° 7568 bis, p. 9545)',
 ];
 
+// SMIG horaire non agricole, base des plafonds sociaux des indemnités.
+$smigHoraire = 17.92;
+
+// Règle d'une indemnité ou d'un avantage (#158). Le plafond IR et le plafond
+// social sont distincts ; un tableau vide signifie « aucune exonération ». Clés
+// d'un plafond : mois, jour (par jour travaillé), mois_26j (pour 26 jours, au
+// prorata), pct_base (salaire de base), pct_brut (brut imposable), an. Plusieurs
+// clés : la plus basse s'applique. base_salaire, montant, pct et par_jour
+// restent publiés par l'API et décrivent le plafond IR.
+$indemnite = static fn (string $label, string $versement, array $ir, array $social, string $source, array $options = []): array => [
+    'label' => $label,
+    'base_salaire' => isset($ir['pct_base']),
+    'montant' => isset($ir['pct_base']) ? null : ($ir['mois'] ?? $ir['jour'] ?? $ir['an'] ?? 0),
+    'pct' => $ir['pct_base'] ?? null,
+    'par_jour' => isset($ir['jour']),
+    'versement' => $versement,
+    'plafond_ir' => $ir,
+    'plafond_social' => $social,
+    'source' => $source,
+] + $options;
+
 return [
 
     // Exercice courant : `year`, `regulation`, `ir.baremes`, `frais_pro` et
@@ -123,12 +144,17 @@ return [
             'ir_baremes' => $bareme2027,
             'frais_pro' => $fraisPro2027,
             'charges_famille' => $chargesFamille2027,
-            // Frontière #350 : l'art. 28-III-A (déduction des cotisations aux
-            // contrats d'assurance retraite, parts individuelle et collective)
-            // et l'art. 57-11° (exonération conditionnelle de la part employeur
-            // des contrats collectifs), modifiés par l'art. 7-I (p. 9542-9543 ;
-            // effet art. 7-IV-4 et 7-IV-7, p. 9566), ne sont PAS modélisés.
-            // Un avertissement signale les règles spécifiques non couvertes.
+            // Part employeur des contrats collectifs d'assurance retraite :
+            // exonérée d'IR jusqu'à 18 % du salaire net imposable régulier,
+            // cotisations versées dès le 1er janvier 2027 (art. 7-IV-7, p. 9566).
+            // Le moteur avertit au-delà, sans réintégrer l'excédent (#350).
+            'retraite_patronale' => [
+                'exoneration_max_pct' => 0.18,
+                'reference' => 'Art. 57-11° CGI (LF n° 60-26, art. 7 ; BO n° 7568 bis, p. 9543)',
+            ],
+            // Restent hors calcul : l'option de 18 % du revenu global imposable,
+            // inconnu du bulletin (art. 28-III-A, p. 9542), et la réintégration
+            // de l'excédent patronal (art. 57-11°).
             'limites_non_modelisees' => [
                 'retraite' => 'Art. 28-III-A et 57-11° CGI (LF n° 60-26, art. 7 ; BO n° 7568 bis, p. 9542-9543)',
             ],
@@ -211,7 +237,7 @@ return [
     // SMIG : Décret n° 2.25.983
     // =========================================================================
     'smig' => [
-        'horaire' => 17.92,
+        'horaire' => $smigHoraire,
         'mensuel' => 3422.72,
         'heures_legales' => 191,
     ],
@@ -233,7 +259,12 @@ return [
     // =========================================================================
     'amo' => [
         'taux' => 0.0226,   // Salarié
-        'taux_patronal' => 0.0411,   // Employeur
+        'taux_patronal' => 0.0411,   // Employeur, solidarité de 1,85 % comprise
+        // Exonération partielle : l'entreprise qui maintient une couverture de
+        // groupe antérieure à la loi 65-00 (art. 114) reste redevable de la seule
+        // cotisation de solidarité. Source : CNSS, paiement des cotisations,
+        // https://www.cnss.ma/fr/employeur/affilie/demarches-et-procedures/paiement-des-cotisations
+        'taux_solidarite' => 0.0185,
     ],
 
     // =========================================================================
@@ -312,16 +343,34 @@ return [
     // =========================================================================
     'jours_travailles_defaut' => 26,
 
+    // « Note DGI » : note de service du 13 mars 2017. Ses montants de 100 et
+    // 210 MAD sont indexés ; aucune valeur plus récente n'a été trouvée.
+    // « Annexe » : annexe de l'arrêté n° 1314-25 (BO n° 7443), points cités.
     'indemnites' => [
-        'transport' => ['label' => 'Indemnité de transport',       'base_salaire' => false, 'montant' => 500, 'pct' => null],
-        // Panier : plafond journalier = 2 × SMIG horaire (2 × 17,92 = 35,84 MAD/jour travaillé)
-        'panier' => ['label' => 'Indemnité de panier/repas',    'base_salaire' => false, 'montant' => 35.84, 'pct' => null, 'par_jour' => true],
-        'representation' => ['label' => 'Indemnité de représentation',  'base_salaire' => true,  'montant' => null, 'pct' => 0.10],
-        'salissure' => ['label' => 'Indemnité de salissure',       'base_salaire' => false, 'montant' => 200, 'pct' => null],
-        'outillage' => ['label' => "Indemnité d'outillage",        'base_salaire' => false, 'montant' => 200, 'pct' => null],
-        'vestimentaire' => ['label' => 'Indemnité vestimentaire',      'base_salaire' => false, 'montant' => 200, 'pct' => null],
-        'logement' => ['label' => 'Indemnité de logement',        'base_salaire' => true,  'montant' => null, 'pct' => 0.10],
-        'voiture_fonction' => ['label' => 'Avantage voiture de fonction', 'base_salaire' => true,  'montant' => null, 'pct' => 0.10],
+        'transport' => $indemnite('Indemnité de transport', 'especes', ['mois' => 500], ['mois' => 500],
+            'IR : note DGI, p. 5. Social : annexe, point 3', ['exclut' => ['transport_hors_urbain']]),
+        'transport_hors_urbain' => $indemnite('Indemnité de transport hors zone urbaine', 'especes', ['mois' => 750], ['mois' => 750],
+            'IR : note DGI, p. 5. Social : annexe, point 3', ['exclut' => ['transport']]),
+        // Panier et titres-restaurant : 2 x SMIG horaire par jour travaillé.
+        'panier' => $indemnite('Indemnité de panier/repas', 'especes', ['jour' => round(2 * $smigHoraire, 2)], ['jour' => round(2 * $smigHoraire, 2)],
+            'IR : note DGI, p. 8. Social : annexe, point 12', ['exclut' => ['titres_restaurant']]),
+        'titres_restaurant' => $indemnite('Titres-restaurant', 'nature', ['jour' => 40, 'pct_brut' => 0.20], ['jour' => round(2 * $smigHoraire, 2)],
+            'IR : art. 57-13° CGI. Social : annexe, point 13', ['exclut' => ['panier']]),
+        'representation' => $indemnite('Indemnité de représentation', 'especes', ['pct_base' => 0.10], ['pct_base' => 0.10],
+            'IR : note DGI, p. 7. Social : annexe, point 9'),
+        // Outillage : 7 x SMIG horaire pour 26 jours. Salissure et usure des
+        // vêtements : 14 x, une seule enveloppe pour les deux lignes.
+        'salissure' => $indemnite('Indemnité de salissure', 'especes', ['mois' => 210], ['mois_26j' => round(14 * $smigHoraire, 2)],
+            'IR : note DGI, p. 7 et 11. Social : annexe, point 30', ['enveloppe' => 'salissure']),
+        'outillage' => $indemnite("Indemnité d'outillage", 'especes', ['mois' => 100], ['mois_26j' => round(7 * $smigHoraire, 2)],
+            'IR : note DGI, p. 7 et 11. Social : annexe, point 29'),
+        'vestimentaire' => $indemnite('Indemnité vestimentaire', 'especes', ['mois' => 210], ['mois_26j' => round(14 * $smigHoraire, 2)],
+            'IR : note DGI, p. 7 et 11. Social : annexe, point 30', ['enveloppe' => 'salissure']),
+        'logement' => $indemnite('Indemnité de logement', 'especes', [], [], 'Art. 56 CGI ; aucune exonération forfaitaire établie'),
+        'logement_nature' => $indemnite('Logement fourni', 'nature', [], [], 'Art. 56 et 58-I CGI : valeur réelle, participation du salarié déduite'),
+        'voiture_fonction' => $indemnite('Avantage voiture de fonction', 'nature', [], [], 'Art. 56 et 58-I CGI ; annexe, point 5'),
+        'aide_sociale' => $indemnite('Aide sociale ponctuelle', 'especes', ['an' => 2500], ['an' => 5000],
+            'IR : note DGI, p. 9. Social : annexe, point 17'),
     ],
 
     // =========================================================================

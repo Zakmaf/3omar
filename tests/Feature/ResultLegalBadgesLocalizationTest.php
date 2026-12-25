@@ -34,7 +34,7 @@ class ResultLegalBadgesLocalizationTest extends TestCase
 
     private const BADGES_FR = [
         'Art. 350 CT',
-        'Arrêté 1314-25',
+        'Art. 57 CGI',
         'Dahir 1-72-184',
         'Loi 65-00',
         'Art. 28-III CGI',
@@ -42,6 +42,7 @@ class ResultLegalBadgesLocalizationTest extends TestCase
         'Art. 28-III-A CGI',
         'Art. 73 CGI',
         'Art. 74 CGI',
+        'Arrêté 1314-25',
         'Art. 57-11° CGI',
     ];
 

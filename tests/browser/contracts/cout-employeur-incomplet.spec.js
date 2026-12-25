@@ -56,11 +56,11 @@ const INFO_MANQUANTE = /partiel|non renseign|inconnu|manquant/i;
  * detail employeur de la page : seul son debut sert a reperer la ligne.
  */
 const CHARGES = {
-    cimr_taux_employeur: { prefixe: /^CIMR/, rubrique: 'step-cimr' },
-    rc_part_employeur: { prefixe: /^Retraite compl/, rubrique: 'step-cimr' },
-    mutuelle_patronale: { prefixe: /^Mutuelle/, rubrique: 'step-mutuelle' },
-    assurance_at_taux: { prefixe: /^Assurance accident/, rubrique: 'step-mutuelle' },
-    assurance_rc_pro: { prefixe: /^Assurance RC/, rubrique: 'step-mutuelle' },
+    cimr_taux_employeur: { prefixe: /^CIMR/, rubrique: 'step-employeur' },
+    rc_part_employeur: { prefixe: /^Retraite compl/, rubrique: 'step-employeur' },
+    mutuelle_patronale: { prefixe: /^Mutuelle/, rubrique: 'step-employeur' },
+    assurance_at_taux: { prefixe: /^Assurance accident/, rubrique: 'step-employeur' },
+    assurance_rc_pro: { prefixe: /^Assurance RC/, rubrique: 'step-employeur' },
 };
 
 /** Valeur numerique restituee par le formulaire, decimales eventuelles comprises. */
@@ -87,14 +87,14 @@ const CAS_PARTIELS = [
         valeursConnues: { '#mutuelle_patronale': nombre(300), '#assurance_rc_pro': nombre(100), '#cimrTauxEmployeur': nombre(6) },
     },
     {
-        id: 'deux rubriques : CIMR employeur et mutuelle inconnues',
+        id: 'CIMR employeur et mutuelle inconnues',
         inconnus: ['cimr_taux_employeur', 'mutuelle_patronale'],
         valeursConnues: { '#rc_part_employeur': nombre(500), '#assurance_at_taux': nombre(1), '#assurance_rc_pro': nombre(100) },
     },
 ];
 
-/** Cas partiel utilise pour le RTL, axe et les captures : les deux rubriques. */
-const CAS_DEUX_RUBRIQUES = CAS_PARTIELS[3];
+/** Cas partiel utilise pour le RTL, axe et les captures : deux charges de nature differente. */
+const CAS_DEUX_CHARGES = CAS_PARTIELS[3];
 
 const CAPTURE_DIR = path.join(__dirname, '..', '.output', 'preuves-cout-employeur');
 
@@ -299,32 +299,24 @@ test.describe('Cout employeur incomplet - page resultat (desktop fr)', () => {
                 }
             });
 
-            test('impression : detail exact, liens d\'ecran masques', async ({ page }) => {
-                const { carte, ligneTotal, rappel } = await ouvrirResultat(page, champsInconnus(cas.inconnus));
+            // Le gabarit d'impression remplace la page (#211) : statut, minimum et charges nommées y restent.
+            test('impression : statut, minimum et charges manquantes dans le gabarit', async ({ page }) => {
+                await ouvrirResultat(page, champsInconnus(cas.inconnus));
                 const { manquants, connus } = await libellesDuCas(page, cas.inconnus);
-                const attendues = rubriquesAttendues(cas.inconnus);
-
                 await page.emulateMedia({ media: 'print' });
                 await stabilize(page);
 
-                await expect(carte).toBeVisible();
-                await expect.soft(carte, 'impression : minimum dans la carte').toContainText(AU_MOINS);
-                await expect.soft(carte.locator('.badge', { hasText: /^\s*Incomplet\s*$/ }), 'impression : badge Incomplet').toBeVisible();
-                await expect.soft(ligneTotal, 'impression : minimum sur la ligne total').toContainText(AU_MOINS);
-                await expect.soft(rappel, 'impression : minimum dans le rappel').toContainText(AU_MOINS);
+                const employeur = page.locator('[data-impression-employeur]');
+                await expect(employeur).toBeVisible();
+                await expect.soft(employeur, 'badge').toContainText('Incomplet');
+                await expect.soft(employeur.locator('.impression-total'), 'minimum').toContainText(AU_MOINS);
                 for (const libelle of manquants) {
-                    await expect.soft(carte, `impression : charge manquante citee : ${libelle}`).toContainText(libelle);
+                    await expect.soft(employeur.locator('tr', { hasText: libelle }), `non renseigné : ${libelle}`).toContainText('Non renseigné');
                 }
                 for (const libelle of connus) {
-                    await expect.soft(carte, `impression : charge connue non citee : ${libelle}`).not.toContainText(libelle);
+                    await expect.soft(employeur.locator('tr', { hasText: libelle }), `connu : ${libelle}`).not.toContainText('Non renseigné');
                 }
-
-                // Le lien d'ecran existe mais n'est pas imprime.
-                const liens = liensRubrique(carte);
-                await expect(liens, 'impression : liens de rubrique presents dans le document').toHaveCount(attendues.length);
-                for (let i = 0; i < attendues.length; i += 1) {
-                    await expect(liens.nth(i), 'impression : lien d\'ecran masque').toBeHidden();
-                }
+                await expect(page.locator('[data-impression] a')).toHaveCount(0);
             });
 
             test('hypotheses : l\'information manquante quitte les avertissements reglementaires', async ({ page }) => {
@@ -404,8 +396,8 @@ test.describe('Cout employeur incomplet - page resultat (desktop fr)', () => {
     });
 
     test('axe : aucune violation critical ou serious sur le rendu partiel cible', async ({ page }) => {
-        await ouvrirResultat(page, champsInconnus(CAS_DEUX_RUBRIQUES.inconnus));
-        await libellesDuCas(page, CAS_DEUX_RUBRIQUES.inconnus);
+        await ouvrirResultat(page, champsInconnus(CAS_DEUX_CHARGES.inconnus));
+        await libellesDuCas(page, CAS_DEUX_CHARGES.inconnus);
         await expect(page.locator('[data-result-block="assumptions"]'), 'bloc des hypotheses rendu').toHaveCount(1);
 
         const results = await new AxeBuilder({ page })
@@ -427,7 +419,7 @@ test.describe('Cout employeur incomplet - mobile RTL arabe 390x844', () => {
     test.use({ viewport: { width: 390, height: 844 } });
 
     test('minimum, badge, liste et liens lisibles, montants isoles, rien hors ecran', async ({ page }) => {
-        const { carte, ligneTotal, rappel } = await ouvrirResultat(page, champsInconnus(CAS_DEUX_RUBRIQUES.inconnus), 'ar');
+        const { carte, ligneTotal, rappel } = await ouvrirResultat(page, champsInconnus(CAS_DEUX_CHARGES.inconnus), 'ar');
         expect(await page.getAttribute('html', 'dir'), 'sens RTL').toBe('rtl');
 
         // Statut et minimum, sans dependre du texte arabe.
@@ -436,8 +428,8 @@ test.describe('Cout employeur incomplet - mobile RTL arabe 390x844', () => {
         for (const [nom, zone] of [['carte', carte], ['ligne total', ligneTotal], ['rappel', rappel]]) {
             await expect(zone.locator('.result-at-least').first(), `${nom} : minimum signale`).toBeVisible();
         }
-        await expect(carte.locator('[data-employer-missing] li'), 'charges manquantes nommees').toHaveCount(CAS_DEUX_RUBRIQUES.inconnus.length);
-        await expect(liensRubrique(carte), 'un lien par rubrique').toHaveCount(rubriquesAttendues(CAS_DEUX_RUBRIQUES.inconnus).length);
+        await expect(carte.locator('[data-employer-missing] li'), 'charges manquantes nommees').toHaveCount(CAS_DEUX_CHARGES.inconnus.length);
+        await expect(liensRubrique(carte), 'un lien par rubrique').toHaveCount(rubriquesAttendues(CAS_DEUX_CHARGES.inconnus).length);
 
         // Montant de la carte isole en LTR dans le paragraphe arabe.
         const montant = carte.locator('.result-kpi-value .num');
@@ -465,32 +457,32 @@ test.describe('Cout employeur incomplet - mobile RTL arabe 390x844', () => {
 test.describe('Cout employeur incomplet - captures de preuve', () => {
     test('desktop fr partiel', async ({ page }) => {
         await page.setViewportSize(DESKTOP);
-        await ouvrirResultat(page, champsInconnus(CAS_DEUX_RUBRIQUES.inconnus));
-        await libellesDuCas(page, CAS_DEUX_RUBRIQUES.inconnus);
+        await ouvrirResultat(page, champsInconnus(CAS_DEUX_CHARGES.inconnus));
+        await libellesDuCas(page, CAS_DEUX_CHARGES.inconnus);
         await capturer(page, 'desktop-fr-partiel');
     });
 
     test('mobile fr partiel', async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 844 });
-        await ouvrirResultat(page, champsInconnus(CAS_DEUX_RUBRIQUES.inconnus));
-        await libellesDuCas(page, CAS_DEUX_RUBRIQUES.inconnus);
+        await ouvrirResultat(page, champsInconnus(CAS_DEUX_CHARGES.inconnus));
+        await libellesDuCas(page, CAS_DEUX_CHARGES.inconnus);
         await capturer(page, 'mobile-fr-partiel');
     });
 
     test('mobile ar rtl partiel', async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 844 });
-        await ouvrirResultat(page, champsInconnus(CAS_DEUX_RUBRIQUES.inconnus), 'ar');
+        await ouvrirResultat(page, champsInconnus(CAS_DEUX_CHARGES.inconnus), 'ar');
         expect(await page.getAttribute('html', 'dir')).toBe('rtl');
         await capturer(page, 'mobile-ar-rtl-partiel');
     });
 
     test('print fr partiel', async ({ page }) => {
         await page.setViewportSize(DESKTOP);
-        await ouvrirResultat(page, champsInconnus(CAS_DEUX_RUBRIQUES.inconnus));
-        await libellesDuCas(page, CAS_DEUX_RUBRIQUES.inconnus);
+        await ouvrirResultat(page, champsInconnus(CAS_DEUX_CHARGES.inconnus));
+        await libellesDuCas(page, CAS_DEUX_CHARGES.inconnus);
         await page.emulateMedia({ media: 'print' });
         await stabilize(page);
-        await capturer(page, 'print-fr-partiel');
+        await page.locator('[data-impression]').screenshot({ path: path.join(CAPTURE_DIR, 'print-fr-partiel.png') });
     });
 
     test('desktop fr complet', async ({ page }) => {

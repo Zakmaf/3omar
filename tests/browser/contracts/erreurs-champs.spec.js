@@ -15,8 +15,8 @@ const CAS = [
 ];
 
 for (const { locale, dir, borne } of [
-    { locale: 'fr', dir: 'ltr', borne: /ne peut pas dépasser 10000000/ },
-    { locale: 'ar', dir: 'rtl', borne: /10000000/ },
+    { locale: 'fr', dir: 'ltr', borne: /ne peut pas dépasser 10\s000\s000/ },
+    { locale: 'ar', dir: 'rtl', borne: /10\s000\s000/ },
 ]) {
     test.describe(`Erreurs des champs du calculateur, ${locale} mobile`, () => {
         test.use({ viewport: { width: 390, height: 844 } });
@@ -25,6 +25,7 @@ for (const { locale, dir, borne } of [
             test(`${nom} : message associé et accessible depuis le résumé`, async ({ page }) => {
                 await setLocale(page, locale);
                 await page.goto('/calculateur', { waitUntil: 'domcontentloaded' });
+                await page.locator('#public_paie').check();
                 if (netVersBrut) await page.locator('label[for="modeNetToGross"]').click();
                 const champ = page.locator(selecteur);
                 const rubrique = page.locator('details[data-step-section]').filter({ has: champ });

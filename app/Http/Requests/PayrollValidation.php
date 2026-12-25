@@ -3,10 +3,14 @@
 namespace App\Http\Requests;
 
 use App\Rules\CategorieFraisProSupportee;
+use App\Rules\IndemnitesCompatibles;
+use App\Rules\TauxSelonUnite;
 use App\Services\ExercicesFiscaux;
 use App\Services\ModeAmo;
+use App\Services\UniteCotisation;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class PayrollValidation
 {
@@ -35,13 +39,22 @@ class PayrollValidation
             'amo_mode' => ['nullable', 'string', Rule::in(ModeAmo::cases())],
             'amo_taux_salarie_personnalise' => 'nullable|boolean',
             'amo_taux_salarie' => 'required_if:amo_mode,personnalise|nullable|numeric|min:0|max:'.self::TAUX_MAX,
+            // Sans effet hors du mode sans_prelevement (#159).
+            'amo_exoneration_partielle' => 'nullable|boolean',
             'retraite_complementaire_mensuel' => 'nullable|numeric|min:0|max:'.self::MONTANT_MAX,
             'rc_mode' => ['nullable', 'string', Rule::in(['paie', 'paie_sans_deduction', 'hors_paie'])],
             'rc_part_employeur' => 'nullable|numeric|min:0|max:'.self::MONTANT_MAX,
-            'mutuelle_salarie' => 'nullable|numeric|min:0|max:'.self::MONTANT_MAX,
+            // Montant en MAD ou pourcentage selon l'unité (#210).
+            'mutuelle_salarie' => static::cotisationRules('mutuelle_salarie_unite'),
+            'mutuelle_salarie_unite' => static::uniteRules(),
+            'prevoyance_salarie' => static::cotisationRules('prevoyance_salarie_unite'),
+            'prevoyance_salarie_unite' => static::uniteRules(),
+            'prevoyance_deductible' => 'nullable|boolean',
             'mutuelle_patronale' => 'nullable|numeric|min:0|max:'.self::MONTANT_MAX,
-            'assurance_at_taux' => 'nullable|numeric|min:0|max:'.self::TAUX_MAX,
-            'assurance_rc_pro' => 'nullable|numeric|min:0|max:'.self::MONTANT_MAX,
+            'assurance_at_taux' => static::cotisationRules('assurance_at_unite'),
+            'assurance_at_unite' => static::uniteRules(),
+            'assurance_rc_pro' => static::cotisationRules('assurance_rc_pro_unite'),
+            'assurance_rc_pro_unite' => static::uniteRules(),
             'retenues_exonerees_ir' => 'nullable|numeric|min:0|max:'.self::MONTANT_MAX,
             'retenues_imposees_ir' => 'nullable|numeric|min:0|max:'.self::MONTANT_MAX,
             'jours_travailles' => 'nullable|integer|min:1|max:31',
@@ -49,11 +62,25 @@ class PayrollValidation
             'heures_sup.*.type' => 'required_with:heures_sup.*.nb_heures|in:semaine_diurne,semaine_nocturne,repos_diurne,repos_nocturne',
             'heures_sup.*.nb_heures' => 'nullable|numeric|min:0|max:744',
             'indemnites' => 'nullable|array|max:10',
-            'indemnites.*.type' => ['required_with:indemnites.*.montant', 'distinct', Rule::in(array_keys(config('payroll.indemnites')))],
+            'indemnites.*.type' => ['required_with:indemnites.*.montant', 'distinct', Rule::in(array_keys(config('payroll.indemnites'))), new IndemnitesCompatibles],
             'indemnites.*.montant' => 'nullable|numeric|min:0|max:1000000',
+            // Aides sociales ponctuelles : cumul de l'année avant ce mois (#54).
+            'aides_sociales_deja_versees' => 'nullable|numeric|min:0|max:'.self::MONTANT_MAX,
             'avantages_cnss' => 'nullable|numeric|min:0|max:'.self::MONTANT_MAX,
             'exercice' => static::exerciceRules(),
         ];
+    }
+
+    /** @return list<mixed> */
+    private static function cotisationRules(string $champUnite): array
+    {
+        return ['nullable', 'numeric', 'min:0', 'max:'.self::MONTANT_MAX, new TauxSelonUnite($champUnite)];
+    }
+
+    /** @return list<mixed> */
+    private static function uniteRules(): array
+    {
+        return ['nullable', 'string', Rule::in([UniteCotisation::MAD, UniteCotisation::PCT])];
     }
 
     /**
@@ -182,6 +209,22 @@ class PayrollValidation
     }
 
     /**
+     * Bornes des messages du formulaire web, milliers séparés par une espace
+     * insécable : « 10 000 000 ». Quatre chiffres restent groupés, car une borne
+     * peut être une année. L'API garde ses messages bruts.
+     */
+    public static function formaterBornes(Validator $validator): void
+    {
+        foreach (['min', 'max'] as $regle) {
+            $validator->addReplacer($regle, function (string $message, string $attribute, string $rule, array $parameters) use ($regle): string {
+                $borne = (string) $parameters[0];
+
+                return str_replace(':'.$regle, ctype_digit($borne) && strlen($borne) > 4 ? number_format((int) $borne, 0, ',', "\u{00A0}") : $borne, $message);
+            });
+        }
+    }
+
+    /**
      * Noms de champs des messages de l'API (#187) : la clé JSON du contrat, index
      * compris (heures_sup.0.type), plutôt que le libellé lisible du formulaire web.
      */
@@ -204,12 +247,14 @@ class PayrollValidation
             'type_frais_pro', 'nb_enfants', 'conjoint_charge',
             'cimr_taux', 'cimr_taux_employeur',
             'amo_mode',
-            'amo_taux_salarie_personnalise', 'amo_taux_salarie',
+            'amo_taux_salarie_personnalise', 'amo_taux_salarie', 'amo_exoneration_partielle',
             'retraite_complementaire_mensuel', 'rc_mode', 'rc_part_employeur',
-            'mutuelle_salarie', 'mutuelle_patronale',
-            'assurance_at_taux', 'assurance_rc_pro',
+            'mutuelle_salarie', 'mutuelle_salarie_unite', 'mutuelle_patronale',
+            'prevoyance_salarie', 'prevoyance_salarie_unite', 'prevoyance_deductible',
+            'assurance_at_taux', 'assurance_at_unite',
+            'assurance_rc_pro', 'assurance_rc_pro_unite',
             'retenues_exonerees_ir', 'retenues_imposees_ir',
-            'heures_sup', 'indemnites',
+            'heures_sup', 'indemnites', 'aides_sociales_deja_versees',
             'jours_travailles',
             'avantages_cnss',
             'exercice',
