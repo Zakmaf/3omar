@@ -167,6 +167,7 @@ class CalculatorController extends Controller
             PayrollValidation::webMessages(),
             PayrollValidation::webAttributes($request->all()),
         );
+        PayrollValidation::formaterBornes($validator);
 
         // Négociation standard du framework : 422 JSON pour un client JSON ou
         // XHR, sinon redirection vers la cible revalidée de l'onglet.
