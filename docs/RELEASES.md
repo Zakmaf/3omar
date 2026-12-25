@@ -2,7 +2,7 @@
 
 ## v4.0.0 - 2027-01-01
 
-Notes préparées le 22 décembre 2026 à Casablanca pour une mise en ligne le 1er janvier 2027. La date de publication figure sur GitHub.
+Notes mises à jour le 25 décembre 2026 à Casablanca pour une mise en ligne prévue le 1er janvier 2027. La date de publication figure sur GitHub.
 
 Cette version majeure retire l’exercice 2026 du site et de l’API v1. Si vous utilisez l’API, lisez la rubrique Migration avant la mise à jour.
 
@@ -10,18 +10,28 @@ Cette version majeure retire l’exercice 2026 du site et de l’API v1. Si vous
 
 - Le site, l’API et les guides appliquent la loi de finances n° 60-26, publiée au [Bulletin officiel n° 7568 bis du 11 décembre 2026](https://www.sgg.gov.ma/BO/AR/3111/2026/BO_7568-bis_Ar.pdf). Les règles modélisées visent les revenus acquis à compter du 1er janvier 2027 : barème de l’IR, frais professionnels à 45 % dans la limite de 35 000 MAD par an, réduction de 700 MAD par personne à charge dans la limite de 4 200 MAD par an. #297 #349
 - Un lien de simulation créé en 2026 reste utilisable. La même saisie est recalculée en 2027 et un avis signale que les montants peuvent différer de ceux partagés à l’origine. #297
+- Un client de l’API peut faire refuser les champs inconnus avec l’en-tête `Prefer: handling=strict`. Une faute de frappe renvoie alors un 422 au lieu d’être ignorée. Sans cet en-tête, rien ne change. #301
 
 ### Améliorations
 
 - Le simulateur ne garde qu’un exercice, 2027. La page qui comparait 2026 et 2027 est supprimée et son adresse renvoie au calculateur avec la même saisie. #297
 - Les guides calculent leur exemple avec les règles 2027. Ils restaient jusqu’ici en 2026. #297
 - La provenance des règles cite le Bulletin officiel et sa date sur le site et dans l’API. #297
+- La comparaison nomme, dans la langue active, toutes les saisies qui diffèrent entre A et B, y compris les saisies avancées. #441 #451
+- Après un refus, chaque erreur du calculateur s’affiche sous son champ, avec un lien depuis le résumé. #442
+- La page API tient dans la largeur d’un téléphone. Les textes des pages publiques sont mieux contrastés, en thème clair comme en thème sombre. #458
 
 ### Correctifs
 
 - Depuis le résultat, le bouton « Modifier la simulation » et les liens vers le salaire de base et la cotisation CIMR rouvrent le formulaire avec la saisie. Ils ouvraient un formulaire vide. #398 #438
 - La page Documentation affiche le barème et les frais professionnels de 2027. Elle présentait encore ceux de 2026. #297
 - Le profil Journaliste n’annonce plus de frais professionnels majorés, car la loi a supprimé ce régime. #297
+- Un demi-centime est toujours arrondi vers le haut. Le net d’environ 2 % des simulations change d’un centime. La recherche du brut n’annonce plus d’échec pour un écart d’un centime, conforme à sa précision. #449
+- La réduction pour charges de famille s’affiche par mois dans la carte du barème. Le montant mensuel portait l’unité « MAD/an ». #454
+- En arabe, les montants de 1 000 MAD et plus s’affichent avec leurs chiffres dans le bon ordre. #440
+- Les tableaux et l’impression restent lisibles en thème sombre. #456
+- Un mode de calcul vide ou malformé ne provoque plus d’erreur 500. #447
+- Quand PHP-FPM ne répond pas, les journaux du conteneur n’enregistrent plus le lien de simulation, qui contient les montants saisis. #460
 
 ### Mise à jour de la stack
 
@@ -36,8 +46,11 @@ Cette version majeure retire l’exercice 2026 du site et de l’API v1. Si vous
 - `regime_fp` vaut toujours `commun_unique`.
 - `reference_fiscale.statut` vaut `publie` et `reference_fiscale.source` décrit le Bulletin officiel. Les clés liées à l’adoption du projet de loi disparaissent.
 - Dans `/parametres`, `frais_pro` et `charges_famille` prennent la forme annuelle et `exercice_nouvelles_simulations` disparaît.
+- Un montant peut différer d’un centime de celui rendu par la `v3.10.1`, même avec `"exercice": 2027` dans les deux requêtes. #449
 
 **Paie de décembre 2026.** Elle n’est plus simulable après la mise à jour. Une instance qui en a encore besoin peut rester sur `v3.10.1`.
+
+**Journaux du conteneur.** Chaque ligne du journal d’accès se termine par deux champs de plus, `php=` et `duree=`. Le journal d’erreurs de Nginx ne garde que les niveaux `crit` et supérieurs. Un proxy placé devant l’image tient ses propres journaux : voir [Journaux et confidentialité](DEPLOIEMENT.md#journaux-et-confidentialité). #460
 
 **Limite connue.** Les nouvelles règles des contrats d’assurance retraite restent hors calcul. Une saisie de retraite déclenche un avertissement. #350
 
