@@ -76,11 +76,16 @@ Les deux sens du calcul utilisent la même assiette sociale sans plafond CNSS. E
 |---|---:|---:|
 | Standard, par défaut | 226 MAD | 411 MAD |
 | Aucun prélèvement observé | 0 MAD | 411 MAD par hypothèse |
+| Aucun prélèvement, exonération partielle de l’employeur déclarée | 0 MAD | 185 MAD |
 | Taux saisi de 1,5 % | 150 MAD | 411 MAD par hypothèse |
 
-Une mutuelle ne change aucun des deux taux. Le simulateur traite la prime privée séparément. Si la retenue salariale diffère du barème, il faut vérifier le régime réel auprès de l’employeur. Le modèle conserve le taux patronal standard, y compris pour une ancienne simulation à zéro. Il ne déduit aucune exonération patronale de l’absence de retenue.
+Une mutuelle ne change aucun des deux taux. Le simulateur traite la prime privée séparément. Si la retenue salariale diffère du barème, il faut vérifier le régime réel auprès de l’employeur. Le modèle conserve le taux patronal standard, y compris pour une ancienne simulation à zéro. Il ne déduit aucune exonération patronale de la seule absence de retenue.
 
-Le régime partiel documenté et les transitions de 2027 restent à traiter dans #128. Aucun changement automatique selon le mois ne s’applique. Les lignes patronales AMO, allocations familiales et taxe de formation indiquent l’assiette sociale utilisée par le moteur. La qualification des exclusions reste à vérifier dans #158.
+**Exonération partielle.** Une entreprise qui maintient une couverture de groupe antérieure à l’AMO reste redevable de la seule [cotisation de solidarité de 1,85 %](https://www.cnss.ma/fr/employeur/affilie/demarches-et-procedures/paiement-des-cotisations), justifiée chaque année par le formulaire 325-1-03 (loi 65-00, art. 114). Le simulateur l’applique uniquement si l’utilisateur la déclare avec `amo_exoneration_partielle` et si aucune retenue salariale n’est prélevée. Il ne vérifie pas les justificatifs.
+
+**Réforme.** La [loi 54.23](https://www.sgg.gov.ma/BO/AR/3111/2026/BO_7478_Ar.pdf#page=79) entre en vigueur le 1er février 2027. Elle renvoie à un texte réglementaire la durée de transition des contrats de groupe. Ce texte n’était pas identifié au 24 décembre 2026 : l’exonération n’a donc aucune date de fin dans le simulateur, et le calcul ne dépend pas du mois.
+
+Les lignes patronales AMO, allocations familiales et taxe de formation indiquent l’assiette sociale utilisée par le moteur. La qualification des exclusions reste à vérifier dans #158.
 
 ## Solver net → brut (V1.1)
 
@@ -219,4 +224,3 @@ Avant un usage opérationnel, faire confirmer :
 - L'éligibilité CNSS et IR de chaque type d'indemnité et avantage.
 - Les règles d'assiette et de déductibilité CIMR et bancassurance.
 - Les assiettes exactes des contributions patronales.
-- La légitimité d'une AMO salariale nulle ou variable observée sur un bulletin de paie réel (issue #128).

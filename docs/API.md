@@ -150,6 +150,7 @@ Le champ `version` reflete toujours la version de l'application actuellement dep
 | `amo_mode` | string ou null | `standard`, `sans_prelevement` ou `personnalise`. Un mode explicite prime sur l’ancien booléen. |
 | `amo_taux_salarie_personnalise` | boolean | Compatibilité sans mode ou avec mode nul. Si vrai, active le taux saisi, nul par défaut. Sinon, le taux standard reste actif. |
 | `amo_taux_salarie` | number (0-100) | Pourcentage obligatoire en mode `personnalise`. Les modes `standard` et `sans_prelevement` ignorent sa valeur. |
+| `amo_exoneration_partielle` | boolean ou null | Exonération partielle de l’employeur. Avec le mode `sans_prelevement`, limite la part patronale à la solidarité de 1,85 %. Sans effet dans les autres modes. |
 | `retraite_complementaire_mensuel` | number (0-10000000) | Retraite complementaire (MAD) |
 | `rc_mode` | string ou null | `paie` prélève la totalité et applique la déduction admissible. `paie_sans_deduction` prélève sans avantage fiscal. `hors_paie` ne modifie ni la paie ni son IR. Absent ou null conserve le calcul historique. |
 | `rc_part_employeur` | number (0-10000000) | Part employeur retraite complementaire (MAD) |
@@ -199,7 +200,7 @@ La réponse est alors un 422 au [format d'erreur habituel](#erreur-de-validation
 
 ### AMO sur le bulletin
 
-Les deux routes permettent de reproduire une absence de retenue avec `"amo_mode": "sans_prelevement"`. La réponse renvoie `amo_mode`, les taux appliqués en fractions (`amo_taux_salarie`, `amo_taux_patronal`) et les montants en MAD (`cotisation_amo`, `cout_amo_patronal`). Sur 10 000 MAD soumis, ce choix donne 0 et 411 MAD. Le taux patronal standard reste une hypothèse. Le message dans `avertissements` invite à vérifier les deux parts. Voir [les hypothèses de paie](CALCUL.md#amo-sur-le-bulletin).
+Les deux routes permettent de reproduire une absence de retenue avec `"amo_mode": "sans_prelevement"`. La réponse renvoie `amo_mode`, les taux appliqués en fractions (`amo_taux_salarie`, `amo_taux_patronal`) et les montants en MAD (`cotisation_amo`, `cout_amo_patronal`). Sur 10 000 MAD soumis, ce choix donne 0 et 411 MAD. Le taux patronal standard reste une hypothèse. Le message dans `avertissements` invite à vérifier les deux parts. Avec `"amo_exoneration_partielle": true`, la part employeur passe à 185 MAD et la réponse renvoie `amo_exoneration_partielle: true`. Voir [les hypothèses de paie](CALCUL.md#amo-sur-le-bulletin).
 
 ### Provenance fiscale
 
