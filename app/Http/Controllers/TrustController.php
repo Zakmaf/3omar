@@ -8,7 +8,7 @@ class TrustController extends Controller
 {
     public function index(ExercicesFiscaux $exercicesFiscaux)
     {
-        $money = fn ($amount, $suffix = ' MAD/mois') => number_format($amount, 0, ',', ' ').$suffix;
+        $money = fn ($amount, $suffix = ' MAD/mois') => number_format($amount, 0, ',', "\u{00A0}").$suffix;
         $pct = fn ($taux) => rtrim(rtrim(number_format($taux * 100, 2, ',', ' '), '0'), ',').'%';
 
         // Règles IR de l'exercice par défaut (#349) : barème, frais professionnels
@@ -144,8 +144,8 @@ class TrustController extends Controller
             ],
             $ligneDatee('charges_famille') + [
                 'rule' => __('ui.trust.matrix_rows.family_charges.rule', ['exercice' => $courant]),
-                'taux' => number_format($charges['par_personne_annuel'], 0, ',', ' ').' MAD/pers./an',
-                'plafond' => number_format($charges['plafond_annuel'], 0, ',', ' ').' MAD/an max',
+                'taux' => $money($charges['par_personne_annuel'], ' MAD/pers./an'),
+                'plafond' => $money($charges['plafond_annuel'], ' MAD/an max'),
                 'source' => (string) ($charges['reference'] ?? 'Art. 74-I CGI'),
                 'derniere_verification' => $verificationLf,
                 'confiance' => 'high',
@@ -197,7 +197,7 @@ class TrustController extends Controller
 
         return [
             'rate' => rtrim(rtrim(number_format($fraisPro['taux'] * 100, 2, ',', ' '), '0'), ','),
-            'cap' => number_format($fraisPro['plafond_annuel'], 0, ',', ' '),
+            'cap' => number_format($fraisPro['plafond_annuel'], 0, ',', "\u{00A0}"),
             'reference' => (string) ($fraisPro['reference'] ?? ''),
         ];
     }

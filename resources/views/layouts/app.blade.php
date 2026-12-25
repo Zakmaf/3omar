@@ -37,6 +37,7 @@
             /* Semantiques */
             --s-info: #1B5FD9; --s-cot: #6F42C1; --s-tax: #C1272D; --s-succ: #1B7A4A;
             --s-warn: #D97706; --s-neutral: #6C757D;
+            --s-warn-ink: #B45309; /* --s-warn en texte : AA sur blanc et sur --s-warn-bg */
             --s-succ-bg: #F0F7F3; --s-warn-bg: #FFF7ED; --s-info-bg: #EEF4FE;
             --s-tax-bg: #FBEDED; --s-cot-bg: #F4EFFB;
 
@@ -77,6 +78,7 @@
             --s-tax: #EF6B6B;
             --s-succ: #4DBD8A;
             --s-warn: #E5A335;
+            --s-warn-ink: var(--s-warn);
             --s-neutral: #9CA3AB;
             --s-succ-bg: #1A2E26;
             --s-warn-bg: #2E2416;
@@ -114,7 +116,7 @@
             background: #111315;
             color: #E8E6E1;
         }
-        [data-bs-theme="dark"] footer h6 {
+        [data-bs-theme="dark"] footer .h6 {
             color: #E8E6E1;
         }
         [data-bs-theme="dark"] footer .footer-brand-text {
@@ -141,8 +143,19 @@
             color: var(--ink);
         }
         [data-bs-theme="dark"] .form-text {
-            color: var(--ink-3);
+            color: var(--ink-2);
         }
+        /* Bootstrap garde ses lignes teintées claires en thème sombre : l'encre claire
+           des tableaux y devient illisible. Fonds et encres suivent ici le thème. */
+        [data-bs-theme="dark"] .table-light,
+        [data-bs-theme="dark"] .table-danger,
+        [data-bs-theme="dark"] .table-warning {
+            --bs-table-color: var(--ink);
+            --bs-table-border-color: var(--hairline-strong);
+        }
+        [data-bs-theme="dark"] .table-light { --bs-table-bg: #2B3035; }
+        [data-bs-theme="dark"] .table-danger { --bs-table-bg: var(--s-tax-bg); }
+        [data-bs-theme="dark"] .table-warning { --bs-table-bg: var(--s-warn-bg); }
         [data-bs-theme="dark"] .btn-check:checked + .btn {
             background: #21704F;
             color: #fff !important;
@@ -375,7 +388,7 @@
         footer .footer-brand-text {
             color: var(--cream);
         }
-        footer h6 {
+        footer .h6 {
             color: var(--cream);
         }
         footer .footer-bottom {
@@ -552,9 +565,9 @@
 
             {{-- Colonne 2 : Navigation --}}
             <div class="col-md-4">
-                <h6 class="fw-semibold mb-3" style="font-family:var(--f-display)">
+                <h2 class="h6 fw-semibold mb-3" style="font-family:var(--f-display)">
                     <i class="bi bi-signpost-split me-1" aria-hidden="true"></i>{{ __('ui.footer.navigation') }}
-                </h6>
+                </h2>
                 <ul class="list-unstyled small mb-0">
                     <li class="mb-2">
                         <a href="{{ route('calculator.index') }}">
@@ -589,9 +602,9 @@
                 </ul>
 
                 @inject('guideService', 'App\Services\GuideService')
-                <h6 class="fw-semibold mb-3 mt-4" style="font-family:var(--f-display)">
+                <h2 class="h6 fw-semibold mb-3 mt-4" style="font-family:var(--f-display)">
                     <i class="bi bi-book me-1" aria-hidden="true"></i>{{ __('ui.guides.common.footer_heading') }}
-                </h6>
+                </h2>
                 <ul class="list-unstyled small mb-0">
                     @foreach ($guideService->links() as $link)
                     <li class="mb-2">
@@ -605,9 +618,9 @@
 
             {{-- Colonne 3 : Disclaimer --}}
             <div class="col-md-4">
-                <h6 class="fw-semibold mb-3" style="font-family:var(--f-display);color:#F59E0B">
+                <h2 class="h6 fw-semibold mb-3" style="font-family:var(--f-display);color:#F59E0B">
                     <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>{{ __('ui.footer.warning') }}
-                </h6>
+                </h2>
                 <p class="footer-body-text small mb-2">
                     {{ __('ui.footer.warning_text') }}
                     {{ __('ui.footer.consult') }}
@@ -657,6 +670,18 @@
     }
 
     updateIcon();
+
+    // Impression toujours en thème clair : les encres du thème sombre sont pâles et les
+    // navigateurs n'impriment pas les fonds. Le thème affiché revient ensuite.
+    var themeAvantImpression = null;
+    window.addEventListener('beforeprint', function() {
+        themeAvantImpression = document.documentElement.getAttribute('data-bs-theme');
+        document.documentElement.setAttribute('data-bs-theme', 'light');
+    });
+    window.addEventListener('afterprint', function() {
+        if (themeAvantImpression) document.documentElement.setAttribute('data-bs-theme', themeAvantImpression);
+        themeAvantImpression = null;
+    });
 
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function(e) {
         if (!localStorage.getItem('theme')) {

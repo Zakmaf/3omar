@@ -284,6 +284,35 @@ jobs:
           verifier 200
           exit $echoue
 
+      # Un lien de simulation porte les montants saisis. Marqueurs fictifs, en requête
+      # et en référent, page servie puis PHP-FPM arrêté : Supervisor le relance au
+      # bout d'une seconde, l'appel suit donc l'arrêt dans la même commande.
+      - name: Vérifier que les journaux ne contiennent aucune saisie
+        run: |
+          curl -sS -o /dev/null --max-time 10 -e 'http://127.0.0.1:8080/calculateur?s=MARQUEURREFERENT' \
+            'http://127.0.0.1:8080/calculateur?s=MARQUEURREQUETE'
+          code=$(docker exec 3omar-ci sh -c "pkill -9 php-fpm; curl -s -o /dev/null -w '%{http_code}' --max-time 5 \
+            -e 'http://localhost/calculateur?s=MARQUEURREFERENT' 'http://localhost/calculateur/comparer?a=MARQUEURREQUETE'")
+          echo "PHP-FPM arrêté : HTTP ${code}"
+          docker logs 3omar-ci > /tmp/journaux 2>&1
+          grep -E '"GET /calculateur' /tmp/journaux || true
+          echoue=0
+          if [ "$code" != "502" ]; then
+            echo "::error::HTTP ${code} au lieu de 502 : la panne de PHP-FPM n'a pas été reproduite"
+            echoue=1
+          fi
+          if grep -n 'MARQUEUR' /tmp/journaux; then
+            echo "::error::Une chaîne de requête ou un référent figure dans les journaux"
+            echoue=1
+          fi
+          for ligne in '"GET /calculateur HTTP/1.1" 200' '"GET /calculateur/comparer HTTP/1.1" 502'; do
+            if ! grep -qF "$ligne" /tmp/journaux; then
+              echo "::error::Ligne d'accès absente : ${ligne}"
+              echoue=1
+            fi
+          done
+          exit $echoue
+
       - name: Arrêter le conteneur
         if: always()
         run: docker rm -f 3omar-ci || true

@@ -68,9 +68,14 @@ class PayrollCalculatorService
         return $resultat;
     }
 
+    /**
+     * Arrondi au centime, demi-centime vers le haut. Le premier arrondi, au
+     * cent-millionième, efface l'erreur de représentation binaire : sans lui,
+     * 3 525 x 2,26 % vaut 79,66499999999999 et donne 79,66 au lieu de 79,67.
+     */
     private function r2(float $v): float
     {
-        return round($v, 2);
+        return round(round($v, 8), 2);
     }
 
     /** Montant d'un avertissement, au format de la page résultat : 3 422,72. */
@@ -155,7 +160,9 @@ class PayrollCalculatorService
         $borneBasse = 0.0;
         $resultatBas = $this->calculer(array_merge($solverInput, ['salaire_base' => $borneBasse]));
         $meilleurResultat = $resultatBas;
-        $meilleurEcart = abs($resultatBas['salaire_net'] - $netCible);
+        // Écarts comparés au centime, comme ils sont publiés : un écart affiché de
+        // 0,01 respecte une précision de 0,01.
+        $meilleurEcart = $this->r2(abs($resultatBas['salaire_net'] - $netCible));
         $iterations = 0;
 
         if ($resultatBas['salaire_net'] >= $netCible) {
@@ -177,7 +184,7 @@ class PayrollCalculatorService
         $resultatHaut = $this->calculer(array_merge($solverInput, ['salaire_base' => $borneHaute]));
 
         while ($resultatHaut['salaire_net'] < $netCible && $borneHaute < $plafondBase) {
-            $ecartHaut = abs($resultatHaut['salaire_net'] - $netCible);
+            $ecartHaut = $this->r2(abs($resultatHaut['salaire_net'] - $netCible));
             if ($ecartHaut < $meilleurEcart) {
                 $meilleurEcart = $ecartHaut;
                 $meilleurResultat = $resultatHaut;
@@ -188,7 +195,7 @@ class PayrollCalculatorService
             $resultatHaut = $this->calculer(array_merge($solverInput, ['salaire_base' => $borneHaute]));
         }
 
-        $ecartHaut = abs($resultatHaut['salaire_net'] - $netCible);
+        $ecartHaut = $this->r2(abs($resultatHaut['salaire_net'] - $netCible));
         if ($ecartHaut < $meilleurEcart) {
             $meilleurEcart = $ecartHaut;
             $meilleurResultat = $resultatHaut;
@@ -211,14 +218,16 @@ class PayrollCalculatorService
             $iterations++;
             $candidat = ($borneBasse + $borneHaute) / 2;
             $resultat = $this->calculer(array_merge($solverInput, ['salaire_base' => $candidat]));
-            $ecart = abs($resultat['salaire_net'] - $netCible);
+            $ecart = $this->r2(abs($resultat['salaire_net'] - $netCible));
 
             if ($ecart < $meilleurEcart) {
                 $meilleurEcart = $ecart;
                 $meilleurResultat = $resultat;
             }
 
-            if ($ecart <= self::NET_RESOLUTION_PRECISION) {
+            // Net exact au centime. À un centime près, la recherche continue :
+            // une base plus fine peut encore donner le net demandé.
+            if ($ecart < self::NET_RESOLUTION_PRECISION) {
                 break;
             }
 
@@ -251,13 +260,11 @@ class PayrollCalculatorService
         bool $converge,
         ?string $avertissement
     ): array {
-        $ecartArrondi = $this->r2($ecart);
-
         $resultat['mode'] = 'net_to_gross';
         $resultat['resolution_net'] = [
             'net_cible' => $this->r2($netCible),
             'net_obtenu' => $resultat['salaire_net'],
-            'ecart' => $ecartArrondi,
+            'ecart' => $ecart,
             'iterations' => $iterations,
             'precision' => self::NET_RESOLUTION_PRECISION,
             'borne_basse' => $this->r2($borneBasse),

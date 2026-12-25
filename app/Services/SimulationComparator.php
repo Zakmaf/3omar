@@ -102,6 +102,30 @@ class SimulationComparator
     }
 
     /**
+     * Saisies qui diffèrent sans figurer parmi les lignes modifiées du tableau de
+     * comparaison (#441). Une saisie que le moteur ramène à la même valeur dans les
+     * deux résultats est écartée : « 26 jours » et l'absence de saisie donnent la
+     * même simulation.
+     *
+     * @param  list<array{field: string, a: mixed, b: mixed}>  $differences
+     * @param  list<string>  $champsAffiches
+     * @return list<string> noms de champs
+     */
+    public function saisiesNonAffichees(array $differences, array $resultatA, array $resultatB, array $champsAffiches): array
+    {
+        $champs = array_diff(array_column($differences, 'field'), $champsAffiches);
+
+        return array_values(array_filter($champs, function (string $champ) use ($resultatA, $resultatB): bool {
+            // Le mode de versement n'a aucun effet sans cotisation.
+            if ($champ === 'rc_mode') {
+                return $resultatA['rc_annuel'] > 0 || $resultatB['rc_annuel'] > 0;
+            }
+
+            return ! array_key_exists($champ, $resultatA) || $resultatA[$champ] !== $resultatB[$champ];
+        }));
+    }
+
+    /**
      * L'exercice (#281) n'est pas un montant : absent, null ou blanc vaut le
      * repli permanent, résolu par la même règle que la validation et le moteur.
      * Une valeur non résoluble reste comparée telle quelle, jamais remplacée.

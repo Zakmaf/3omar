@@ -630,6 +630,7 @@ return [
         'inputs_intro' => 'The highlighted rows are the ones that explain the differences in the result.',
         'inputs_identical' => 'The compared inputs are identical: both scenarios produce the same result.',
         'inputs_advanced_diff' => 'The two scenarios differ on advanced inputs not listed here:',
+        'list_separator' => ', ',
         'amounts_note' => 'All amounts are monthly and expressed in MAD.',
         'armed_title' => 'Scenario A saved',
         'armed_text' => 'Change one amount, such as your base salary. Run the calculation again to see the two payslips side by side.',

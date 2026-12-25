@@ -65,7 +65,7 @@ class GuidePagesTest extends TestCase
         $input = app(SimulationProfileService::class)->find($guide['profil'])['input'];
         $result = app(PayrollCalculatorService::class)->calculer($input);
 
-        $expected = number_format($result[$guide['highlight']], 2, ',', ' ').' MAD/mois';
+        $expected = number_format($result[$guide['highlight']], 2, ',', "\u{00A0}").' MAD/mois';
 
         $this->get('/'.$slug)->assertOk()->assertSee($expected);
     }
@@ -75,8 +75,8 @@ class GuidePagesTest extends TestCase
         config()->set('payroll.cnss.plafond', 7000);
 
         $this->get('/cnss-amo-maroc')->assertOk()
-            ->assertSee('7 000,00 MAD')
-            ->assertDontSee('6 000,00 MAD');
+            ->assertSee("7\u{00A0}000,00 MAD")
+            ->assertDontSee("6\u{00A0}000,00 MAD");
     }
 
     public function test_seniority_guide_lists_configured_brackets(): void
