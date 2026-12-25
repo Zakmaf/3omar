@@ -69,6 +69,10 @@
     }
     .calculator-help .profile-card:hover { background: var(--g-50); }
     .calculator-help .profile-card span { overflow-wrap: anywhere; }
+    .step-question { display: block; font-weight: 400; font-size: .85rem; color: var(--ink-2); }
+    .calculator-public .form-check { padding-block: .5rem; }
+    .calculator-public .form-check-input:checked { background-color: #21704F; border-color: #21704F; }
+    .calculator-help dd { margin-inline-start: 0; }
     .calculator-modes { display: flex; }
     .calculator-modes .btn {
         display: flex;
@@ -280,16 +284,19 @@
 <div class="container">
     @php
         $mode = old('mode', 'gross_to_net');
+        $niveaux = \App\Services\ParcoursSaisie::NIVEAUX[$public];
+        // Formulaire neuf : charges employeur inconnues, jamais nulles (#212). Un lien garde son sens.
+        $inconnu = fn (string $champ) => session()->hasOldInput() ? (bool) old($champ.'_inconnu') : true;
 
         $wizardSteps = [
             ['key' => 'step1_title', 'icon' => 'bi-cash-coin', 'color' => 'var(--s-info)', 'required' => true],
+            ['key' => 'step5_title', 'icon' => 'bi-people-fill', 'color' => 'var(--s-succ)'],
             ['key' => 'step2_title', 'icon' => 'bi-cash-stack', 'color' => 'var(--s-warn)'],
             ['key' => 'step3_title', 'icon' => 'bi-clock-history', 'color' => 'var(--s-info)'],
             ['key' => 'step7_title', 'icon' => 'bi-gift', 'color' => 'var(--s-succ)'],
             ['key' => 'step4_title', 'icon' => 'bi-piggy-bank', 'color' => 'var(--s-cot)'],
             ['key' => 'step6_title', 'icon' => 'bi-heart-pulse-fill', 'color' => 'var(--s-tax)'],
             ['key' => 'step10_title', 'icon' => 'bi-building', 'color' => 'var(--s-warn)'],
-            ['key' => 'step5_title', 'icon' => 'bi-people-fill', 'color' => 'var(--s-succ)'],
             ['key' => 'step9_title', 'icon' => 'bi-dash-circle', 'color' => 'var(--s-neutral)'],
         ];
     @endphp
@@ -412,6 +419,18 @@
                 <i class="bi bi-info-circle me-1" aria-hidden="true"></i>{{ __('ui.calculator.profiles_note') }}
             </p>
         </details>
+        <details id="aideBulletin">
+            <summary>{{ __('ui.parcours.payslip_title') }}</summary>
+            <p class="small mb-2">{{ __('ui.parcours.payslip_intro') }}</p>
+            <dl class="mb-3">
+                @foreach (__('ui.parcours.payslip_lines') as $ligne)
+                <div class="py-2 border-top">
+                    <dt class="small fw-semibold">{{ $ligne['line'] }}</dt>
+                    <dd class="small mb-0">{{ $ligne['where'] }} <a class="d-inline-block py-1" href="#{{ $ligne['step'] }}" data-aller-rubrique>{{ __('ui.parcours.payslip_go') }}</a></dd>
+                </div>
+                @endforeach
+            </dl>
+        </details>
         <details>
             <summary>{{ __('ui.home.coverage_title') }}</summary>
             <p class="mb-2">{{ __('ui.calculator.coverage_items') }}</p>
@@ -428,6 +447,16 @@
         @if ($comparison_a)
         <input type="hidden" name="comparer_a" value="{{ $comparison_a }}">
         @endif
+
+        <fieldset class="calculator-public d-flex flex-wrap align-items-center column-gap-3 mb-2">
+            <legend class="float-none w-auto small fw-semibold mb-0">{{ __('ui.parcours.public_label') }}</legend>
+            @foreach (array_keys(\App\Services\ParcoursSaisie::NIVEAUX) as $choix)
+            <div class="form-check mb-0">
+                <input class="form-check-input" type="radio" name="public" id="public_{{ $choix }}" value="{{ $choix }}" autocomplete="off" @checked($public === $choix)>
+                <label class="form-check-label" for="public_{{ $choix }}">{{ __('ui.parcours.publics.'.$choix) }}</label>
+            </div>
+            @endforeach
+        </fieldset>
 
         <div class="calculator-modes mb-2 mb-lg-3" role="group" aria-label="{{ __('ui.calculator.mode_label') }}">
             <input type="radio" class="btn-check" name="mode" id="modeGrossToNet" value="gross_to_net" autocomplete="off" {{ $mode === 'gross_to_net' ? 'checked' : '' }}>
@@ -447,6 +476,8 @@
                     <button type="button"
                             class="wizard-progress-pill{{ $i === 0 ? ' active' : '' }}"
                             data-wizard-mobile="{{ $i }}"
+                            data-rang="{{ $i + 1 }}"
+                            data-titre="{{ __('ui.calculator.'.$ws['key']) }}"
                             aria-label="{{ $i + 1 }}. {{ __('ui.calculator.'.$ws['key']) }}">{{ $i + 1 }}</button>
                     @endforeach
                 </div>
@@ -546,6 +577,8 @@
                             @endif
                         </div>
 
+                        <details class="mb-2" id="categorieFraisPro" @if (old('type_frais_pro', 'commun') !== 'commun') open @endif>
+                            <summary class="small fw-semibold py-2" style="color:var(--g-600)">{{ __('ui.parcours.category_summary') }}</summary>
                         <div class="mb-2">
                             <label class="form-label fw-semibold" for="type_frais_pro">{{ __('ui.calculator.category_label') }}</label>
                             <select name="type_frais_pro" id="type_frais_pro" class="form-select">
@@ -556,7 +589,44 @@
                             {{-- Plafond mensuel lu dans le profil de l'exercice porté par le formulaire (#349). --}}
                             <div class="form-text">{{ __('ui.calculator.category_help', ['cap' => number_format($ef['plafond_fp'], 2, ',', "\u{00A0}")]) }} ({{ __('ui.fiscal_year.parameters_of', ['exercice' => $ef['exercice']]) }})</div>
                         </div>
+                        </details>
 
+                    </div>
+                </details>
+
+                {{-- 2. Charges de famille --}}
+                <details class="step-section section-card mb-3" id="step-charges-famille" data-step-section {{ (old('nb_enfants') || old('conjoint_charge')) || $niveaux['step-charges-famille'] === 'direct' ? 'open' : '' }} @if (old('nb_enfants') || old('conjoint_charge')) data-remplie @endif>
+                    <summary>
+                        <span class="step-label"><i class="bi bi-people-fill me-2" style="color:var(--s-succ)" aria-hidden="true"></i>{{ __('ui.calculator.step5_title') }}<span class="step-question">{{ __('ui.parcours.questions.step-charges-famille') }}</span></span>
+                        <span class="step-pill">{{ __('ui.calculator.step_optional') }}</span>
+                    </summary>
+                    <div class="card-body px-4 py-3">
+                        @php
+                            // Paramètres de l'exercice porté par le formulaire (#349), montants annuels du profil.
+                            $maxPersonnesCharge = (int) floor($ef['charges']['plafond_annuel'] / $ef['charges']['par_personne_annuel']);
+                            $maxEnfantsCharge = max(0, $maxPersonnesCharge);
+                            $conjointChecked = (bool) old('conjoint_charge');
+                            $selectedNbEnfants = min((int) old('nb_enfants', 0), $conjointChecked ? max(0, $maxEnfantsCharge - 1) : $maxEnfantsCharge);
+                        @endphp
+                        <div class="row g-3">
+                            <div class="col-sm-6">
+                                <label class="form-label fw-semibold" for="nb_enfants">{{ __('ui.calculator.children_label') }}</label>
+                                <select name="nb_enfants" id="nb_enfants" class="form-select" data-max-personnes="{{ $maxPersonnesCharge }}">
+                                    @for($i = 0; $i <= $maxEnfantsCharge; $i++)
+                                    <option value="{{ $i }}" {{ $selectedNbEnfants === $i ? 'selected' : '' }}>{{ $i === $maxEnfantsCharge ? $i.' '.__('ui.calculator.children_or_more') : $i }}</option>
+                                    @endfor
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mt-3 p-3 rounded-2" style="background:var(--g-50); border:1px solid var(--g-200)">
+                            <div class="form-check mb-0">
+                                    <input class="form-check-input" type="checkbox" name="conjoint_charge"
+                                           id="conjointCharge" value="1" {{ $conjointChecked ? 'checked' : '' }}>
+                                    <label class="form-check-label fw-semibold" for="conjointCharge">{{ __('ui.calculator.spouse_label') }}</label>
+                                    <div class="form-text">{{ __('ui.calculator.spouse_help') }}</div>
+                            </div>
+                        </div>
+                        <div class="form-text mt-2">{{ __('ui.calculator.family_help', ['amount' => number_format($ef['charges']['par_personne_annuel'], 0, ',', "\u{00A0}"), 'ceiling' => number_format($ef['charges']['plafond_annuel'], 0, ',', "\u{00A0}")]) }} ({{ __('ui.fiscal_year.parameters_of', ['exercice' => $ef['exercice']]) }})</div>
                     </div>
                 </details>
 
@@ -571,9 +641,9 @@
                 </div>
 
                 {{-- 2. Primes et anciennete --}}
-                <details class="step-section section-card mb-3" id="step-primes" data-step-section {{ old('nb_annees_anciennete') || old('prime_bilan') || old('prime_rendement') || old('autres_primes') ? 'open' : '' }}>
+                <details class="step-section section-card mb-3" id="step-primes" data-step-section {{ (old('nb_annees_anciennete') || old('prime_bilan') || old('prime_rendement') || old('autres_primes')) || $niveaux['step-primes'] === 'direct' ? 'open' : '' }} @if (old('nb_annees_anciennete') || old('prime_bilan') || old('prime_rendement') || old('autres_primes')) data-remplie @endif>
                     <summary>
-                        <span class="step-label"><i class="bi bi-cash-stack me-2" style="color:var(--s-warn)" aria-hidden="true"></i>{{ __('ui.calculator.step2_title') }}</span>
+                        <span class="step-label"><i class="bi bi-cash-stack me-2" style="color:var(--s-warn)" aria-hidden="true"></i>{{ __('ui.calculator.step2_title') }}<span class="step-question">{{ __('ui.parcours.questions.step-primes') }}</span></span>
                         <span class="step-pill">{{ __('ui.calculator.step_optional') }}</span>
                     </summary>
                     <div class="card-body px-4 py-3">
@@ -643,9 +713,9 @@
                 </details>
 
                 {{-- 3. Heures supplementaires --}}
-                <details class="step-section section-card mb-3" id="step-heures-sup" data-step-section {{ old('heures_sup') ? 'open' : '' }}>
+                <details class="step-section section-card mb-3" id="step-heures-sup" data-step-section {{ (old('heures_sup')) || $niveaux['step-heures-sup'] === 'direct' ? 'open' : '' }} @if (old('heures_sup')) data-remplie @endif>
                     <summary>
-                        <span class="step-label"><i class="bi bi-clock-history me-2" style="color:var(--s-info)" aria-hidden="true"></i>{{ __('ui.calculator.step3_title') }}</span>
+                        <span class="step-label"><i class="bi bi-clock-history me-2" style="color:var(--s-info)" aria-hidden="true"></i>{{ __('ui.calculator.step3_title') }}<span class="step-question">{{ __('ui.parcours.questions.step-heures-sup') }}</span></span>
                         <span class="step-pill">{{ __('ui.calculator.step_optional') }}</span>
                     </summary>
                     <div class="card-body px-4 py-3">
@@ -696,9 +766,9 @@
                 </details>
 
                 {{-- 4. Indemnites traitees comme exonerees --}}
-                <details class="step-section section-card mb-3" id="step-indemnites" data-step-section {{ old('indemnites') || old('avantages_cnss') ? 'open' : '' }}>
+                <details class="step-section section-card mb-3" id="step-indemnites" data-step-section {{ (old('indemnites') || old('avantages_cnss')) || $niveaux['step-indemnites'] === 'direct' ? 'open' : '' }} @if (old('indemnites') || old('avantages_cnss')) data-remplie @endif>
                     <summary>
-                        <span class="step-label"><i class="bi bi-gift me-2" style="color:var(--s-succ)" aria-hidden="true"></i>{{ __('ui.calculator.step7_title') }}</span>
+                        <span class="step-label"><i class="bi bi-gift me-2" style="color:var(--s-succ)" aria-hidden="true"></i>{{ __('ui.calculator.step7_title') }}<span class="step-question">{{ __('ui.parcours.questions.step-indemnites') }}</span></span>
                         <span class="step-pill">{{ __('ui.calculator.step_optional') }}</span>
                     </summary>
                     <div class="card-body px-4 py-3">
@@ -801,9 +871,9 @@
                 </details>
 
                 {{-- 6. CIMR & epargne retraite --}}
-                <details class="step-section section-card mb-3" id="step-cimr" data-step-section {{ old('cimr_taux') || old('retraite_complementaire_mensuel') ? 'open' : '' }}>
+                <details class="step-section section-card mb-3" id="step-cimr" data-step-section {{ (old('cimr_taux') || old('retraite_complementaire_mensuel')) || $niveaux['step-cimr'] === 'direct' ? 'open' : '' }} @if (old('cimr_taux') || old('retraite_complementaire_mensuel')) data-remplie @endif>
                     <summary>
-                        <span class="step-label"><i class="bi bi-piggy-bank me-2" style="color:var(--s-cot)" aria-hidden="true"></i>{{ __('ui.calculator.step4_title') }}</span>
+                        <span class="step-label"><i class="bi bi-piggy-bank me-2" style="color:var(--s-cot)" aria-hidden="true"></i>{{ __('ui.calculator.step4_title') }}<span class="step-question">{{ __('ui.parcours.questions.step-cimr') }}</span></span>
                         <span class="step-pill">{{ __('ui.calculator.step_optional') }}</span>
                     </summary>
                     <div class="card-body px-4 py-3">
@@ -890,13 +960,13 @@
                         return $unite === 'pct' ? 'pct' : 'mad';
                     };
                     $employeurRenseigne = collect(['cimr_taux_employeur', 'rc_part_employeur', 'mutuelle_patronale', 'assurance_at_taux', 'assurance_rc_pro'])
-                        ->contains(fn (string $champ) => old($champ) || old($champ.'_inconnu'));
+                        ->contains(fn (string $champ) => (float) old($champ) > 0);
                     $amoMode = old('amo_mode') ?? \App\Services\ModeAmo::depuisSaisie(old())->value;
                     $amoPct = fn ($taux) => number_format($taux * 100, 2, in_array(app()->getLocale(), ['en', 'ar'], true) ? '.' : ',', '');
                 @endphp
-                <details class="step-section section-card mb-3" id="step-mutuelle" data-step-section {{ $amoMode !== 'standard' || old('mutuelle_salarie') || old('prevoyance_salarie') ? 'open' : '' }}>
+                <details class="step-section section-card mb-3" id="step-mutuelle" data-step-section {{ ($amoMode !== 'standard' || old('mutuelle_salarie') || old('prevoyance_salarie')) || $niveaux['step-mutuelle'] === 'direct' ? 'open' : '' }} @if ($amoMode !== 'standard' || old('mutuelle_salarie') || old('prevoyance_salarie')) data-remplie @endif>
                     <summary>
-                        <span class="step-label"><i class="bi bi-heart-pulse-fill me-2" style="color:var(--s-tax)" aria-hidden="true"></i>{{ __('ui.calculator.step6_title') }}</span>
+                        <span class="step-label"><i class="bi bi-heart-pulse-fill me-2" style="color:var(--s-tax)" aria-hidden="true"></i>{{ __('ui.calculator.step6_title') }}<span class="step-question">{{ __('ui.parcours.questions.step-mutuelle') }}</span></span>
                         <span class="step-pill">{{ __('ui.calculator.step_optional') }}</span>
                     </summary>
                     <div class="card-body px-4 py-3">
@@ -976,9 +1046,9 @@
                 </details>
 
                 {{-- 8. Côté employeur (#210) : aucun de ces champs ne change le net. --}}
-                <details class="step-section section-card mb-3" id="step-employeur" data-step-section {{ $employeurRenseigne ? 'open' : '' }}>
+                <details class="step-section section-card mb-3" id="step-employeur" data-step-section {{ ($employeurRenseigne) || $niveaux['step-employeur'] === 'direct' ? 'open' : '' }} @if ($employeurRenseigne) data-remplie @endif>
                     <summary>
-                        <span class="step-label"><i class="bi bi-building me-2" style="color:var(--s-warn)" aria-hidden="true"></i>{{ __('ui.calculator.step10_title') }}</span>
+                        <span class="step-label"><i class="bi bi-building me-2" style="color:var(--s-warn)" aria-hidden="true"></i>{{ __('ui.calculator.step10_title') }}<span class="step-question">{{ __('ui.parcours.questions.step-employeur') }}</span></span>
                         <span class="step-pill">{{ __('ui.calculator.step_optional') }}</span>
                     </summary>
                     <div class="card-body px-4 py-3">
@@ -996,9 +1066,9 @@
                                     <span class="input-group-text">{{ __('ui.result.unit_mad_month_label') }}</span>
                                     <x-erreur-champ champ="mutuelle_patronale" id="mutuelle_patronale" />
                                 </div>
-                                <input type="hidden" name="mutuelle_patronale_inconnu" id="mutuelle_patronale_inconnu" value="{{ old('mutuelle_patronale_inconnu') ? 1 : 0 }}">
+                                <input type="hidden" name="mutuelle_patronale_inconnu" id="mutuelle_patronale_inconnu" value="{{ $inconnu('mutuelle_patronale') ? 1 : 0 }}">
                                 <div class="form-check mt-1">
-                                    <input class="form-check-input js-inconnu-toggle" type="checkbox" id="mutuelle_patronale_toggle" data-inconnu-target="mutuelle_patronale" {{ old('mutuelle_patronale_inconnu') ? 'checked' : '' }}>
+                                    <input class="form-check-input js-inconnu-toggle" type="checkbox" id="mutuelle_patronale_toggle" data-inconnu-target="mutuelle_patronale" {{ $inconnu('mutuelle_patronale') ? 'checked' : '' }}>
                                     <label class="form-check-label small text-muted" for="mutuelle_patronale_toggle">{{ __('ui.calculator.unknown_value_label') }}</label>
                                 </div>
                                 <div class="form-text">{{ __('ui.calculator.mutual_employer_help') }}</div>
@@ -1014,9 +1084,9 @@
                                     <span class="input-group-text">%</span>
                                     <x-erreur-champ champ="cimr_taux_employeur" id="cimrTauxEmployeur" />
                                 </div>
-                                <input type="hidden" name="cimr_taux_employeur_inconnu" id="cimr_taux_employeur_inconnu" value="{{ old('cimr_taux_employeur_inconnu') ? 1 : 0 }}">
+                                <input type="hidden" name="cimr_taux_employeur_inconnu" id="cimr_taux_employeur_inconnu" value="{{ $inconnu('cimr_taux_employeur') ? 1 : 0 }}">
                                 <div class="form-check mt-1">
-                                    <input class="form-check-input js-inconnu-toggle" type="checkbox" id="cimr_taux_employeur_toggle" data-inconnu-target="cimr_taux_employeur" {{ old('cimr_taux_employeur_inconnu') ? 'checked' : '' }}>
+                                    <input class="form-check-input js-inconnu-toggle" type="checkbox" id="cimr_taux_employeur_toggle" data-inconnu-target="cimr_taux_employeur" {{ $inconnu('cimr_taux_employeur') ? 'checked' : '' }}>
                                     <label class="form-check-label small text-muted" for="cimr_taux_employeur_toggle">{{ __('ui.calculator.unknown_value_label') }}</label>
                                 </div>
                                 <div class="form-text">{{ __('ui.calculator.cimr_employer_help') }}</div>
@@ -1034,9 +1104,9 @@
                                     <span class="input-group-text">{{ __('ui.result.unit_mad_month_label') }}</span>
                                     <x-erreur-champ champ="rc_part_employeur" id="rc_part_employeur" />
                                 </div>
-                                <input type="hidden" name="rc_part_employeur_inconnu" id="rc_part_employeur_inconnu" value="{{ old('rc_part_employeur_inconnu') ? 1 : 0 }}">
+                                <input type="hidden" name="rc_part_employeur_inconnu" id="rc_part_employeur_inconnu" value="{{ $inconnu('rc_part_employeur') ? 1 : 0 }}">
                                 <div class="form-check mt-1">
-                                    <input class="form-check-input js-inconnu-toggle" type="checkbox" id="rc_part_employeur_toggle" data-inconnu-target="rc_part_employeur" {{ old('rc_part_employeur_inconnu') ? 'checked' : '' }}>
+                                    <input class="form-check-input js-inconnu-toggle" type="checkbox" id="rc_part_employeur_toggle" data-inconnu-target="rc_part_employeur" {{ $inconnu('rc_part_employeur') ? 'checked' : '' }}>
                                     <label class="form-check-label small text-muted" for="rc_part_employeur_toggle">{{ __('ui.calculator.unknown_value_label') }}</label>
                                 </div>
                                 <div class="form-text" id="rc_employer_help">{{ __('ui.calculator.rc_employer_help') }}</div>
@@ -1044,9 +1114,9 @@
                             <div class="col-sm-6">
                                 <label class="form-label fw-semibold small" for="assurance_at_taux">{{ __('ui.calculator.assurance_at_label') }}</label>
                                 <x-cotisation-unite champ="assurance_at_taux" unite="assurance_at_unite" :choisie="$uniteSaisie('assurance_at_unite')" :aria="$ariaChamp('assurance_at_taux', 'assurance_at_taux_help')" inconnu />
-                                <input type="hidden" name="assurance_at_taux_inconnu" id="assurance_at_taux_inconnu" value="{{ old('assurance_at_taux_inconnu') ? 1 : 0 }}">
+                                <input type="hidden" name="assurance_at_taux_inconnu" id="assurance_at_taux_inconnu" value="{{ $inconnu('assurance_at_taux') ? 1 : 0 }}">
                                 <div class="form-check mt-1">
-                                    <input class="form-check-input js-inconnu-toggle" type="checkbox" id="assurance_at_taux_toggle" data-inconnu-target="assurance_at_taux" {{ old('assurance_at_taux_inconnu') ? 'checked' : '' }}>
+                                    <input class="form-check-input js-inconnu-toggle" type="checkbox" id="assurance_at_taux_toggle" data-inconnu-target="assurance_at_taux" {{ $inconnu('assurance_at_taux') ? 'checked' : '' }}>
                                     <label class="form-check-label small text-muted" for="assurance_at_taux_toggle">{{ __('ui.calculator.unknown_value_label') }}</label>
                                 </div>
                                 <div class="form-text" id="assurance_at_taux_help">{{ __('ui.calculator.assurance_at_help') }} {{ __('ui.calculator.unit_base_sbi') }}</div>
@@ -1054,9 +1124,9 @@
                             <div class="col-sm-6">
                                 <label class="form-label fw-semibold small" for="assurance_rc_pro">{{ __('ui.calculator.assurance_rc_pro_label') }}</label>
                                 <x-cotisation-unite champ="assurance_rc_pro" unite="assurance_rc_pro_unite" :choisie="$uniteSaisie('assurance_rc_pro_unite')" :aria="$ariaChamp('assurance_rc_pro', 'assurance_rc_pro_help')" inconnu />
-                                <input type="hidden" name="assurance_rc_pro_inconnu" id="assurance_rc_pro_inconnu" value="{{ old('assurance_rc_pro_inconnu') ? 1 : 0 }}">
+                                <input type="hidden" name="assurance_rc_pro_inconnu" id="assurance_rc_pro_inconnu" value="{{ $inconnu('assurance_rc_pro') ? 1 : 0 }}">
                                 <div class="form-check mt-1">
-                                    <input class="form-check-input js-inconnu-toggle" type="checkbox" id="assurance_rc_pro_toggle" data-inconnu-target="assurance_rc_pro" {{ old('assurance_rc_pro_inconnu') ? 'checked' : '' }}>
+                                    <input class="form-check-input js-inconnu-toggle" type="checkbox" id="assurance_rc_pro_toggle" data-inconnu-target="assurance_rc_pro" {{ $inconnu('assurance_rc_pro') ? 'checked' : '' }}>
                                     <label class="form-check-label small text-muted" for="assurance_rc_pro_toggle">{{ __('ui.calculator.unknown_value_label') }}</label>
                                 </div>
                                 <div class="form-text" id="assurance_rc_pro_help">{{ __('ui.calculator.assurance_rc_pro_help') }} {{ __('ui.calculator.unit_base_sbi') }}</div>
@@ -1066,46 +1136,10 @@
                     </div>
                 </details>
 
-                {{-- 8. Charges de famille --}}
-                <details class="step-section section-card mb-3" id="step-charges-famille" data-step-section {{ old('nb_enfants') || old('conjoint_charge') ? 'open' : '' }}>
-                    <summary>
-                        <span class="step-label"><i class="bi bi-people-fill me-2" style="color:var(--s-succ)" aria-hidden="true"></i>{{ __('ui.calculator.step5_title') }}</span>
-                        <span class="step-pill">{{ __('ui.calculator.step_optional') }}</span>
-                    </summary>
-                    <div class="card-body px-4 py-3">
-                        @php
-                            // Paramètres de l'exercice porté par le formulaire (#349), montants annuels du profil.
-                            $maxPersonnesCharge = (int) floor($ef['charges']['plafond_annuel'] / $ef['charges']['par_personne_annuel']);
-                            $maxEnfantsCharge = max(0, $maxPersonnesCharge);
-                            $conjointChecked = (bool) old('conjoint_charge');
-                            $selectedNbEnfants = min((int) old('nb_enfants', 0), $conjointChecked ? max(0, $maxEnfantsCharge - 1) : $maxEnfantsCharge);
-                        @endphp
-                        <div class="row g-3">
-                            <div class="col-sm-6">
-                                <label class="form-label fw-semibold" for="nb_enfants">{{ __('ui.calculator.children_label') }}</label>
-                                <select name="nb_enfants" id="nb_enfants" class="form-select" data-max-personnes="{{ $maxPersonnesCharge }}">
-                                    @for($i = 0; $i <= $maxEnfantsCharge; $i++)
-                                    <option value="{{ $i }}" {{ $selectedNbEnfants === $i ? 'selected' : '' }}>{{ $i === $maxEnfantsCharge ? $i.' '.__('ui.calculator.children_or_more') : $i }}</option>
-                                    @endfor
-                                </select>
-                            </div>
-                        </div>
-                        <div class="mt-3 p-3 rounded-2" style="background:var(--g-50); border:1px solid var(--g-200)">
-                            <div class="form-check mb-0">
-                                    <input class="form-check-input" type="checkbox" name="conjoint_charge"
-                                           id="conjointCharge" value="1" {{ $conjointChecked ? 'checked' : '' }}>
-                                    <label class="form-check-label fw-semibold" for="conjointCharge">{{ __('ui.calculator.spouse_label') }}</label>
-                                    <div class="form-text">{{ __('ui.calculator.spouse_help') }}</div>
-                            </div>
-                        </div>
-                        <div class="form-text mt-2">{{ __('ui.calculator.family_help', ['amount' => number_format($ef['charges']['par_personne_annuel'], 0, ',', "\u{00A0}"), 'ceiling' => number_format($ef['charges']['plafond_annuel'], 0, ',', "\u{00A0}")]) }} ({{ __('ui.fiscal_year.parameters_of', ['exercice' => $ef['exercice']]) }})</div>
-                    </div>
-                </details>
-
                 {{-- 9. Retenues --}}
-                <details class="step-section section-card mb-3" id="step-retenues" data-step-section {{ old('retenues_exonerees_ir') || old('retenues_imposees_ir') ? 'open' : '' }}>
+                <details class="step-section section-card mb-3" id="step-retenues" data-step-section {{ (old('retenues_exonerees_ir') || old('retenues_imposees_ir')) || $niveaux['step-retenues'] === 'direct' ? 'open' : '' }} @if (old('retenues_exonerees_ir') || old('retenues_imposees_ir')) data-remplie @endif>
                     <summary>
-                        <span class="step-label"><i class="bi bi-dash-circle me-2" style="color:var(--s-neutral)" aria-hidden="true"></i>{{ __('ui.calculator.step9_title') }}</span>
+                        <span class="step-label"><i class="bi bi-dash-circle me-2" style="color:var(--s-neutral)" aria-hidden="true"></i>{{ __('ui.calculator.step9_title') }}<span class="step-question">{{ __('ui.parcours.questions.step-retenues') }}</span></span>
                         <span class="step-pill">{{ __('ui.calculator.step_optional') }}</span>
                     </summary>
                     <div class="card-body px-4 py-3">
@@ -1136,6 +1170,10 @@
 
                     </div>
                 </details>
+
+                {{-- Rubriques rares pour ce public (#212) : masquées par le script, toutes visibles sans lui. --}}
+                <button type="button" class="btn w-100 fw-semibold mb-3" id="autresRubriques" style="border:1px dashed var(--g-600);color:var(--g-600)" hidden></button>
+                <p class="form-text mb-0" data-hypotheses>{{ __('ui.parcours.assumptions', ['days' => config('payroll.jours_travailles_defaut')]) }}</p>
 
                 </div>
             </div>
@@ -1311,14 +1349,14 @@ function getStepSummary(index) {
     const section = stepSections[index];
     if (!section) return '';
 
-    switch (index) {
-        case 0: {
+    switch (section.id) {
+        case 'step-remuneration': {
             const mode = document.querySelector('input[name="mode"]:checked')?.value || MODE_GROSS_TO_NET;
             const isNet = mode === MODE_NET_TO_GROSS;
             const val = parseFloat((isNet ? netCibleInput : salaireBaseInput).value) || 0;
             return val > 0 ? formatMAD(val) : '';
         }
-        case 1: {
+        case 'step-primes': {
             const parts = [];
             const annees = parseInt(document.getElementById('nb_annees_anciennete').value) || 0;
             const taux = getTauxAnciennete(annees);
@@ -1327,12 +1365,12 @@ function getStepSummary(index) {
             if (primes > 0) parts.push(formatMAD(primes));
             return parts.join(' + ');
         }
-        case 2: {
+        case 'step-heures-sup': {
             const rows = section.querySelectorAll('#hsContainer .hs-row');
             const count = rows.length;
             return count > 0 ? transReplace(count > 1 ? TRANS_SUMMARY.overtimeOther : TRANS_SUMMARY.overtimeOne, {count}) : '';
         }
-        case 3: {
+        case 'step-indemnites': {
             const count = section.querySelectorAll('#indemniteContainer .ind-row').length;
             const parts = [];
             if (count > 0) parts.push(transReplace(count > 1 ? TRANS_SUMMARY.allowancesOther : TRANS_SUMMARY.allowancesOne, {count}));
@@ -1340,7 +1378,7 @@ function getStepSummary(index) {
             if (total > 0) parts.push(transReplace(TRANS_SUMMARY.cnssBenefits, {amount: formatMAD(total)}));
             return parts.join(' + ');
         }
-        case 4: {
+        case 'step-cimr': {
             const parts = [];
             const taux = parseFloat(document.getElementById('cimrTaux').value) || 0;
             if (taux > 0) parts.push('CIMR ' + taux + '%');
@@ -1348,7 +1386,7 @@ function getStepSummary(index) {
             if (rc > 0) parts.push('RC ' + formatMAD(rc));
             return parts.join(' + ');
         }
-        case 5: {
+        case 'step-mutuelle': {
             const parts = [];
             const mut = cotisationSaisie('mutuelle_salarie', 'mutuelle_salarie_unite');
             if (mut) parts.push(transReplace(TRANS_SUMMARY.mutual, {amount: mut}));
@@ -1356,7 +1394,7 @@ function getStepSummary(index) {
             if (prev) parts.push(transReplace(TRANS_SUMMARY.prevoyance, {amount: prev}));
             return parts.join(' + ');
         }
-        case 6: {
+        case 'step-employeur': {
             const parts = [];
             const mut = parseFloat(document.getElementById('mutuelle_patronale').value) || 0;
             if (mut > 0) parts.push(transReplace(TRANS_SUMMARY.mutual, {amount: formatMAD(mut)}));
@@ -1368,14 +1406,14 @@ function getStepSummary(index) {
             if (rc) parts.push('RC ' + rc);
             return parts.join(' + ');
         }
-        case 7: {
+        case 'step-charges-famille': {
             const parts = [];
             const nb = parseInt(document.getElementById('nb_enfants').value) || 0;
             if (nb > 0) parts.push(transReplace(nb > 1 ? TRANS_SUMMARY.childrenOther : TRANS_SUMMARY.childrenOne, {count: nb}));
             if (document.getElementById('conjointCharge').checked) parts.push(TRANS_SUMMARY.spouse);
             return parts.join(' + ');
         }
-        case 8: {
+        case 'step-retenues': {
             const exo = parseFloat(document.getElementById('retenues_exonerees_ir').value) || 0;
             const imp = parseFloat(document.getElementById('retenues_imposees_ir').value) || 0;
             const val = exo + imp;
@@ -1412,7 +1450,7 @@ function updateWizardState() {
         if (pill) {
             pill.classList.toggle('active', isOpen);
             pill.classList.toggle('completed', completed);
-            pill.textContent = completed ? '\u2713' : String(i + 1);
+            pill.textContent = completed ? '\u2713' : pill.dataset.rang;
         }
 
         // Boutons bureau et mobile (#286) : rubrique désignée et état ouvert lus sur la
@@ -1433,6 +1471,7 @@ function updateWizardState() {
 function navigateToStep(index) {
     const target = stepSections[index];
     if (!target) return;
+    if (target.hidden) montrerAutresRubriques();
 
     stepSections.forEach((section, i) => {
         if (i !== index) section.open = false;
@@ -1471,8 +1510,68 @@ document.getElementById('payrollForm').addEventListener('change', () => {
     updateWizardState();
 });
 
+// ---- Public du formulaire (#212) : affichage seulement, aucune saisie n'est effacée ----
+const NIVEAUX = @json(\App\Services\ParcoursSaisie::NIVEAUX);
+const TRANS_AUTRES_RUBRIQUES = @json(__('ui.parcours.more_sections'));
+const boutonAutres = document.getElementById('autresRubriques');
+let autresVisibles = false;
+
+// Une rubrique renseignée, par le lien ou par l'utilisateur, reste toujours visible.
+function rubriqueRenseignee(section) {
+    return section.hasAttribute('data-remplie') || section.querySelector('.hs-row, .ind-row, .is-invalid') !== null
+        || Array.from(section.querySelectorAll('input:not([type="hidden"]), select')).some(champ => {
+            if (champ.type === 'checkbox') return champ.checked !== champ.defaultChecked;
+            if (champ.tagName === 'INPUT') return champ.value !== champ.defaultValue;
+            const defaut = Array.from(champ.options).find(option => option.defaultSelected) || champ.options[0];
+            return champ.value !== defaut?.value;
+        });
+}
+
+function appliquerPublic(ouvrirDirectes) {
+    const niveaux = NIVEAUX[document.querySelector('input[name="public"]:checked').value];
+    let masquees = 0;
+    let rang = 0;
+    stepSections.forEach((section, i) => {
+        const niveau = niveaux[section.id];
+        const masquer = niveau === 'autres' && !autresVisibles && !rubriqueRenseignee(section);
+        if (masquer) section.open = false;
+        else if (ouvrirDirectes && niveau === 'direct') section.open = true;
+        section.hidden = masquer;
+        masquer ? masquees++ : rang++;
+        const pastille = document.querySelector(`[data-wizard-mobile="${i}"]`);
+        document.querySelector(`[data-wizard-step="${i}"]`).hidden = masquer;
+        pastille.hidden = masquer;
+        pastille.dataset.rang = rang;
+        pastille.setAttribute('aria-label', `${rang}. ${pastille.dataset.titre}`);
+    });
+    boutonAutres.hidden = masquees === 0;
+    boutonAutres.textContent = transReplace(TRANS_AUTRES_RUBRIQUES, {count: masquees});
+    updateWizardState();
+}
+
+function montrerAutresRubriques() {
+    autresVisibles = true;
+    appliquerPublic(false);
+}
+
+document.querySelectorAll('input[name="public"]').forEach(choix => choix.addEventListener('change', () => {
+    autresVisibles = false;
+    appliquerPublic(true);
+}));
+boutonAutres.addEventListener('click', () => {
+    const premiere = stepSections.find(section => section.hidden);
+    montrerAutresRubriques();
+    premiere.querySelector('summary').focus();
+});
+document.querySelectorAll('[data-aller-rubrique]').forEach(lien => lien.addEventListener('click', evenement => {
+    evenement.preventDefault();
+    const cible = document.querySelector(lien.getAttribute('href'));
+    navigateToStep(stepSections.indexOf(cible));
+    cible.querySelector('summary').focus({preventScroll: true});
+}));
+
 // Initialize wizard state
-updateWizardState();
+appliquerPublic(false);
 
 // Lien profond depuis la documentation ou le resultat (#step-xxx) : ouvre l'etape ciblee
 const hashStepIndex = stepSections.indexOf(document.getElementById(window.location.hash.slice(1))?.closest('[data-step-section]'));

@@ -39,7 +39,7 @@ class RetourNavigation
      */
     private const ROUTES_REJOUABLES = [
         'home' => [],
-        'calculator.index' => ['s', 'a', 'profil'],
+        'calculator.index' => ['s', 'a', 'profil', 'public'],
         'calculator.comparer' => ['a', 'b'],
         'documentation' => [],
         'api.documentation' => [],

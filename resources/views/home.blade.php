@@ -173,7 +173,7 @@
                     <div class="eyebrow mb-1" style="color:var(--accent)">{{ $persona['label'] }}</div>
                     <h3 class="h6 fw-bold mb-2">{{ $persona['title'] }}</h3>
                     <p class="small mb-3" style="color:var(--ink-2)">{{ $persona['text'] }}</p>
-                    <a href="{{ route($persona['cta_route']) }}" class="btn btn-sm fw-semibold mt-auto d-inline-flex align-items-center">
+                    <a href="{{ route($persona['cta_route'], $persona['cta_route'] === 'calculator.index' ? ['public' => 'paie'] : []) }}" class="btn btn-sm fw-semibold mt-auto d-inline-flex align-items-center">
                         {{ $persona['cta'] }}
                     </a>
                 </article>

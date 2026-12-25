@@ -299,8 +299,9 @@
 @section('content')
 <div class="container result-page">
     @php
+        $parametrePublic = \App\Services\ParcoursSaisie::parametre($public);
         $compareUrl = ! empty($share_payload)
-            ? route('calculator.index', ['s' => $share_payload, 'a' => $share_payload])
+            ? route('calculator.index', ['s' => $share_payload, 'a' => $share_payload] + $parametrePublic)
             : null;
         $fmt = fn ($amount, $decimals = 2) => number_format($amount, $decimals, ',', ' ');
         $pct = fn ($rate) => number_format($rate * 100, 2, ',', '.').'%';
@@ -351,7 +352,7 @@
         $rubriquesInconnues = array_values(array_unique(array_map(fn ($champ) => $posteEmployeur[$champ]['rubrique'], $chargesInconnues)));
         // Retour au formulaire avec la simulation d'origine (lien de partage
         // interne), puis l'ancre de la rubrique.
-        $lienRubrique = fn (string $rubrique) => route('calculator.index', ['s' => $share_payload ?? '']).'#'.$rubrique;
+        $lienRubrique = fn (string $rubrique) => route('calculator.index', ['s' => $share_payload ?? ''] + $parametrePublic).'#'.$rubrique;
 
         // Messages du moteur par catégorie, fixée à la source (#208) ; une
         // catégorie absente n'est jamais présentée comme réglementaire.
@@ -392,7 +393,7 @@
         </div>
         <div class="d-flex flex-column flex-sm-row gap-2 no-print flex-shrink-0">
             {{-- Même saisie que le lien partagé : le formulaire revient prérempli. --}}
-            <a href="{{ route('calculator.index', ['s' => $share_payload ?? null]) }}" class="btn text-white fw-semibold" style="background:var(--g-500)" data-modifier-simulation>
+            <a href="{{ route('calculator.index', ['s' => $share_payload ?? null] + $parametrePublic) }}" class="btn text-white fw-semibold" style="background:var(--g-500)" data-modifier-simulation>
                 <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>{{ __('ui.result.edit') }}
             </a>
             <button type="button" onclick="window.print()" class="btn fw-semibold" style="border:1px solid var(--ink-2);color:var(--ink-2)">
@@ -449,16 +450,21 @@
         <h2 class="h4 result-section-title mb-3" id="result-summary-title">{{ __('ui.result.summary_title') }}</h2>
 
         <div class="result-wrap" style="--res-basis:14rem" data-result-block="kpis">
+            {{-- Le montant qui intéresse le public vient en premier, dans le document aussi (#48). --}}
+            @foreach ($public === 'employeur' ? ['cout', 'brut', 'net'] : ['brut', 'net', 'cout'] as $carte)
+            @if ($carte === 'brut')
             <div class="section-card result-kpi result-kpi-gross">
                 <div class="result-label mb-2">{{ __('ui.result.gross_salary') }}</div>
                 <p class="result-kpi-value mb-2" style="color:var(--s-info)">{{ $money($r['salaire_brut_total']) }}</p>
                 <p class="small mb-0 result-muted">{{ __('ui.result.gross_salary_help') }}</p>
             </div>
+            @elseif ($carte === 'net')
             <div class="section-card result-kpi result-kpi-net">
                 <div class="result-label mb-2">{{ __('ui.result.net_pay') }}</div>
                 <p class="result-kpi-value mb-2" style="color:var(--s-succ)">{{ $money($r['salaire_net']) }}</p>
                 <p class="small mb-0 result-muted">{{ __('ui.result.net_pay_help') }}</p>
             </div>
+            @else
             <div class="section-card result-kpi result-kpi-employer" id="result-employer-cost">
                 <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
                     <div class="result-label">{{ __('ui.result.total_employer_cost') }}</div>
@@ -488,6 +494,8 @@
                 @endif
                 <p class="small mb-0 result-muted">{{ __('ui.result.total_employer_cost_help') }}</p>
             </div>
+            @endif
+            @endforeach
         </div>
     </section>
 

@@ -817,6 +817,43 @@ return [
         'note_future_law' => 'Une loi de finances ultérieure peut modifier cette trajectoire.',
         'jump_link' => "Voir la trajectoire du barème de l'IR (2027 à 2031)",
     ],
+    // Parcours de saisie par public et aide « Je recopie mon bulletin » (#212, #129).
+    'parcours' => [
+        'public_label' => 'Vous êtes',
+        'more_sections' => 'Afficher les autres rubriques (:count)',
+        'category_summary' => 'Journaliste ou artiste ? Changer de catégorie',
+        'assumptions' => 'Sans autre indication : :days jours travaillés, AMO au taux standard, frais professionnels du cas commun. Une charge employeur non renseignée est signalée, jamais comptée comme nulle.',
+        'payslip_title' => 'Je recopie mon bulletin',
+        'payslip_intro' => 'Cherchez la ligne de votre bulletin ou de votre tableur, puis ouvrez la rubrique indiquée.',
+        'payslip_go' => 'Ouvrir la rubrique',
+        'publics' => [
+            'salarie' => 'Salarié',
+            'paie' => 'RH ou paie',
+            'employeur' => 'Employeur',
+        ],
+        'questions' => [
+            'step-charges-famille' => 'Avez-vous des personnes à charge ?',
+            'step-primes' => 'Une prime ce mois-ci, ou de l’ancienneté ?',
+            'step-heures-sup' => 'Des heures au-delà de l’horaire normal ?',
+            'step-indemnites' => 'Transport, panier, logement, voiture ou aide ponctuelle ?',
+            'step-cimr' => 'Une ligne CIMR ou une épargne retraite ?',
+            'step-mutuelle' => 'Une mutuelle, une prévoyance, ou pas de ligne AMO ?',
+            'step-employeur' => 'Que paie l’employeur en plus du brut ?',
+            'step-retenues' => 'Une avance, un prêt ou une autre retenue ?',
+        ],
+        'payslip_lines' => [
+            ['line' => 'Salaire de base', 'where' => 'Le montant avant primes et retenues.', 'step' => 'step-remuneration'],
+            ['line' => 'Prime d’ancienneté', 'where' => 'Choisissez la tranche. Le montant est calculé, ne le ressaisissez pas.', 'step' => 'step-primes'],
+            ['line' => 'Responsabilité, encadrement, rendement, 13e mois', 'where' => 'Primes imposables, si elles rémunèrent le travail.', 'step' => 'step-primes'],
+            ['line' => 'Transport, panier, représentation', 'where' => 'Indemnités, si elles remboursent des frais. L’intitulé seul ne suffit pas à les exonérer.', 'step' => 'step-indemnites'],
+            ['line' => 'Logement, voiture', 'where' => 'Une somme versée et un logement fourni sont deux types différents : le second n’augmente pas le virement.', 'step' => 'step-indemnites'],
+            ['line' => 'CIMR', 'where' => 'Le taux de la part salariale, pas le montant.', 'step' => 'step-cimr'],
+            ['line' => 'Mutuelle, invalidité, décès', 'where' => 'Le montant prélevé sur votre paie. Indiquez ensuite si la prévoyance réduit l’impôt.', 'step' => 'step-mutuelle'],
+            ['line' => 'AMO absente ou à zéro', 'where' => 'Choisissez « sans prélèvement ». L’employeur peut encore devoir sa part.', 'step' => 'step-mutuelle'],
+            ['line' => 'Avance, prêt, opposition', 'where' => 'Retenues sans effet sur l’impôt.', 'step' => 'step-retenues'],
+        ],
+    ],
+
     // Heures supplémentaires (#17) : taux lus dans config('payroll.heures_sup.majorations').
     'overtime' => [
         'types' => [

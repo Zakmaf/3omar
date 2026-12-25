@@ -153,6 +153,29 @@ en [français avant](ux/377-saisie/avant-fr390.png) et
 en [espagnol sombre](ux/377-saisie/es320.png) et
 [sur ordinateur](ux/377-saisie/fr1440.png).
 
+## Parcours de saisie par public (#212, #48, #129)
+
+« Vous êtes » propose Salarié, RH ou paie, et Employeur. `ParcoursSaisie::NIVEAUX` range chaque
+rubrique dans l'un des trois niveaux suivants.
+
+| Niveau | Affichage |
+|---|---|
+| `direct` | Rubrique ouverte |
+| `question` | Rubrique repliée, présentée par une question en langage courant |
+| `autres` | Rangée derrière « Afficher les autres rubriques » |
+
+- **Le public ne change jamais le calcul**, ni le lien partagé. Il voyage dans `public`, à part de `s`.
+- **Une saisie reste visible.** Une rubrique renseignée n'est jamais rangée, même après un changement de public.
+- **Une charge employeur est inconnue par défaut** sur un formulaire neuf : le coût est annoncé comme
+  incomplet. Un ancien lien garde son sens.
+- **Pour l'employeur**, le coût total vient en premier dans le résultat.
+- **« Je recopie mon bulletin »** relie neuf lignes courantes à leur rubrique.
+- **Sans JavaScript**, toutes les rubriques sont visibles.
+
+Toute nouvelle rubrique doit être classée pour les trois publics : `ParcoursSaisieTest` le vérifie.
+Captures : [mobile](ux/212-parcours/fr-390.png), [bureau](ux/212-parcours/fr-1440.png),
+[aide en arabe](ux/212-parcours/ar-390-bulletin.png).
+
 ## Retours de navigation sans référent (#295)
 
 Les pages du calculateur et le changement de langue utilisent `Referrer-Policy: no-referrer`.

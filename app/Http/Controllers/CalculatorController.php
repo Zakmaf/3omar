@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\PayrollValidation;
 use App\Services\ExercicesFiscaux;
+use App\Services\ParcoursSaisie;
 use App\Services\PayrollCalculatorService;
 use App\Services\PresentationHeures;
 use App\Services\PresentationIndemnites;
@@ -71,6 +72,8 @@ class CalculatorController extends Controller
         return view('calculator.index', [
             'indemnites_config' => app(PresentationIndemnites::class)->toutes(),
             'hs_labels' => app(PresentationHeures::class)->toutes(),
+            // Public du formulaire (#212) : la saisie renvoyée prime sur l'URL.
+            'public' => ParcoursSaisie::choisir($request->session()->getOldInput('public'), $request->query('public')),
             'profiles' => $this->profiles->all(),
             'profile_loaded' => $injected ? $profileLoaded : null,
             'simulation_restored' => $injected && $restored,
@@ -199,15 +202,17 @@ class CalculatorController extends Controller
         }
 
         $sharePayload = $this->codec->encode($input);
+        $public = ParcoursSaisie::choisir($request->input('public'));
 
         return view('calculator.result', [
             'r' => $result,
             'indemnites_config' => app(PresentationIndemnites::class)->toutes(),
             'hs_labels' => app(PresentationHeures::class)->toutes(),
             'share_payload' => $sharePayload,
+            'public' => $public,
             // Page obtenue par POST, non rejouable : la langue recharge le
             // calculateur avec la saisie, par son lien partagé (#295).
-            'retour_langue' => route('calculator.index', ['s' => $sharePayload], false),
+            'retour_langue' => route('calculator.index', ['s' => $sharePayload] + ParcoursSaisie::parametre($public), false),
         ]);
     }
 

@@ -22,7 +22,7 @@ for (const { id, langue, largeur } of [
         await page.locator('#salaire_base').fill('10000');
 
         const employeur = page.locator('#step-employeur');
-        await expect(employeur, 'repliée par défaut').not.toHaveAttribute('open', '');
+        await expect(employeur, 'rangée pour un salarié (#212)').toBeHidden();
 
         const salarie = page.locator('#step-mutuelle');
         await salarie.locator('summary').press('Enter');
@@ -39,8 +39,11 @@ for (const { id, langue, largeur } of [
         await valeur.fill('30');
         await salarie.screenshot({ path: path.join(CAPTURES, `${id}-salarie.png`) });
 
+        await page.locator('#autresRubriques').click();
         await employeur.locator('summary').press('Enter');
         for (const champ of ['mutuelle_patronale', 'cimrTauxEmployeur', 'rc_part_employeur', 'assurance_at_taux', 'assurance_rc_pro']) {
+            await expect(employeur.locator(`#${champ}`), 'inconnue par défaut').toBeHidden();
+            await page.locator(`#${champ === 'cimrTauxEmployeur' ? 'cimr_taux_employeur' : champ}_toggle`).uncheck();
             await expect(employeur.locator(`#${champ}`)).toBeVisible();
         }
         await page.locator('#assurance_at_taux').fill('0.347');

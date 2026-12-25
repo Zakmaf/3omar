@@ -25,6 +25,7 @@ for (const { locale, dir, borne } of [
             test(`${nom} : message associé et accessible depuis le résumé`, async ({ page }) => {
                 await setLocale(page, locale);
                 await page.goto('/calculateur', { waitUntil: 'domcontentloaded' });
+                await page.locator('#public_paie').check();
                 if (netVersBrut) await page.locator('label[for="modeNetToGross"]').click();
                 const champ = page.locator(selecteur);
                 const rubrique = page.locator('details[data-step-section]').filter({ has: champ });

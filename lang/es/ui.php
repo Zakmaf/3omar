@@ -797,6 +797,43 @@ return [
         'note_future_law' => 'Una ley de finanzas posterior puede modificar esta trayectoria.',
         'jump_link' => 'Ver la trayectoria de la escala del IR (2027 a 2031)',
     ],
+    // Parcours de saisie par public et aide « Je recopie mon bulletin » (#212, #129).
+    'parcours' => [
+        'public_label' => 'Usted es',
+        'more_sections' => 'Mostrar las otras secciones (:count)',
+        'category_summary' => '¿Periodista o artista? Cambiar de categoría',
+        'assumptions' => 'Salvo indicación contraria: :days días trabajados, AMO al tipo estándar, gastos profesionales del caso común. Una carga del empleador sin indicar se señala, nunca se cuenta como cero.',
+        'payslip_title' => 'Copio mi nómina',
+        'payslip_intro' => 'Busque la línea de su nómina o de su hoja de cálculo y abra la sección indicada.',
+        'payslip_go' => 'Abrir la sección',
+        'publics' => [
+            'salarie' => 'Empleado',
+            'paie' => 'RR. HH. o nóminas',
+            'employeur' => 'Empleador',
+        ],
+        'questions' => [
+            'step-charges-famille' => '¿Tiene personas a cargo?',
+            'step-primes' => '¿Una prima este mes o antigüedad?',
+            'step-heures-sup' => '¿Horas por encima del horario normal?',
+            'step-indemnites' => '¿Transporte, comida, vivienda, coche o ayuda puntual?',
+            'step-cimr' => '¿Una línea CIMR o un ahorro para la jubilación?',
+            'step-mutuelle' => '¿Mutua, previsión o ninguna línea AMO?',
+            'step-employeur' => '¿Qué paga el empleador además del bruto?',
+            'step-retenues' => '¿Un anticipo, un préstamo u otra retención?',
+        ],
+        'payslip_lines' => [
+            ['line' => 'Salario base', 'where' => 'El importe antes de primas y retenciones.', 'step' => 'step-remuneration'],
+            ['line' => 'Prima de antigüedad', 'where' => 'Elija el tramo. El importe se calcula, no lo introduzca de nuevo.', 'step' => 'step-primes'],
+            ['line' => 'Responsabilidad, dirección, rendimiento, paga 13', 'where' => 'Primas imponibles, si remuneran el trabajo.', 'step' => 'step-primes'],
+            ['line' => 'Transporte, comida, representación', 'where' => 'Indemnizaciones, si reembolsan gastos. El nombre por sí solo no las exime.', 'step' => 'step-indemnites'],
+            ['line' => 'Vivienda, coche', 'where' => 'Una suma pagada y una vivienda facilitada son dos tipos distintos: el segundo no aumenta la transferencia.', 'step' => 'step-indemnites'],
+            ['line' => 'CIMR', 'where' => 'El tipo de la parte del empleado, no el importe.', 'step' => 'step-cimr'],
+            ['line' => 'Mutua, invalidez, fallecimiento', 'where' => 'El importe retenido en su nómina. Indique después si la previsión reduce el impuesto.', 'step' => 'step-mutuelle'],
+            ['line' => 'AMO ausente o a cero', 'where' => 'Elija «sin retención». El empleador puede deber todavía su parte.', 'step' => 'step-mutuelle'],
+            ['line' => 'Anticipo, préstamo, embargo', 'where' => 'Retenciones sin efecto en el impuesto.', 'step' => 'step-retenues'],
+        ],
+    ],
+
     // Heures supplémentaires (#17) : taux lus dans config('payroll.heures_sup.majorations').
     'overtime' => [
         'types' => [

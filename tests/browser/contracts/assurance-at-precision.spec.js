@@ -4,9 +4,10 @@ const { setLocale } = require('../helpers/simulation');
 
 test('assurance AT : accepte et restitue un taux à trois décimales', async ({ page }) => {
     await setLocale(page, 'fr');
-    await page.goto('/calculateur');
+    await page.goto('/calculateur?public=employeur');
     await page.locator('#salaire_base').fill('10000');
-    await page.locator('#step-employeur > summary').click();
+    await expect(page.locator('#step-employeur')).toHaveAttribute('open', '');
+    await page.locator('#assurance_at_taux_toggle').uncheck();
 
     const taux = page.locator('#assurance_at_taux');
     await taux.fill('0.35');

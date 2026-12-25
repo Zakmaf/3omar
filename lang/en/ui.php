@@ -739,6 +739,43 @@ return [
         'note_future_law' => 'A later finance law may change this path.',
         'jump_link' => 'See the income tax schedule path (2027 to 2031)',
     ],
+    // Parcours de saisie par public et aide « Je recopie mon bulletin » (#212, #129).
+    'parcours' => [
+        'public_label' => 'You are',
+        'more_sections' => 'Show the other sections (:count)',
+        'category_summary' => 'Journalist or artist? Change category',
+        'assumptions' => 'Unless you say otherwise: :days days worked, standard AMO rate, common professional expenses. An employer charge left blank is flagged, never counted as zero.',
+        'payslip_title' => 'I am copying my payslip',
+        'payslip_intro' => 'Find the line from your payslip or spreadsheet, then open the section shown.',
+        'payslip_go' => 'Open the section',
+        'publics' => [
+            'salarie' => 'An employee',
+            'paie' => 'In HR or payroll',
+            'employeur' => 'An employer',
+        ],
+        'questions' => [
+            'step-charges-famille' => 'Do you have any dependents?',
+            'step-primes' => 'A bonus this month, or seniority?',
+            'step-heures-sup' => 'Any hours beyond the normal schedule?',
+            'step-indemnites' => 'Transport, meals, housing, car or one-off aid?',
+            'step-cimr' => 'A CIMR line or retirement savings?',
+            'step-mutuelle' => 'Health or disability cover, or no AMO line?',
+            'step-employeur' => 'What does the employer pay on top of gross?',
+            'step-retenues' => 'An advance, a loan or another deduction?',
+        ],
+        'payslip_lines' => [
+            ['line' => 'Base salary', 'where' => 'The amount before bonuses and deductions.', 'step' => 'step-remuneration'],
+            ['line' => 'Seniority bonus', 'where' => 'Choose the bracket. The amount is calculated, do not enter it again.', 'step' => 'step-primes'],
+            ['line' => 'Responsibility, management, performance, 13th month', 'where' => 'Taxable bonuses, if they pay for work.', 'step' => 'step-primes'],
+            ['line' => 'Transport, meals, representation', 'where' => 'Allowances, if they refund expenses. The name alone does not make them exempt.', 'step' => 'step-indemnites'],
+            ['line' => 'Housing, car', 'where' => 'A sum paid and housing provided are two different types: the second does not increase the transfer.', 'step' => 'step-indemnites'],
+            ['line' => 'CIMR', 'where' => 'The employee rate, not the amount.', 'step' => 'step-cimr'],
+            ['line' => 'Health, disability, death cover', 'where' => 'The amount taken from your pay. Then say whether the disability cover reduces tax.', 'step' => 'step-mutuelle'],
+            ['line' => 'AMO missing or zero', 'where' => 'Choose “no deduction”. The employer may still owe its share.', 'step' => 'step-mutuelle'],
+            ['line' => 'Advance, loan, garnishment', 'where' => 'Deductions with no effect on tax.', 'step' => 'step-retenues'],
+        ],
+    ],
+
     // Heures supplémentaires (#17) : taux lus dans config('payroll.heures_sup.majorations').
     'overtime' => [
         'types' => [
