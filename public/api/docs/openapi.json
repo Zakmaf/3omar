@@ -504,7 +504,7 @@
           "prime_anciennete": { "type": "number", "description": "Prime d'ancienneté, en MAD" },
           "repartition": { "type": "object", "description": "Données pour graphique (Chart.js)" },
           "avertissements": { "type": "array", "items": { "type": "string" }, "description": "Points à vérifier, en anglais" },
-          "detail_hs": { "type": "array", "items": { "type": "object" }, "description": "Une ligne par type d'heures supplémentaires" },
+          "detail_hs": { "type": "array", "items": { "type": "object" }, "description": "Une ligne par saisie d'heures supplémentaires, dans l'ordre de la requête" },
           "detail_indemnites": { "type": "array", "items": { "type": "object" }, "description": "Par type : declare, nature (booléen), puis plafond, retenu, excedent et depasse pour l'IR, plafond_social et excedent_social pour la CNSS et l'AMO" },
           "aides_sociales_deja_versees": { "type": "number", "description": "Aides sociales déjà versées dans l'année, reprises de la requête" },
           "jours_travailles": { "type": "integer", "description": "Jours travaillés retenus pour les plafonds par jour" },
