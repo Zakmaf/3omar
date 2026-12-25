@@ -6,12 +6,9 @@
 @section('content')
 <div class="container payroll-rules">
     @php
-        $simCta = function (?string $anchor = null) {
-            $url = route('calculator.index').($anchor ? '#'.$anchor : '');
-
-            return '<a href="'.$url.'" class="small d-inline-flex align-items-center gap-1 mt-2">'
-                .'<i class="bi bi-play-circle" aria-hidden="true"></i>'.__('ui.documentation.use_in_simulation').'</a>';
-        };
+        // Accès direct et effet : une entrée par règle, dans l'ordre de la page (#58).
+        $regles = __('ui.documentation.rules');
+        $simCta = fn (string $regle, string $rubrique) => view('documentation._effet', ['effet' => $regles[$regle]['effect'], 'rubrique' => $rubrique]);
     @endphp
 
     <div class="row mb-4">
@@ -20,16 +17,15 @@
             <h1 class="h2 fw-bold mb-1"><i class="bi bi-journal-text me-2 text-tone-brand" aria-hidden="true"></i>{{ __('ui.documentation.title') }}</h1>
             <p class="text-tone-muted">
                 {{ __('ui.documentation.intro') }}
-                <span class="badge rounded-pill ms-1 px-2 py-1 bg-soft-brand text-tone-brand-ink line-brand-soft">{{ __('ui.documentation.badge') }}</span>
+                <span class="badge rounded-pill ms-1 px-2 py-1 bg-soft-brand text-tone-brand-ink line-brand-soft">{{ __('ui.documentation.badge') }} · {{ __('ui.fiscal_year.label') }} {{ $payroll['year'] }}</span>
             </p>
             <div class="alert alert-warning small mb-0">
                 {{ __('ui.documentation.warning') }}
             </div>
-            <nav class="d-flex flex-wrap gap-2 mt-3" aria-label="{{ __('ui.documentation.quick_access') }}">
-                <a class="btn btn-line btn-sm d-inline-flex align-items-center" href="#cotisations">{{ __('ui.documentation.nav_contributions') }}</a>
-                <a class="btn btn-line btn-sm d-inline-flex align-items-center" href="#impot">{{ __('ui.documentation.nav_tax') }}</a>
-                <a class="btn btn-line btn-sm d-inline-flex align-items-center" href="#remuneration">{{ __('ui.documentation.nav_remuneration') }}</a>
-                <a class="btn btn-line btn-sm d-inline-flex align-items-center" href="#indemnites">{{ __('ui.documentation.nav_allowances') }}</a>
+            <nav class="d-flex flex-wrap gap-2 mt-3" aria-label="{{ __('ui.documentation.quick_access') }}" data-acces-regles>
+                @foreach ($regles as $ancre => $regle)
+                <a class="btn btn-line btn-sm d-inline-flex align-items-center" href="#{{ $ancre }}">{{ $regle['nav'] }}</a>
+                @endforeach
             </nav>
         </div>
     </div>
@@ -43,7 +39,7 @@
             <div class="card section-card mb-4" id="cotisations">
                 <div class="card-header px-2 px-sm-4 py-3 d-flex align-items-center gap-2">
                     <span class="badge rounded-circle p-2 bg-tone-info"><i class="bi bi-building" aria-hidden="true"></i></span>
-                    <span>{{ __('ui.documentation.cnss_title') }}</span>
+                    <h2 class="h6 fw-semibold mb-0">{{ __('ui.documentation.cnss_title') }}</h2>
                 </div>
                 <div class="card-body px-2 px-sm-4 py-3">
                     <p class="text-muted mb-3">{{ __('ui.documentation.reference') }} <code>{{ __('ui.documentation.cnss_ref') }}</code></p>
@@ -85,7 +81,7 @@
                         <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
                         {{ __('ui.documentation.cnss_ceiling_note', ['ceiling' => number_format($payroll['cnss']['plafond'], 0, ',', "\u{00A0}"), 'max' => number_format($payroll['cnss']['plafond'] * $payroll['cnss']['taux'], 2, ',', "\u{00A0}")]) }}
                     </div>
-                    {!! $simCta('step-remuneration') !!}
+                    {{ $simCta('cotisations', 'step-remuneration') }}
                 </div>
             </div>
 
@@ -95,7 +91,7 @@
             <div class="card section-card mb-4" id="amo">
                 <div class="card-header px-2 px-sm-4 py-3 d-flex align-items-center gap-2">
                     <span class="badge rounded-circle p-2 bg-tone-cot"><i class="bi bi-heart-pulse" aria-hidden="true"></i></span>
-                    <span>{{ __('ui.documentation.amo_title') }}</span>
+                    <h2 class="h6 fw-semibold mb-0">{{ __('ui.documentation.amo_title') }}</h2>
                 </div>
                 <div class="card-body px-2 px-sm-4 py-3">
                     <p class="text-muted mb-3">{{ __('ui.documentation.reference') }} <code>{{ __('ui.documentation.amo_ref') }}</code></p>
@@ -122,7 +118,7 @@
                             </tr>
                         </tbody>
                     </table>
-                    {!! $simCta('step-remuneration') !!}
+                    {{ $simCta('amo', 'step-remuneration') }}
                 </div>
             </div>
 
@@ -132,7 +128,7 @@
             <div class="card section-card mb-4" id="charges-patronales">
                 <div class="card-header px-2 px-sm-4 py-3 d-flex align-items-center gap-2">
                     <span class="badge rounded-circle p-2 bg-tone-warn"><i class="bi bi-building-up" aria-hidden="true"></i></span>
-                    <span>{{ __('ui.documentation.employer_charges_title') }}</span>
+                    <h2 class="h6 fw-semibold mb-0">{{ __('ui.documentation.employer_charges_title') }}</h2>
                 </div>
                 <div class="card-body px-2 px-sm-4 py-3">
                     <p class="text-muted mb-3">{{ __('ui.documentation.employer_charges_intro') }}</p>
@@ -154,7 +150,7 @@
                     <div class="alert alert-secondary py-2 small mb-0">
                         <strong>{{ __('ui.documentation.total_employer_formula') }}</strong> {{ __('ui.documentation.total_employer_formula_detail', ['cnss' => number_format($payroll['cnss']['taux_patronal'] * 100, 2, ',', '.'), 'amo' => number_format($payroll['amo']['taux_patronal'] * 100, 2, ',', '.'), 'af' => number_format($payroll['allocations_familiales']['taux_patronal'] * 100, 2, ',', '.'), 'tfp' => number_format($payroll['taxe_formation']['taux_patronal'] * 100, 2, ',', '.')]) }}
                     </div>
-                    {!! $simCta() !!}
+                    {{ $simCta('charges-patronales', 'step-employeur') }}
                 </div>
             </div>
 
@@ -164,7 +160,7 @@
             <div class="card section-card mb-4" id="cimr">
                 <div class="card-header px-2 px-sm-4 py-3 d-flex align-items-center gap-2">
                     <span class="badge rounded-circle p-2 bg-tone-succ"><i class="bi bi-piggy-bank" aria-hidden="true"></i></span>
-                    <span>{{ __('ui.documentation.cimr_title') }}</span>
+                    <h2 class="h6 fw-semibold mb-0">{{ __('ui.documentation.cimr_title') }}</h2>
                 </div>
                 <div class="card-body px-2 px-sm-4 py-3">
                     <p class="text-muted mb-3">{{ __('ui.documentation.reference') }} <code>{{ __('ui.documentation.cimr_ref') }}</code></p>
@@ -175,7 +171,7 @@
                             <tr><td>{{ __('ui.documentation.ir_deductibility') }}</td><td class="fw-bold text-tone-succ">100%</td><td class="text-muted">{{ __('ui.documentation.fully_deducted') }}</td></tr>
                         </tbody>
                     </table>
-                    {!! $simCta('step-cimr') !!}
+                    {{ $simCta('cimr', 'step-cimr') }}
                 </div>
             </div>
 
@@ -185,7 +181,7 @@
             <div class="card section-card mb-4" id="impot">
                 <div class="card-header px-2 px-sm-4 py-3 d-flex align-items-center gap-2">
                     <span class="badge rounded-circle p-2 bg-tone-tax"><i class="bi bi-percent" aria-hidden="true"></i></span>
-                    <span>{{ __('ui.documentation.ir_schedule_title', ['year' => $payroll['year']]) }}</span>
+                    <h2 class="h6 fw-semibold mb-0">{{ __('ui.documentation.ir_schedule_title', ['year' => $payroll['year']]) }}</h2>
                 </div>
                 <div class="card-body px-2 px-sm-4 py-3">
                     <p class="text-muted mb-3">
@@ -217,20 +213,17 @@
                             @endforeach
                         </tbody>
                     </table>
-                    <div class="alert alert-secondary py-2 small mb-0">
-                        {{ __('ui.documentation.ir_config_note') }}
-                    </div>
-                    {!! $simCta('step-remuneration') !!}
+                    {{ $simCta('impot', 'step-remuneration') }}
                 </div>
             </div>
 
             {{-- ============================================================ --}}
             {{-- FRAIS PRO                                                     --}}
             {{-- ============================================================ --}}
-            <div class="card section-card mb-4">
+            <div class="card section-card mb-4" id="frais-professionnels">
                 <div class="card-header px-2 px-sm-4 py-3 d-flex align-items-center gap-2">
                     <span class="badge rounded-circle p-2 bg-tone-warn"><i class="bi bi-briefcase" aria-hidden="true"></i></span>
-                    <span>{{ __('ui.documentation.pro_fees_title', ['year' => $payroll['year']]) }}</span>
+                    <h2 class="h6 fw-semibold mb-0">{{ __('ui.documentation.pro_fees_title', ['year' => $payroll['year']]) }}</h2>
                 </div>
                 <div class="card-body px-2 px-sm-4 py-3">
                     <p class="text-muted mb-3">{{ __('ui.documentation.pro_fees_intro') }}</p>
@@ -246,7 +239,7 @@
                             </tr>
                         </tbody>
                     </table>
-                    {!! $simCta('step-remuneration') !!}
+                    {{ $simCta('frais-professionnels', 'step-remuneration') }}
                 </div>
             </div>
 
@@ -256,7 +249,7 @@
             <div class="card section-card mb-4" id="remuneration">
                 <div class="card-header px-2 px-sm-4 py-3 d-flex align-items-center gap-2">
                     <span class="badge rounded-circle p-2 bg-tone-info"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span>
-                    <span>{{ __('ui.documentation.seniority_title') }}</span>
+                    <h2 class="h6 fw-semibold mb-0">{{ __('ui.documentation.seniority_title') }}</h2>
                 </div>
                 <div class="card-body px-2 px-sm-4 py-3">
                     <p class="text-muted mb-3">{{ __('ui.documentation.reference') }} <code>{{ __('ui.documentation.seniority_ref') }}</code>. {{ __('ui.documentation.seniority_intro') }}</p>
@@ -285,17 +278,17 @@
                             @endforeach
                         </tbody>
                     </table>
-                    {!! $simCta('step-primes') !!}
+                    {{ $simCta('remuneration', 'step-primes') }}
                 </div>
             </div>
 
             {{-- ============================================================ --}}
             {{-- RETRAITE COMPLÉMENTAIRE                                       --}}
             {{-- ============================================================ --}}
-            <div class="card section-card mb-4">
+            <div class="card section-card mb-4" id="retraite-complementaire">
                 <div class="card-header px-2 px-sm-4 py-3 d-flex align-items-center gap-2">
                     <span class="badge rounded-circle p-2 bg-tone-info"><i class="bi bi-bank" aria-hidden="true"></i></span>
-                    <span>{{ __('ui.documentation.rc_title') }} · {{ $payroll['retraite_complementaire']['article'] }}</span>
+                    <h2 class="h6 fw-semibold mb-0">{{ __('ui.documentation.rc_title') }} · {{ $payroll['retraite_complementaire']['article'] }}</h2>
                 </div>
                 <div class="card-body px-2 px-sm-4 py-3">
                     <p class="text-muted mb-3">{{ __('ui.documentation.reference') }} <code>{{ $payroll['retraite_complementaire']['article'] }}</code></p>
@@ -326,7 +319,7 @@
                         <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
                         {{ __('ui.documentation.rc_note', ['pct' => round($payroll['retraite_complementaire']['deduction_ir_max_pct'] * 100)]) }}
                     </div>
-                    {!! $simCta('step-cimr') !!}
+                    {{ $simCta('retraite-complementaire', 'step-cimr') }}
                 </div>
             </div>
 
@@ -336,7 +329,7 @@
             <div class="card section-card mb-4" id="indemnites">
                 <div class="card-header px-2 px-sm-4 py-3 d-flex align-items-center gap-2">
                     <span class="badge rounded-circle p-2 bg-tone-succ"><i class="bi bi-gift" aria-hidden="true"></i></span>
-                    <span>{{ __('ui.documentation.allowances_title') }}</span>
+                    <h2 class="h6 fw-semibold mb-0">{{ __('ui.documentation.allowances_title') }}</h2>
                 </div>
                 <div class="card-body px-2 px-sm-4 py-3">
                     <p class="text-muted mb-3">{{ __('ui.documentation.allowances_intro') }}</p>
@@ -354,17 +347,17 @@
                             @endforeach
                         </tbody>
                     </table>
-                    {!! $simCta('step-indemnites') !!}
+                    {{ $simCta('indemnites', 'step-indemnites') }}
                 </div>
             </div>
 
             {{-- ============================================================ --}}
             {{-- SMIG & HEURES SUP                                             --}}
             {{-- ============================================================ --}}
-            <div class="card section-card mb-4">
+            <div class="card section-card mb-4" id="heures-sup">
                 <div class="card-header px-2 px-sm-4 py-3 d-flex align-items-center gap-2">
                     <span class="badge rounded-circle p-2 bg-tone-info"><i class="bi bi-clock-history" aria-hidden="true"></i></span>
-                    <span>{{ __('ui.documentation.smig_title') }}</span>
+                    <h2 class="h6 fw-semibold mb-0">{{ __('ui.documentation.smig_title') }}</h2>
                 </div>
                 <div class="card-body px-2 px-sm-4 py-3">
                     <p class="text-muted mb-3">{{ __('ui.documentation.reference') }} <code>{{ __('ui.documentation.smig_ref') }}</code> · <code>{{ __('ui.documentation.overtime_ref') }}</code></p>
@@ -375,7 +368,7 @@
                             <tr><td>{{ __('ui.documentation.legal_hours') }}</td><td class="fw-bold">{{ $payroll['smig']['heures_legales'] }} {{ __('ui.documentation.hours_unit') }}</td></tr>
                         </tbody>
                     </table>
-                    <h2 class="h6 fw-semibold">{{ __('ui.documentation.overtime_rates_title') }}</h2>
+                    <h3 class="h6 fw-semibold">{{ __('ui.documentation.overtime_rates_title') }}</h3>
                     <table class="table table-sm">
                         <thead class="table-light"><tr><th>{{ __('ui.documentation.col_type') }}</th><th class="text-center">{{ __('ui.documentation.col_surcharge') }}</th></tr></thead>
                         <tbody>
@@ -390,7 +383,7 @@
                         </tbody>
                     </table>
                     <div class="form-text">{{ __('ui.documentation.hourly_rate_formula', ['hours' => $payroll['smig']['heures_legales']]) }} {{ __('ui.overtime.public_holiday') }}</div>
-                    {!! $simCta('step-heures-sup') !!}
+                    {{ $simCta('heures-sup', 'step-heures-sup') }}
                 </div>
             </div>
 
@@ -441,4 +434,19 @@
         .payroll-rules table tr > * { padding-inline: .2rem; }
     }
 </style>
+@endpush
+
+@push('scripts')
+<script>
+// Retour à la simulation de cet onglet (#58) : le lien reste local, rien n'est envoyé au serveur.
+(() => {
+    let simulation = null;
+    try { simulation = sessionStorage.getItem('simulation'); } catch (e) {}
+    if (!simulation?.startsWith('/calculateur?')) return;
+    document.querySelectorAll('[data-lien-rubrique]').forEach(lien => {
+        lien.href = simulation + new URL(lien.href).hash;
+        lien.querySelector('span').textContent = @json(__('ui.documentation.back_to_simulation'));
+    });
+})();
+</script>
 @endpush

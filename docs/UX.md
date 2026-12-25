@@ -287,6 +287,13 @@ et [après](ux/58-regles/en390.png). Autres vues en
 en [espagnol à 320 px](ux/58-regles/es320.png) et
 [sur ordinateur](ux/58-regles/fr1440.png).
 
+Chaque règle a son ancre, un titre, sa source, son effet sur le résultat et un lien vers sa rubrique.
+`ui.documentation.rules` fournit l'accès direct et l'effet, dans l'ordre de la page.
+
+Après un résultat, ce lien rouvre la simulation de l'onglet au lieu d'un formulaire vide. Le lien est
+gardé dans `sessionStorage` et n'est jamais ajouté à l'adresse de la documentation : il contient la
+saisie. Ouvrir un formulaire neuf l'efface. Le contrat `regles-retour` couvre ce trajet.
+
 ## Gabarit d'impression (#211)
 
 Le résultat s'imprime avec un gabarit dédié, `calculator/_impression.blade.php`. La page web, elle,

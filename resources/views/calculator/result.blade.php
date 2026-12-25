@@ -1313,6 +1313,11 @@
 
 @push('scripts')
 <script>
+// Lien de cette simulation, pour revenir d'une règle sans perdre la saisie (#58).
+try {
+    const modifier = new URL(document.querySelector('[data-modifier-simulation]').href);
+    sessionStorage.setItem('simulation', modifier.pathname + modifier.search);
+} catch (e) {}
 const repartition = @json($r['repartition']);
 const intlLocale = @json(config('app.supported_locales.'.app()->getLocale().'.intl'));
 

@@ -1572,6 +1572,11 @@ document.querySelectorAll('[data-aller-rubrique]').forEach(lien => lien.addEvent
 // Initialize wizard state
 appliquerPublic(false);
 
+// Formulaire neuf : la simulation précédente de l'onglet n'est plus celle en cours (#58).
+if (!new URLSearchParams(location.search).has('s')) {
+    try { sessionStorage.removeItem('simulation'); } catch (e) {}
+}
+
 // Lien profond depuis la documentation ou le resultat (#step-xxx) : ouvre l'etape ciblee
 const hashStepIndex = stepSections.indexOf(document.getElementById(window.location.hash.slice(1))?.closest('[data-step-section]'));
 if (hashStepIndex !== -1) {
