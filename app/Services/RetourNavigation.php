@@ -43,7 +43,7 @@ class RetourNavigation
         'calculator.comparer' => ['a', 'b'],
         'documentation' => [],
         'api.documentation' => [],
-        'trust' => [],
+        'privacy' => [],
     ];
 
     /** Cible du formulaire du calculateur affiché par cette requête. */

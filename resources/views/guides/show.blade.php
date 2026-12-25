@@ -12,7 +12,7 @@
     };
 @endphp
 
-@section('title', __($t.'.meta_title'))
+@section('title', __($t.'.meta_title', $p))
 @section('meta_description', __($t.'.meta_description', $p))
 
 @section('content')
@@ -21,8 +21,8 @@
     {{-- En-tête --}}
     <div class="row justify-content-center mb-5">
         <div class="col-lg-8 text-center">
-            <div class="eyebrow mb-2">{{ __('ui.guides.common.eyebrow') }}</div>
-            <h1 class="display-5 fw-bold mb-3" style="letter-spacing:-0.03em">{{ __($t.'.title') }}</h1>
+            <div class="eyebrow mb-2">{{ __('ui.guides.common.eyebrow', $p) }}</div>
+            <h1 class="display-5 fw-bold mb-3" style="letter-spacing:-0.03em">{{ __($t.'.title', $p) }}</h1>
             <p class="lead mb-4 text-tone-muted" style="max-width:40rem;margin-inline:auto">{{ __($t.'.intro', $p) }}</p>
             <a href="{{ $ctaUrl }}" class="btn btn-brand btn-lg px-4 fw-semibold">
                 <i class="bi bi-calculator me-2" aria-hidden="true"></i>{{ __($t.'.cta') }}
@@ -75,16 +75,13 @@
             {{-- Limites --}}
             <section class="section-card p-4 p-lg-5 mb-4" aria-labelledby="guide-limits-title">
                 <h2 class="h4 fw-bold mb-3" id="guide-limits-title">
-                    <i class="bi bi-exclamation-triangle me-2 text-tone-warn" aria-hidden="true"></i>{{ __('ui.guides.common.limits_title') }}
+                    <i class="bi bi-lightbulb me-2 text-tone-brand" aria-hidden="true"></i>{{ __('ui.guides.common.limits_title') }}
                 </h2>
-                <ul class="mb-3 text-tone-muted">
+                <ul class="mb-0 text-tone-muted">
                     @foreach (__($t.'.limits', $p) as $limit)
                     <li class="mb-2">{{ $limit }}</li>
                     @endforeach
                 </ul>
-                <div class="p-3 rounded-3 bg-soft-warn" style="border:1px solid color-mix(in srgb, var(--s-warn) 30%, transparent)">
-                    <p class="mb-0 small"><i class="bi bi-exclamation-triangle-fill me-2 text-tone-warn" aria-hidden="true"></i>{{ __('ui.trust.official_payslip_notice') }}</p>
-                </div>
             </section>
 
         </div>
@@ -92,7 +89,7 @@
         {{-- Colonne latérale : repères, sources, guides liés --}}
         <aside class="col-lg-4">
             <section class="section-card p-4 mb-4" aria-labelledby="guide-facts-title">
-                <h2 class="h6 fw-bold mb-3 font-display" id="guide-facts-title">{{ __('ui.guides.common.facts_title') }}</h2>
+                <h2 class="h6 fw-bold mb-3 font-display" id="guide-facts-title">{{ __('ui.guides.common.facts_title', $p) }}</h2>
                 <dl class="small mb-0">
                     @foreach ($guide['facts'] as $fact)
                     <div class="d-flex justify-content-between gap-3 py-1 border-bottom" style="border-color:var(--hairline)!important">
@@ -118,11 +115,6 @@
                         </a>
                     </li>
                     @endforeach
-                    <li class="mb-0">
-                        <a href="{{ route('trust') }}" class="text-tone-link text-decoration-none">
-                            <i class="bi bi-shield-check me-2" aria-hidden="true"></i>{{ __('ui.guides.common.trust_link') }}
-                        </a>
-                    </li>
                 </ul>
             </section>
 

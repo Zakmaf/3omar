@@ -33,7 +33,7 @@ class SubresourceIntegrityTest extends TestCase
             '/' => $this->get('/')->assertOk()->getContent(),
             '/calculateur' => $this->get('/calculateur')->assertOk()->getContent(),
             '/documentation' => $this->get('/documentation')->assertOk()->getContent(),
-            '/fiabilite' => $this->get('/fiabilite')->assertOk()->getContent(),
+            '/confidentialite' => $this->get('/confidentialite')->assertOk()->getContent(),
             '/api-documentation' => $this->get('/api-documentation')->assertOk()->getContent(),
             'page résultat' => $this->post('/calculateur/calculer', [
                 'salaire_base' => 10000,

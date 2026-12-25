@@ -157,7 +157,7 @@ class SecurityHeadersTest extends TestCase
         foreach ($calculateur as $uri) {
             $this->assertSame(1, preg_match($motif, $uri), "{$uri} : no-referrer attendu.");
         }
-        foreach (['/', '/?s=abc', '/documentation', '/documentation?lang=fr', '/fiabilite', '/calculateurs', '/langue', '/language/fr', '/calcul-salaire-net-maroc', '/api/v1/health', '/img/app_icon_32.png'] as $uri) {
+        foreach (['/', '/?s=abc', '/documentation', '/documentation?lang=fr', '/confidentialite', '/calculateurs', '/langue', '/language/fr', '/calcul-salaire-net-maroc', '/api/v1/health', '/img/app_icon_32.png'] as $uri) {
             $this->assertSame(0, preg_match($motif, $uri), "{$uri} : politique éditoriale attendue.");
         }
     }

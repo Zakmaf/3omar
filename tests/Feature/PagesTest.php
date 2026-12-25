@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Services\PagesPubliques;
+use Dom\HTMLDocument;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -22,8 +24,7 @@ class PagesTest extends TestCase
             ->assertSee('Version '.config('app.version'));
         $this->get('/calculateur')->assertOk()->assertSee('Simuler mon bulletin');
         $this->get('/documentation')->assertOk()
-            ->assertSee('Documentation des règles')
-            ->assertSee('Hypothèses de simulation')
+            ->assertSee('Votre paie, règle par règle')
             ->assertDontSee('Taux à jour');
     }
 
@@ -172,59 +173,63 @@ class PagesTest extends TestCase
         $this->withSession(['locale' => 'es'])->get('/')->assertOk()->assertSee('Simular mi nómina');
     }
 
-    public function test_trust_page_is_available_and_shows_reliability_matrix(): void
+    public function test_le_menu_va_a_l_essentiel_et_l_api_reste_en_pied_de_page(): void
     {
-        $this->get('/fiabilite')
-            ->assertOk()
-            ->assertSee('Fiabilité, limites et confidentialité')
-            ->assertSee('Confidentialité et données')
-            ->assertSee('CNSS salarié')
-            ->assertSee('IR - Barème progressif')
-            ->assertSee('Dahir 1-72-184')
-            // Matrice IR des nouvelles simulations lue dans le profil 2027 (#349).
-            ->assertSee(config('payroll.exercices.2027.reference_ir'))
-            ->assertSee(config('payroll.exercices.2027.charges_famille.reference'))
-            ->assertSee('id="trajectoire-ir"', false);
+        foreach (['/', '/calculateur', '/documentation', '/confidentialite', '/api-documentation'] as $uri) {
+            $page = HTMLDocument::createFromString($this->get($uri)->assertOk()->getContent(), LIBXML_NOERROR);
+            $liens = fn (string $zone): array => array_map(
+                fn ($lien): string => $lien->getAttribute('href'),
+                iterator_to_array($page->querySelectorAll($zone)),
+            );
+
+            $this->assertSame([route('home'), route('calculator.index'), route('documentation')], $liens('#nav a.nav-link'), $uri);
+            $this->assertContains(route('api.documentation'), $liens('footer [data-pied-developpeurs] a'), $uri);
+            $this->assertContains(route('privacy'), $liens('footer a'), $uri);
+        }
     }
 
-    public function test_trust_page_renders_supported_locales(): void
+    public function test_l_accueil_et_le_resultat_ne_poussent_pas_l_api(): void
     {
-        $this->withSession(['locale' => 'en'])->get('/fiabilite')
-            ->assertOk()
-            ->assertSee('Reliability, limits and privacy')
-            ->assertSee('Employee CNSS')
-            ->assertDontSee('CNSS salarié');
-
-        $this->withSession(['locale' => 'es'])->get('/fiabilite')
-            ->assertOk()
-            ->assertSee('Fiabilidad, límites y privacidad')
-            ->assertSee('CNSS empleado');
-
-        $this->withSession(['locale' => 'ar'])->get('/fiabilite')
-            ->assertOk()
-            ->assertSee('الموثوقية والحدود والخصوصية')
-            ->assertSee('CNSS حصة الأجير');
+        foreach ([$this->get('/'), $this->post('/calculateur/calculer', ['salaire_base' => 8000, 'type_frais_pro' => 'commun'])] as $reponse) {
+            $page = HTMLDocument::createFromString($reponse->assertOk()->getContent(), LIBXML_NOERROR);
+            $this->assertCount(0, $page->querySelectorAll('main a[href$="/api-documentation"]'));
+        }
     }
 
-    public function test_trust_page_links_back_to_calculator_and_documentation(): void
+    public function test_l_ancienne_page_fiabilite_mene_aux_regles(): void
     {
-        $response = $this->get('/fiabilite')->assertOk();
-        $html = $response->getContent();
-        $this->assertStringContainsString(route('calculator.index'), $html);
-        $this->assertStringContainsString(route('documentation'), $html);
+        // Sans fragment dans la redirection, le navigateur garde celui du lien d'origine.
+        $this->get('/fiabilite')->assertStatus(301)->assertRedirect('/documentation');
+        $this->get('/documentation')->assertOk()->assertSee('id="trajectoire-ir"', false);
     }
 
-    public function test_trust_page_explains_data_handling_and_links_security_and_error_reporting(): void
+    public function test_la_page_confidentialite_dit_ce_que_le_site_retient(): void
     {
-        $response = $this->get('/fiabilite')->assertOk()
-            ->assertSee('chemin (sans chaîne de requête)')
-            ->assertSee('encodés, pas chiffrés')
-            ->assertSee('pas votre bulletin de paie officiel')
-            ->assertSee('Signalez-la sur GitHub');
+        $html = $this->get('/confidentialite')->assertOk()
+            ->assertSee('Votre salaire reste votre affaire')
+            ->assertSee('encodé, pas chiffré')
+            ->assertSee('adresse IP')
+            ->assertSee('Google Fonts')
+            ->getContent();
 
-        $html = $response->getContent();
         $this->assertStringContainsString('SECURITY.md', $html);
-        $this->assertStringContainsString('github.com/Zakmaf/3omar/issues', $html);
+    }
+
+    /** Un paramètre oublié s'affiche tel quel, comme « :exercice » dans un guide (#477). */
+    public function test_aucune_page_publique_n_affiche_un_parametre_de_traduction(): void
+    {
+        foreach (array_keys(config('app.supported_locales')) as $langue) {
+            foreach (app(PagesPubliques::class)->adresses() as $adresse) {
+                $chemin = parse_url($adresse, PHP_URL_PATH) ?: '/';
+                $page = HTMLDocument::createFromString($this->withSession(['locale' => $langue])->get($chemin)->assertOk()->getContent(), LIBXML_NOERROR);
+                foreach (iterator_to_array($page->querySelectorAll('script, style, pre, code')) as $noeud) {
+                    $noeud->remove();
+                }
+
+                $texte = $page->title.' '.$page->body->textContent;
+                $this->assertDoesNotMatchRegularExpression('/(?<![\w\/]):[a-z_]{2,}|\bui\.[a-z_]+\./u', $texte, "{$langue} {$chemin}");
+            }
+        }
     }
 
     public function test_home_page_shows_persona_cards(): void
@@ -233,14 +238,8 @@ class PagesTest extends TestCase
             ->assertSee('Qu’aimeriez-vous vérifier')
             ->assertSee('Salarié')
             ->assertSee('RH / Paie')
-            ->assertSee('Développeur / Intégrateur')
-            ->assertSee('Employeur / Décideur');
-    }
-
-    public function test_home_page_links_to_trust_page(): void
-    {
-        $response = $this->get('/')->assertOk();
-        $this->assertStringContainsString(route('trust'), $response->getContent());
+            ->assertSee('Employeur / Décideur')
+            ->assertDontSee('Développeur / Intégrateur');
     }
 
     public function test_result_page_shows_trust_banner_and_verdict_cards(): void
@@ -252,16 +251,15 @@ class PagesTest extends TestCase
             ->assertSee('n\'est pas enregistrée dans une base de données')
             ->assertSee('Diagnostic')
             ->assertSee('Net / Brut')
-            ->assertSee('Que faire ensuite ?')
-            ->assertSee('Fiabilité et limites du simulateur');
+            ->assertSee('Que faire ensuite ?');
     }
 
     public function test_calculator_page_shows_pre_simulation_panel(): void
     {
         $this->get('/calculateur')->assertOk()
-            ->assertSee('Ce que couvre 3omar')
+            ->assertSee('Comment ça marche')
             ->assertSee('Simulations non enregistrées dans une base de données.')
-            ->assertSee('Confidentialité, limites et open source');
+            ->assertSee('Confidentialité');
     }
 
     public function test_result_page_shows_key_takeaways_for_high_salary(): void
@@ -390,7 +388,7 @@ class PagesTest extends TestCase
             'calculateur' => ['GET', '/calculateur'],
             'documentation' => ['GET', '/documentation'],
             'api-documentation' => ['GET', '/api-documentation'],
-            'fiabilite' => ['GET', '/fiabilite'],
+            'confidentialite' => ['GET', '/confidentialite'],
             'guide-salaire-net' => ['GET', '/calcul-salaire-net-maroc'],
             'guide-prime-anciennete' => ['GET', '/prime-anciennete-maroc'],
             'resultat' => ['POST', '/calculateur/calculer', ['salaire_base' => 5000, 'type_frais_pro' => 'commun']],

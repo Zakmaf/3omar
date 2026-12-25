@@ -25,7 +25,7 @@ class GuidePagesTest extends TestCase
         $key = GuideService::GUIDES[$slug]['key'];
         $html = $this->get('/'.$slug)->assertOk()->getContent();
 
-        $this->assertStringContainsString('<title>'.e(__("ui.guides.{$key}.meta_title")).'</title>', $html);
+        $this->assertStringContainsString('<title>'.e(__("ui.guides.{$key}.meta_title", ['exercice' => 2027])).'</title>', $html);
         $this->assertStringNotContainsString('content="'.e(__('ui.meta_description')).'"', $html);
         $this->assertMatchesRegularExpression('/<meta name="description" content="[^"]{50,170}">/u', $html);
         $this->assertStringContainsString('<link rel="canonical" href="'.route('guides.'.$slug).'">', $html);
@@ -54,8 +54,7 @@ class GuidePagesTest extends TestCase
         foreach ($guide['sources'] as $source) {
             $this->assertStringContainsString(e($source), $html);
         }
-        $this->assertStringContainsString(route('trust'), $html);
-        $this->assertStringContainsString(e(__('ui.trust.official_payslip_notice')), $html);
+        $this->assertStringContainsString(e(__('ui.footer.estimate')), $html);
     }
 
     #[DataProvider('provideGuides')]
@@ -96,7 +95,7 @@ class GuidePagesTest extends TestCase
 
         foreach (array_keys(config('app.supported_locales')) as $locale) {
             app()->setLocale($locale);
-            $title = __("ui.guides.{$key}.title");
+            $title = __("ui.guides.{$key}.title", ['exercice' => 2027]);
 
             $this->withSession(['locale' => $locale])->get('/'.$slug)
                 ->assertOk()

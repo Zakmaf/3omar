@@ -10,7 +10,7 @@ for (const locale of ['fr', 'en', 'ar', 'es']) {
         for (const width of [320, 360, 390]) {
             await page.setViewportSize({ width, height: 844 });
             expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-            const tables = page.locator('main table');
+            const tables = page.locator('.payroll-rules .card table');
             expect(await tables.count()).toBeGreaterThan(0);
             // Même sans débordement de la page, une table peut déborder de sa carte.
             const overflow = await tables.evaluateAll(nodes => nodes.flatMap(node => {

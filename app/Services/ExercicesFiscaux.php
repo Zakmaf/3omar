@@ -100,6 +100,28 @@ class ExercicesFiscaux
         return array_map('intval', array_keys(config('payroll.exercices', [])));
     }
 
+    /** Dernière année dont le barème est voté. */
+    public function derniereAnnee(): int
+    {
+        return max($this->declares());
+    }
+
+    /**
+     * Limites de l'assurance retraite de l'exercice par défaut, en pourcentage,
+     * pour les textes qui les citent.
+     *
+     * @return array{plafond: string, part: string}
+     */
+    public function limitesRetraite(): array
+    {
+        $part = $this->parametre($this->defaut(), 'retraite_patronale')['exoneration_max_pct'] ?? 0;
+
+        return [
+            'plafond' => (string) round(config('payroll.retraite_complementaire.deduction_ir_max_pct') * 100, 2),
+            'part' => (string) round($part * 100, 2),
+        ];
+    }
+
     public function existe(int $exercice): bool
     {
         return is_array(config("payroll.exercices.{$exercice}"));

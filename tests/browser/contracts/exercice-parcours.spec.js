@@ -24,9 +24,8 @@ const { measureHorizontalOverflow } = require('../helpers/layout');
  *   page de comparaison entre exercices redirigee ;
  * - erreurs : une annee retiree ou non calculable est refusee et la prochaine
  *   soumission est annoncee en 2027 ;
- * - page Fiabilite : un bloc de provenance par exercice declare, publie et
- *   date, note des frais professionnels, limite retraite (#350) explicite,
- *   carte confidentialite (#300).
+ * - page Regles de calcul : frais professionnels et limite retraite (#350) ;
+ * - page Confidentialite (#300, #477).
  *
  * La trajectoire publique des baremes est couverte par trajectoire-ir.spec.js.
  * Les cas limites restent couverts par PHPUnit (ExerciceParDefautWebTest,
@@ -56,7 +55,7 @@ const CELLS = [
     { id: 'fr-desktop-1440x900', viewport: { width: 1440, height: 900 }, locale: 'fr', capture: true, print: true },
     { id: 'en-laptop-1280x800', viewport: { width: 1280, height: 800 }, locale: 'en' },
     { id: 'es-laptop-1280x800', viewport: { width: 1280, height: 800 }, locale: 'es' },
-    // Seule la carte confidentialite de Fiabilite est capturee en FR mobile (#300).
+    // Seule la page Confidentialite est capturee en FR mobile (#300).
     { id: 'fr-mobile-390x844', viewport: { width: 390, height: 844 }, locale: 'fr', captureConfidentialite: true },
     { id: 'fr-zoom200-720x450', viewport: { width: 720, height: 450 }, locale: 'fr' },
     { id: 'ar-rtl-mobile-390x844', viewport: { width: 390, height: 844 }, locale: 'ar', capture: true },
@@ -561,55 +560,33 @@ for (const cell of CELLS) {
             await capture(page, cell, '09-annee-refusee');
         });
 
-        test('Fiabilite : matrice, exercices declares, note 2027, limite retraite et confidentialite', async ({ page }) => {
+        test('Regles : frais professionnels et limite retraite lus dans la configuration', async ({ page }) => {
             await setLocale(page, cell.locale);
             const attendu = await parametres(page);
-
-            await page.goto('/fiabilite', { waitUntil: 'domcontentloaded' });
+            await page.goto('/documentation', { waitUntil: 'domcontentloaded' });
             await stabilize(page);
 
-            // Le tableau lui-même doit porter le nom de la matrice, même hors de sa région (#326).
-            const titre = normaliser(await page.locator('#trust-matrix-title').innerText());
-            expect(titre).not.toBe('');
-            const matrice = page.getByRole('table', { name: titre, exact: true });
-            await expect(matrice).toHaveAttribute('aria-labelledby', 'trust-matrix-title');
-            await expect(matrice.getByRole('columnheader')).toHaveCount(6);
-            const lignes = await matrice.locator('tbody > tr').count();
-            expect(lignes).toBeGreaterThan(0);
-            const regles = matrice.locator('tbody > tr > th[scope="row"]:first-child');
-            await expect(regles.and(matrice.getByRole('rowheader'))).toHaveCount(lignes);
+            const regle = normaliser(await page.locator('#frais-professionnels').textContent());
+            expect(regle, 'taux unique').toContain(`${attendu.taux} %`);
+            expect(regle, 'plafond annuel').toContain(attendu.plafondAnnuel);
+            expect(regle, 'reference').toContain(normaliser(attendu.reference));
+            await expect(page.locator('#retraite-complementaire [data-note]'), 'limite retraite (#350)').toBeVisible();
+            await expect(page.locator('[data-trajectoire-annee]')).toHaveCount(attendu.declares.length);
+            await assertNoOverflow(page, 'Regles');
+            await capture(page, cell, '10-regles');
+        });
 
-            const liste = page.locator('#trust-fiscal-years');
-            await expect(liste.locator('[data-fiscal-year]')).toHaveCount(attendu.declares.length);
-            for (const exercice of attendu.declares) {
-                await assertProvenance(liste, exercice, 'publie', `Fiabilite ${exercice}`);
-            }
-            await expect(liste.locator('[data-fiscal-status="projet"]'), 'aucun exercice encore au stade du projet').toHaveCount(0);
+        test('Confidentialite : page lisible, sans debordement', async ({ page }) => {
+            await setLocale(page, cell.locale);
+            await page.goto('/confidentialite', { waitUntil: 'domcontentloaded' });
+            await stabilize(page);
 
-            const entree2027 = liste.locator('li').filter({ has: page.locator(`[data-fiscal-year="${EXERCICE_NOUVEAU}"]`) });
-            await expect(entree2027).toHaveCount(1);
-            const note = normaliser(await entree2027.textContent());
-            expect(note, 'Fiabilite 2027 : taux unique').toContain(`${attendu.taux}%`);
-            expect(note, 'Fiabilite 2027 : plafond annuel').toContain(attendu.plafondAnnuel);
-            expect(note, 'Fiabilite 2027 : reference').toContain(normaliser(attendu.reference));
-
-            // Frontiere #350 : regles retraite 2027 non modelisees, dit explicitement.
-            await expect(liste.locator('[data-limite-retraite]'), 'limite retraite explicite').toBeVisible();
-
-            await assertNoOverflow(page, 'Fiabilite');
-            await assertAxeClean(page, '#trust-fiscal-years', 'exercices de la page Fiabilite');
-            await liste.scrollIntoViewIfNeeded();
-            await capture(page, cell, '10-fiabilite');
-
-            // Carte confidentialite (#300) : rendue, lisible, sans debordement.
-            const carte = page.locator('section[aria-labelledby="trust-privacy-title"]');
-            await expect(carte, 'une carte confidentialite').toHaveCount(1);
-            await expect(carte).toBeVisible();
-            const intro = carte.locator('#trust-privacy-title + p');
-            await expect(intro, 'paragraphe de confidentialite').toBeVisible();
-            expect(normaliser(await intro.textContent()).length, 'paragraphe de confidentialite non vide').toBeGreaterThan(0);
-            expect(await carte.locator('.row span').count(), 'inventaire des donnees traitees').toBeGreaterThan(0);
-            await assertAxeClean(page, 'section[aria-labelledby="trust-privacy-title"]', 'carte confidentialite');
+            const carte = page.locator('main .confidentialite');
+            await expect(carte.locator('h1')).toBeVisible();
+            expect(normaliser(await carte.locator('#simulations-titre + p').textContent()), 'engagement sur les simulations').not.toBe('');
+            await expect(carte.locator('dl dt'), 'ce que le site retient').toHaveCount(5);
+            await assertNoOverflow(page, 'Confidentialite');
+            await assertAxeClean(page, 'main .confidentialite', 'page Confidentialite');
 
             if (cell.capture || cell.captureConfidentialite) {
                 await carte.scrollIntoViewIfNeeded();
