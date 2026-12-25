@@ -550,7 +550,7 @@ return [
             'retraite-complementaire' => [
                 'nav' => 'Seguro de jubilación',
                 'effect' => 'Ahorras para más adelante y pagas menos impuesto, dentro del límite indicado. Un pago retenido en nómina baja el neto.',
-                'note' => 'tus contratos comparten el mismo límite. Si la empresa paga más del :part %, 3omar señala una parte quizá imponible, sin sumarla al impuesto.',
+                'note' => 'tus contratos comparten el mismo límite. Si la empresa paga más del :part %, 3omar señala una parte quizá imponible, sin sumarla al impuesto. La ley prevé también un límite calculado sobre el conjunto de tus ingresos. La calculadora solo conoce tu salario y no lo aplica.',
             ],
             'indemnites' => [
                 'nav' => 'Indemnizaciones',

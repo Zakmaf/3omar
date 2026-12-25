@@ -562,7 +562,7 @@ return [
             'retraite-complementaire' => [
                 'nav' => 'Assurance retraite',
                 'effect' => 'Vous épargnez pour plus tard et vous payez moins d’impôt, dans la limite ci-dessous. Un versement prélevé sur la paie baisse le net.',
-                'note' => 'vos contrats partagent la même limite. Au-delà de :part % versés par l’employeur, 3omar vous signale une part peut-être imposable, sans l’ajouter à l’impôt.',
+                'note' => 'vos contrats partagent la même limite. Au-delà de :part % versés par l’employeur, 3omar vous signale une part peut-être imposable, sans l’ajouter à l’impôt. La loi prévoit aussi une limite calculée sur l’ensemble de vos revenus. Le calculateur ne connaît que votre salaire et ne l’applique pas.',
             ],
             'indemnites' => [
                 'nav' => 'Indemnités',
