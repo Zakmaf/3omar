@@ -295,19 +295,28 @@
         </p>
     </section>
 
-    {{-- Warnings raised by either scenario. Aggregated list of every category
-         (#208): neutral title, never presented as regulatory. --}}
-    @php $allWarnings = array_unique([...$a['avertissements'], ...$b['avertissements']]); @endphp
-    @if ($allWarnings !== [])
+    {{-- Remarques de toutes catégories (#208), titre neutre, jamais présentées
+         comme réglementaires. Celles d'un seul scénario le nomment (#462). --}}
+    @php
+        $remarques = [
+            'scenario_both' => array_intersect($a['avertissements'], $b['avertissements']),
+            'scenario_a' => array_diff($a['avertissements'], $b['avertissements']),
+            'scenario_b' => array_diff($b['avertissements'], $a['avertissements']),
+        ];
+    @endphp
+    @if (array_filter($remarques) !== [])
     <section class="section-card p-3 p-md-4 mb-4" style="background:var(--s-warn-bg)" aria-labelledby="cmp-warnings-title">
         <h2 id="cmp-warnings-title" class="h6 fw-bold mb-2">
             <i class="bi bi-exclamation-triangle-fill me-2" style="color:var(--s-warn)" aria-hidden="true"></i>{{ __('ui.result.simulation_notes_title') }}
         </h2>
-        <ul class="small mb-0" style="color:var(--ink-2)">
-            @foreach ($allWarnings as $warning)
-            <li><x-avertissement-moteur :message="$warning" /></li>
+        @foreach (array_filter($remarques) as $portee => $messages)
+        <h3 class="small fw-bold mb-1 {{ $loop->first ? '' : 'mt-3' }}">{{ __('ui.comparison.'.$portee) }}</h3>
+        <ul class="small mb-0" style="color:var(--ink-2)" data-remarques="{{ $portee }}">
+            @foreach (array_unique($messages) as $message)
+            <li><x-avertissement-moteur :message="$message" /></li>
             @endforeach
         </ul>
+        @endforeach
     </section>
     @endif
 

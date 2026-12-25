@@ -50,9 +50,9 @@ class BaremeIrOracleTest extends TestCase
      */
     private function moteur(float $rni, int $exercice): array
     {
-        $methode = new \ReflectionMethod(PayrollCalculatorService::class, 'calculerIRAnnuelBrut');
+        $methode = new \ReflectionMethod(PayrollCalculatorService::class, 'appliquerBareme');
 
-        return $methode->invoke(app(PayrollCalculatorService::class), $rni, $exercice);
+        return $methode->invoke(app(PayrollCalculatorService::class), $rni, app(ExercicesFiscaux::class)->parametre($exercice, 'ir_baremes'));
     }
 
     /**

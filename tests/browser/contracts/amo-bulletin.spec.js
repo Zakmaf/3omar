@@ -22,9 +22,14 @@ for (const [locale, width, height] of /** @type {const} */ ([['fr', 1440, 900], 
             await mode.press('End');
             await expect(mode).toHaveValue('personnalise');
             await taux.fill('1.5');
+            const exoneration = page.locator('#amo_exoneration_partielle');
+            await expect(exoneration).toBeHidden();
+            await expect(exoneration).toBeDisabled();
             await mode.press('ArrowUp');
             await expect(mode).toHaveValue('sans_prelevement');
             await expect(taux).toBeDisabled();
+            await expect(exoneration).toBeVisible();
+            await expect(exoneration).toHaveValue('0');
             expect((await measureHorizontalOverflow(page)).overflow).toBeLessThanOrEqual(1);
             await page.locator('[data-amo-choice]').screenshot({ path: path.join(preuves, 'amo-' + width + '.png') });
 
@@ -41,6 +46,16 @@ for (const [locale, width, height] of /** @type {const} */ ([['fr', 1440, 900], 
             await page.goto(url.pathname + url.search);
             await expect(mode).toHaveValue('sans_prelevement');
             await expect(taux).toBeDisabled();
+
+            // Exonération partielle déclarée : solidarité seule, reprise par le lien.
+            await exoneration.selectOption('1');
+            await page.locator('#payrollForm .quick-submit-panel button[type="submit"]').click();
+            await page.waitForURL('**/calculateur/calculer');
+            await expect(patronal).toContainText('185,00');
+            await expect(patronal).toContainText('1,85%');
+            const reprise = new URL(await page.locator('#shareUrl').inputValue(), 'http://localhost');
+            await page.goto(reprise.pathname + reprise.search);
+            await expect(exoneration).toHaveValue('1');
         });
     });
 }

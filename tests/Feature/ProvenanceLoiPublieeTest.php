@@ -108,7 +108,7 @@ class ProvenanceLoiPublieeTest extends TestCase
             }
         });
 
-        $this->assertCount(9, $references);
+        $this->assertCount(10, $references);
         foreach ($references as $reference) {
             $this->assertMatchesRegularExpression('/CGI.* \(LF n° 60-26, art\. 7 ; BO n° 7568 bis, p\. 95\d\d(-95\d\d)?\)$/u', $reference);
         }

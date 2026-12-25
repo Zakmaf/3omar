@@ -41,6 +41,58 @@ class AmoBulletinTest extends TestCase
         }
     }
 
+    /**
+     * CNSS, exonération partielle : solidarité de 1,85 % seule, soit 185 MAD sur
+     * 10 000 et 226 de moins que l'hypothèse standard. Ni une mutuelle, ni une
+     * autre valeur, ni un autre mode ne la déclenchent.
+     */
+    public function test_l_exoneration_partielle_declaree_limite_la_part_patronale_a_la_solidarite(): void
+    {
+        $moteur = app(PayrollCalculatorService::class);
+        $input = ['salaire_base' => 10000, 'type_frais_pro' => 'commun', 'amo_mode' => 'sans_prelevement'];
+        $hypothese = $moteur->calculer($input);
+
+        foreach ([true, 1, '1'] as $vrai) {
+            $r = $moteur->calculer($input + ['amo_exoneration_partielle' => $vrai]);
+            $this->assertTrue($r['amo_exoneration_partielle']);
+            $this->assertSame([0.0, 185.0, 0.0185], [$r['cotisation_amo'], $r['cout_amo_patronal'], $r['amo_taux_patronal']]);
+            $this->assertSame(226.0, round($hypothese['cout_total_employeur'] - $r['cout_total_employeur'], 2));
+            $this->assertSame($hypothese['salaire_net'], $r['salaire_net']);
+            $this->assertSame([__('ui.result.warning_amo_partial_exemption', ['taux' => '1,85'])], $r['avertissements']);
+        }
+
+        // 3 510 x 1,85 % = 64,935 : demi-centime vers le haut.
+        $this->assertSame(64.94, $moteur->calculer(['salaire_base' => 3510, 'amo_exoneration_partielle' => true] + $input)['cout_amo_patronal']);
+
+        $inverse = $moteur->resoudreDepuisNet(['net_cible' => $hypothese['salaire_net'], 'amo_exoneration_partielle' => true] + $input);
+        $this->assertTrue($inverse['resolution_net']['converge']);
+        $this->assertSame(185.0, $inverse['cout_amo_patronal']);
+
+        $ancienZero = ['amo_mode' => null, 'amo_taux_salarie_personnalise' => true, 'amo_exoneration_partielle' => true] + $input;
+        $this->assertSame(185.0, $moteur->calculer($ancienZero)['cout_amo_patronal']);
+
+        foreach ([
+            ['amo_exoneration_partielle' => false], ['amo_exoneration_partielle' => null], ['amo_exoneration_partielle' => '0'],
+            ['mutuelle_salarie' => 300, 'mutuelle_patronale' => 300],
+            ['amo_exoneration_partielle' => true, 'amo_mode' => 'standard'],
+            ['amo_exoneration_partielle' => true, 'amo_mode' => 'personnalise', 'amo_taux_salarie' => 0],
+        ] as $sansEffet) {
+            $r = $moteur->calculer($sansEffet + $input);
+            $this->assertFalse($r['amo_exoneration_partielle']);
+            $this->assertSame(411.0, $r['cout_amo_patronal']);
+        }
+    }
+
+    /** Loi 54.23 : en vigueur le 1er février 2027, sans date de fin connue pour les contrats en transition. */
+    public function test_l_exoneration_partielle_ne_depend_pas_du_mois(): void
+    {
+        foreach (['2027-01-31', '2027-02-01', '2027-12-31'] as $jour) {
+            $this->travelTo($jour);
+            $r = app(PayrollCalculatorService::class)->calculer(['salaire_base' => 10000, 'amo_mode' => 'sans_prelevement', 'amo_exoneration_partielle' => true]);
+            $this->assertSame(185.0, $r['cout_amo_patronal'], $jour);
+        }
+    }
+
     public function test_la_priorite_du_mode_preserve_les_anciens_zeros(): void
     {
         $moteur = app(PayrollCalculatorService::class);
