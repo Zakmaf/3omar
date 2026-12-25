@@ -643,6 +643,7 @@ return [
         'recalculated' => 'At least one scenario comes from a link created before the rules for tax year :exercice. Both scenarios are recalculated with the applicable rules: the amounts may differ from those originally shared.',
         'scenario_a' => 'Scenario A',
         'scenario_b' => 'Scenario B',
+        'scenario_both' => 'Both scenarios',
         'delta' => 'Difference',
         'delta_pct' => 'Difference %',
         'metric_label' => 'Indicator',
