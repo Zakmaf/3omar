@@ -193,7 +193,7 @@
                         </li>
                         @endforeach
                     </ul>
-                    {{-- Frontière #350 : limite explicite, aucun calcul supposé. --}}
+                    {{-- #350 : ce qui est couvert et ce qui ne l'est pas. --}}
                     <p class="small mt-3 mb-0" style="color:var(--ink-2)" data-limite-retraite>{{ __('ui.fiscal_year.retirement_limit') }}</p>
                 </div>
             </section>

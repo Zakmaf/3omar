@@ -891,7 +891,7 @@
                                 <div class="input-group input-group-sm js-inconnu-wrap" data-inconnu-wrap="rc_part_employeur">
                                     <input type="number" name="rc_part_employeur" id="rc_part_employeur"
                                            class="form-control @error('rc_part_employeur') is-invalid @enderror"
-                                           {{ $ariaChamp('rc_part_employeur') }}
+                                           {{ $ariaChamp('rc_part_employeur', 'rc_employer_help') }}
                                            value="{{ old('rc_part_employeur', 0) }}"
                                            min="0" step="0.01" placeholder="0">
                                     <span class="input-group-text">{{ __('ui.result.unit_mad_month_label') }}</span>
@@ -902,6 +902,7 @@
                                     <input class="form-check-input js-inconnu-toggle" type="checkbox" id="rc_part_employeur_toggle" data-inconnu-target="rc_part_employeur" {{ old('rc_part_employeur_inconnu') ? 'checked' : '' }}>
                                     <label class="form-check-label small text-muted" for="rc_part_employeur_toggle">{{ __('ui.calculator.unknown_value_label') }}</label>
                                 </div>
+                                <div class="form-text" id="rc_employer_help">{{ __('ui.calculator.rc_employer_help') }}</div>
                             </div>
                         </div>
 

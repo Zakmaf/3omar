@@ -60,7 +60,7 @@ Le [CGI 2026, art. 28-III-A](https://www.finances.gov.ma/Publication/dgi/2025/CG
 
 L’[article 59-II-A du CGI](https://www.finances.gov.ma/Publication/dgi/2025/CGI-2026-FR.pdf#page=98) précise les conditions de retenue et de versement par l’employeur pour les organismes qu’il vise. Les trois modes explicites annualisent la mensualité arrondie au centime. Pour les deux sens du calcul, le montant annuel `rc_deduite` reste distinct de la retenue mensuelle `rc_prelevee`, incluse une fois dans `total_retenues`. Le champ `rni` reste le net imposable mensuel avant cette déduction. Exemple fictif, 26 136,53 MAD réguliers × 12 × 50 % donnent **156 819,18 MAD** de plafond, sans arrondir chaque demi-mensualité. La retenue de 14 000 MAD reste intégrale au-delà du plafond.
 
-La [note DGI 737, p. 12 et 13](https://tax.gov.ma/wps/wcm/connect/e48c5c9d-ae80-4b30-a1b3-80af7ec09be1/NC%2B737%2BLF%2B2026.pdf?MOD=AJPERES#page=12) décrit certains contrats collectifs CIMR. Le simulateur ne sait pas qualifier le contrat ni agréger plusieurs contrats admissibles au plafond. Il signale les combinaisons avec la CIMR salariale ou des éléments potentiellement irréguliers. Vérifier le cumul et la base régulière dans #15. Les nouveautés 2027 restent hors périmètre (#350).
+La [note DGI 737, p. 12 et 13](https://tax.gov.ma/wps/wcm/connect/e48c5c9d-ae80-4b30-a1b3-80af7ec09be1/NC%2B737%2BLF%2B2026.pdf?MOD=AJPERES#page=12) décrit certains contrats collectifs CIMR. Le simulateur ne sait pas qualifier le contrat ni agréger plusieurs contrats admissibles au plafond. Il signale les combinaisons avec la CIMR salariale ou des éléments potentiellement irréguliers. Vérifier le cumul et la base régulière dans #15. La [règle 2027](#contrats-dassurance-retraite-en-2027-350) confirme ce plafond commun.
 
 ### Part employeur
 
@@ -143,7 +143,7 @@ Les paramètres qui changent d'une année à l'autre sont regroupés par exercic
 | Barème 2031 | CGI 73-I | 9544 | art. 7-IV-13, p. 9567 : 1er janvier 2031 |
 | Frais professionnels, 45 %, 35 000 MAD | CGI 59-I | 9544 | art. 7-IV-11, p. 9567 : 1er janvier 2027 |
 | Charges de famille, 700 et 4 200 MAD | CGI 74-I | 9545 | art. 7-IV-14, p. 9567 : 1er janvier 2027 |
-| Assurance retraite, non modélisée | CGI 28-III-A et 57-11° | 9542-9543 | art. 7-IV-4 et 7-IV-7, p. 9566 : 1er janvier 2027 |
+| Assurance retraite, en partie modélisée (#350) | CGI 28-III-A et 57-11° | 9542-9543 | art. 7-IV-4 et 7-IV-7, p. 9566 : 1er janvier 2027 |
 | Indemnités, non appliquée | CGI 57-1° | 9543 | art. 7-IV-6, p. 9566 : 1er janvier 2030 |
 
 - **Portée.** `complet` (2027 : bulletin calculable) ou `bareme_seul` (2028 à 2031 : trajectoire du barème). Les profils 2028 à 2031 n'ont ni frais professionnels ni charges de famille : la validation renvoie une erreur sur `exercice` et le moteur lève une exception avant tout calcul. Aucun paramètre d'un autre exercice ne complète un profil.
@@ -178,14 +178,22 @@ Les barèmes votés pour 2028, 2029 et 2030 (CGI 247-XXXXVII) et le barème cibl
 
 Tableau accessible : légende, en-têtes de colonnes et de lignes, zone défilante focalisable au clavier (`tabindex="0"`, `role="region"` nommée) pour les écrans étroits, nombres et dates isolés en LTR dans les pages RTL.
 
-## Frontière avec #350 : contrats d'assurance retraite 2027
+## Contrats d'assurance retraite en 2027 (#350)
 
-La loi de finances n° 60-26 modifie les art. 28-III-A (déduction des cotisations aux contrats d'assurance retraite : parts individuelle et collective, limites et cumul) et 57-11° (exonération conditionnelle de la part employeur des contrats collectifs), pour les versements à compter du 1er janvier 2027. **Ces règles ne sont pas modélisées ; #350 reste ouvert.**
+Articles relus au Bulletin officiel n° 7568 bis le 25 décembre 2026.
 
-- Les modes de paiement et la base retenue pour la simulation décrits en #209 précèdent cette loi. Les changements propres aux contrats individuels ou collectifs de 2027 restent hors périmètre.
-- Dès qu'une saisie de retraite est présente (CIMR salarié ou employeur, retraite complémentaire salarié ou employeur), le résultat porte l'avertissement `ui.result.warning_retirement_rules_not_modelled` avec la référence lue dans le profil (`limites_non_modelisees.retraite`). Le formulaire et la page Fiabilité affichent la même limite.
-- Les anciennes saisies sans mode de paiement gardent leur plafond historique sur le SBI avec un avertissement. Cette compatibilité ne décrit pas la règle 2027. Le simulateur ne qualifie pas les versements patronaux et ne calcule pas la déduction sur le revenu global.
-- Interfaces à adapter par #350 : saisie distinguant assurance retraite et CIMR, parts individuelle et collective (`PayrollValidation`, formulaire, API, OpenAPI) ; paramètres de limites dans le profil 2027 ; retrait de l'avertissement une fois la règle modélisée.
+| Règle | Page | Simulateur |
+|---|---|---|
+| CGI 28-III-A : les contrats individuels et collectifs partagent un plafond de 50 % du salaire net imposable régulier | 9542 | Appliqué en mode `paie`, si l'utilisateur saisit la somme de ses contrats |
+| CGI 28-III-A : option de 18 % du revenu global imposable | 9542 | Non calculée : le bulletin ne connaît pas ce revenu |
+| CGI 57-11° : part employeur d'un contrat collectif exonérée jusqu'à 18 % du salaire net imposable régulier | 9543 | Avertissement au-delà, sans nouveau calcul |
+
+Ces règles visent les cotisations versées à compter du 1er janvier 2027 (art. 7-IV-4 et 7-IV-7, p. 9566). Les deux limites de 18 % n'ont pas la même base.
+
+- **Limite employeur.** `round(max(0, rni) x 18 %, 2)`, avec le `rni` du mois avant la déduction de l'assurance retraite. Exemple : un net imposable annuel de 240 000 MAD donne une limite de 43 200 MAD. Une part de 45 000 MAD la dépasse de 1 800 MAD.
+- **Excédent.** Il n'est pas ajouté à la base de l'IR. Le message prévient que l'impôt affiché peut être trop bas.
+- **CIMR.** La CIMR employeur n'entre pas dans la comparaison, car son libellé ne dit pas si le contrat relève de l'art. 28-III. Si elle s'ajoute à une part employeur trop élevée, le message demande de cumuler les contrats collectifs CIMR concernés.
+- **Anciennes saisies.** Sans mode de paiement, elles gardent leur plafond historique sur le SBI avec un avertissement. Cette compatibilité ne décrit pas la règle 2027.
 
 ## Frais professionnels (#282)
 
@@ -215,7 +223,7 @@ Les routes `calculator.*` portent des montants de salaire, dans la page ou dans 
 Avant un usage opérationnel, faire confirmer :
 
 - Les conditions d'admissibilité des personnes à charge (art. 74-II).
-- Les règles 2027 des contrats d'assurance retraite (CGI 28-III-A et 57-11°), non modélisées (#350).
+- La qualification des contrats de retraite et le traitement de l'excédent employeur (CGI 57-11°).
 - L'éligibilité CNSS et IR de chaque type d'indemnité et avantage.
 - Les règles d'assiette et de déductibilité CIMR et bancassurance.
 - Les assiettes exactes des contributions patronales.
