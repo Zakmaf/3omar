@@ -267,7 +267,7 @@ class RetourMultiOngletsTest extends TestCase
             'formulaire vide puis documentation' => ['/calculateur', '/documentation'],
             'formulaire restauré puis documentation' => ['/calculateur?s={a}', '/documentation'],
             'formulaire restauré puis guide' => ['/calculateur?s={a}', '/calcul-salaire-net-maroc'],
-            'profil puis fiabilité' => ['/calculateur?profil=standard', '/fiabilite'],
+            'profil puis confidentialité' => ['/calculateur?profil=standard', '/confidentialite'],
             'formulaire restauré puis autre simulation' => ['/calculateur?s={a}', '/calculateur?s={b}'],
             'formulaire restauré puis comparaison' => ['/calculateur?s={a}', '/calculateur/comparer?a={a}&b={b}'],
         ];
@@ -346,12 +346,12 @@ class RetourMultiOngletsTest extends TestCase
             'formulaire vide puis documentation' => ['/calculateur', '/documentation', 'en'],
             'formulaire restauré puis documentation' => ['/calculateur?s={a}', '/documentation', 'en'],
             'formulaire en comparaison puis guide' => ['/calculateur?s={a}&a={a}', '/calcul-salaire-net-maroc', 'ar'],
-            'profil puis fiabilité' => ['/calculateur?profil=standard', '/fiabilite', 'es'],
+            'profil puis confidentialité' => ['/calculateur?profil=standard', '/confidentialite', 'es'],
             'comparaison puis documentation' => ['/calculateur/comparer?a={a}&b={b}', '/documentation', 'en'],
             'formulaire restauré puis autre simulation' => ['/calculateur?s={a}', '/calculateur?s={b}', 'en'],
             'documentation puis simulation' => ['/documentation', '/calculateur?s={a}', 'en'],
             'guide puis comparaison' => ['/calcul-salaire-net-maroc', '/calculateur/comparer?a={a}&b={b}', 'ar'],
-            'accueil puis fiabilité' => ['/', '/fiabilite', 'es'],
+            'accueil puis confidentialité' => ['/', '/confidentialite', 'es'],
         ];
     }
 
@@ -511,7 +511,7 @@ class RetourMultiOngletsTest extends TestCase
     {
         $a = $this->payload(self::SAISIE_A);
 
-        foreach (['/' => '/', '/documentation' => '/documentation', '/fiabilite' => '/fiabilite', '/calcul-salaire-net-maroc' => '/calcul-salaire-net-maroc'] as $page => $attendue) {
+        foreach (['/' => '/', '/documentation' => '/documentation', '/confidentialite' => '/confidentialite', '/calcul-salaire-net-maroc' => '/calcul-salaire-net-maroc'] as $page => $attendue) {
             $html = $this->getSansReferent($page.'?s='.$a.'&a='.$a.'&b='.$a)->assertOk()->getContent();
             $lien = $this->lienDeLangue($html, 'en');
 
@@ -534,7 +534,7 @@ class RetourMultiOngletsTest extends TestCase
             'comparaison' => ['/calculateur/comparer?a={a}&b={b}&s={a}', '/calculateur/comparer?a={a}&b={b}'],
             'documentation, payload retiré' => ['/documentation?s={a}', '/documentation'],
             'guide' => ['/calcul-salaire-net-maroc', '/calcul-salaire-net-maroc'],
-            'fiabilité' => ['/fiabilite', '/fiabilite'],
+            'confidentialité' => ['/confidentialite', '/confidentialite'],
             'documentation API' => ['/api-documentation', '/api-documentation'],
             'accueil' => ['/', '/'],
         ];

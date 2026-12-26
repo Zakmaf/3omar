@@ -6,7 +6,7 @@ const { setLocale, stabilize } = require('../helpers/simulation');
 const { measureHorizontalOverflow } = require('../helpers/layout');
 
 /**
- * Trajectoire publique des baremes IR (#349) sur la page Fiabilite, en mobile
+ * Trajectoire publique des baremes IR (#349) sur la page Regles de calcul, en mobile
  * 390x844, francais et arabe RTL.
  *
  * Contrat :
@@ -14,9 +14,7 @@ const { measureHorizontalOverflow } = require('../helpers/layout');
  *   declare dote d'un bareme ; 2027 calculable (bulletin complet), 2028 a
  *   2031 en bareme seul ;
  * - reforme des indemnites au 2030-01-01 affichee comme non modelisee ;
- * - zone defilante du tableau atteinte au clavier (Tab), focus visible, et
- *   defilement horizontal aux fleches si le tableau deborde (ArrowLeft en
- *   RTL), sans debordement de la page elle-meme ;
+ * - tableau entier visible sans defilement horizontal, a 390 et 320 px ;
  * - audit axe de la page entiere sans violation critique ou serieuse ;
  * - aucune erreur de console ;
  * - captures deterministes de la section dans
@@ -44,7 +42,7 @@ for (const cell of CELLS) {
     test.describe(`Trajectoire IR - ${cell.id}`, () => {
         test.use({ viewport: cell.viewport });
 
-        test('Fiabilite : trajectoire lisible, accessible au clavier, sans debordement', async ({ page }) => {
+        test('Regles : trajectoire lisible, sans debordement', async ({ page }) => {
             const erreursConsole = [];
             page.on('console', (message) => {
                 if (message.type() === 'error') erreursConsole.push(message.text());
@@ -59,7 +57,9 @@ for (const cell of CELLS) {
             const annees = Object.keys(parametres.exercices).filter((a) => Number(a) >= 2027).sort();
             expect(annees, 'exercices 2027 a 2031 declares').toEqual(['2027', '2028', '2029', '2030', '2031']);
 
+            // Ancienne adresse (#477) : la redirection garde l'ancre du lien.
             await page.goto('/fiabilite#trajectoire-ir', { waitUntil: 'domcontentloaded' });
+            await expect(page).toHaveURL(/\/documentation#trajectoire-ir$/);
             await stabilize(page);
             await expect(page.locator('html')).toHaveAttribute('dir', cell.dir);
 
@@ -80,61 +80,21 @@ for (const cell of CELLS) {
             }
             await expect(section.locator('[data-trajectoire-reforme="indemnites"]'), 'reforme 2030 annoncee, non appliquee').toHaveCount(1);
 
-            // Zone defilante : nommee, atteinte au clavier, focus visible.
-            const region = section.locator('[role="region"][data-table-scroll]');
-            await expect(region).toHaveCount(1);
-            await expect(region).toHaveAttribute('tabindex', '0');
-            await expect(region).toHaveAttribute('aria-labelledby', 'trajectoire-ir-titre');
-            await expect(region, 'nom accessible lu sur le titre').toHaveAccessibleName(nom);
-
-            await page.evaluate(() => {
-                /** @type {HTMLElement} */ (document.activeElement)?.blur?.();
-                window.scrollTo(0, 0);
-            });
-            let atteinte = false;
-            for (let i = 0; i < 200 && !atteinte; i++) {
-                await page.keyboard.press('Tab');
-                atteinte = await region.evaluate((el) => el === document.activeElement);
+            // Tout se lit sans faire defiler le tableau, jusqu'a 320 px.
+            for (const largeur of [390, 320]) {
+                await page.setViewportSize({ width: largeur, height: 844 });
+                const depassement = await section.evaluate((el) => {
+                    const table = el.querySelector('table');
+                    return table ? table.getBoundingClientRect().width - el.getBoundingClientRect().width : Infinity;
+                });
+                expect(depassement, `tableau dans sa section a ${largeur} px`).toBeLessThanOrEqual(1);
             }
-            expect(atteinte, 'zone atteinte au clavier par Tab').toBe(true);
-            await expect(region).toBeFocused();
 
-            const focus = await region.evaluate((el) => {
-                const style = getComputedStyle(el);
-                return { style: style.outlineStyle, width: parseFloat(style.outlineWidth) || 0 };
-            });
-            expect(focus.style, 'indicateur de focus visible').not.toBe('none');
-            expect(focus.width, 'contour de focus non nul').toBeGreaterThan(0);
-
-            const geometrie = await region.evaluate((el) => ({
-                debordement: el.scrollWidth - el.clientWidth,
-                depart: el.scrollLeft,
-                rtl: getComputedStyle(el).direction === 'rtl',
-            }));
-            expect(geometrie.rtl, 'sens de la zone conforme a la langue').toBe(cell.dir === 'rtl');
-            // A 390 px, le tableau (min-width 40rem) deborde de sa zone : le defilement clavier est exige.
-            expect(geometrie.debordement, 'tableau plus large que la zone en mobile').toBeGreaterThan(1);
-            const avance = geometrie.rtl ? 'ArrowLeft' : 'ArrowRight';
-            for (let i = 0; i < 5; i++) {
-                await page.keyboard.press(avance);
-            }
-            await expect.poll(
-                () => region.evaluate((el, depart) => Math.abs(el.scrollLeft - depart), geometrie.depart),
-                { message: `defilement horizontal au clavier (${avance})` },
-            ).toBeGreaterThan(0);
-            await region.evaluate((el, depart) => { el.scrollLeft = depart; }, geometrie.depart);
-
-            // La page elle-meme ne deborde pas : seul le tableau defile, dans sa zone.
             const overflow = await measureHorizontalOverflow(page);
             expect(
                 overflow.overflow,
                 `debordement horizontal de ${overflow.overflow}px (scrollWidth ${overflow.scrollWidth} > clientWidth ${overflow.clientWidth}).`,
             ).toBeLessThanOrEqual(1);
-
-            // La matrice au-dessus de la trajectoire defile aussi sur mobile.
-            const matrice = page.locator('[role="region"][aria-labelledby="trust-matrix-title"]');
-            await expect(matrice).toHaveAttribute('tabindex', '0');
-            await expect(matrice).toHaveAccessibleName(normaliser(await page.locator('#trust-matrix-title').textContent()));
 
             // Auditer la vraie URL dans le même
             // contexte, sans mêler le préchargement CSSOM d'axe aux erreurs

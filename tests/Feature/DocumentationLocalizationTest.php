@@ -28,7 +28,7 @@ class DocumentationLocalizationTest extends TestCase
         foreach (['en', 'ar', 'es'] as $locale) {
             $texte = $this->documentation($locale);
 
-            $this->assertStringNotContainsString('Plafond =', $texte, $locale);
+            $this->assertStringNotContainsString('Bon à savoir', $texte, $locale);
             $this->assertStringNotContainsString('MAD/an', $texte, $locale);
             $this->assertStringNotContainsString('MAD/mois', $texte, $locale);
         }
@@ -36,13 +36,13 @@ class DocumentationLocalizationTest extends TestCase
 
     public function test_foreign_locales_render_the_translated_example_and_smig_unit(): void
     {
-        $this->assertStringContainsString('Ceiling = 8 000 × 12 × 50% = 48 000 MAD/year', $this->documentation('en'));
+        $this->assertStringContainsString('8 000 × 12 × 50% = 48 000 MAD/year', $this->documentation('en'));
         $this->assertStringContainsString('3 422,72 MAD/month', $this->documentation('en'));
 
-        $this->assertStringContainsString('السقف = 8 000 × 12 × 50% = 48 000 درهم/سنة', $this->documentation('ar'));
+        $this->assertStringContainsString('8 000 × 12 × 50% = 48 000 درهم/سنة', $this->documentation('ar'));
         $this->assertStringContainsString('3 422,72 درهم/شهر', $this->documentation('ar'));
 
-        $this->assertStringContainsString('Tope = 8 000 × 12 × 50% = 48 000 MAD/año', $this->documentation('es'));
+        $this->assertStringContainsString('8 000 × 12 × 50 % = 48 000 MAD/año', $this->documentation('es'));
         $this->assertStringContainsString('3 422,72 MAD/mes', $this->documentation('es'));
     }
 
@@ -50,7 +50,7 @@ class DocumentationLocalizationTest extends TestCase
     {
         $texte = $this->documentation('fr');
 
-        $this->assertStringContainsString('Plafond = 8 000 × 12 × 50% = 48 000 MAD/an', $texte);
+        $this->assertStringContainsString('8 000 × 12 × 50 % = 48 000 MAD/an', $texte);
         $this->assertStringContainsString('3 422,72 MAD/mois', $texte);
     }
 
@@ -61,7 +61,7 @@ class DocumentationLocalizationTest extends TestCase
             'payroll.retraite_complementaire.deduction_ir_max_pct' => 0.25,
         ]);
 
-        $this->assertStringContainsString('Plafond = 8 000 × 13 × 25% = 26 000 MAD/an', $this->documentation('fr'));
-        $this->assertStringContainsString('Ceiling = 8 000 × 13 × 25% = 26 000 MAD/year', $this->documentation('en'));
+        $this->assertStringContainsString('8 000 × 13 × 25 % = 26 000 MAD/an', $this->documentation('fr'));
+        $this->assertStringContainsString('8 000 × 13 × 25% = 26 000 MAD/year', $this->documentation('en'));
     }
 }

@@ -16,7 +16,8 @@ const lien = (/** @type {Record<string, unknown>} */ saisie) => zlib
 const PAGES = [
     '/documentation',
     '/api-documentation',
-    '/fiabilite',
+    '/',
+    '/confidentialite',
     '/cout-employeur-maroc',
     `/calculateur/comparer?a=${lien({ salaire_base: 12000 })}&b=${lien({ salaire_base: 13000 })}`,
 ];

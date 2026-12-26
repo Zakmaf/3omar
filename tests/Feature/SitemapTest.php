@@ -29,7 +29,7 @@ class SitemapTest extends TestCase
             $adresses[] = (string) $url->loc;
         }
 
-        $attendues = ['/', '/calculateur', '/documentation', '/fiabilite', '/api-documentation',
+        $attendues = ['/', '/calculateur', '/documentation', '/confidentialite', '/api-documentation',
             ...array_map(fn (string $slug): string => '/'.$slug, array_keys(GuideService::GUIDES))];
         $this->assertSame(array_map(fn (string $chemin): string => self::DOMAINE.$chemin, $attendues), $adresses);
 

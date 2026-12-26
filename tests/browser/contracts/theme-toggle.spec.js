@@ -28,9 +28,9 @@ function boutonTheme(page, nom, options = {}) {
  * @param {string} langue
  * @param {string} dir
  */
-async function ouvrirFiabilite(page, langue, dir) {
+async function ouvrirPage(page, langue, dir) {
     await setLocale(page, langue);
-    await page.goto('/fiabilite', { waitUntil: 'domcontentloaded' });
+    await page.goto('/confidentialite', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('html')).toHaveAttribute('dir', dir);
     await stabilize(page);
 }
@@ -102,7 +102,7 @@ test.describe('Bouton de mode sombre - francais bureau 1440x900', () => {
     test.use({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' });
 
     test('Entree puis Espace basculent l\'etat presse, le choix sombre survit au rechargement', async ({ page }) => {
-        await ouvrirFiabilite(page, 'fr', 'ltr');
+        await ouvrirPage(page, 'fr', 'ltr');
         await verifierPreference(page, 'light');
         await verifierEtat(page, NOM_THEME_FR, 'light', 'chargement systeme clair');
 
@@ -126,7 +126,7 @@ test.describe('Bouton de mode sombre - arabe rtl mobile 390x844', () => {
     test.use({ viewport: { width: 390, height: 844 }, colorScheme: 'dark' });
 
     test('la preference systeme est suivie sans choix, puis le choix explicite l\'emporte', async ({ page }) => {
-        await ouvrirFiabilite(page, 'ar', 'rtl');
+        await ouvrirPage(page, 'ar', 'rtl');
         await verifierPreference(page, 'dark');
 
         const menu = page.locator('nav.navbar').getByRole('button', { name: NOM_MENU_AR, exact: true });

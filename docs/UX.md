@@ -327,7 +327,7 @@ route : [DEVELOPPEMENT.md](DEVELOPPEMENT.md), section « Tests navigateur ».
 
 ### Ce qui est mesuré
 
-Les [contrats navigateur](../tests/browser/contracts/) vérifient aussi le formulaire, les retours de navigation, la comparaison fiscale et la page Fiabilité. Chaque parcours définit ses propres cas. Le tableau ci-dessous décrit les contrôles de mise en page de la page résultat.
+Les [contrats navigateur](../tests/browser/contracts/) vérifient aussi le formulaire, les retours de navigation, la comparaison fiscale, les règles de calcul et la page Confidentialité. Chaque parcours définit ses propres cas. Le tableau ci-dessous décrit les contrôles de mise en page de la page résultat.
 
 | Contrat | Propriété vérifiée |
 |---|---|

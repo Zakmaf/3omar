@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Services\ExercicesFiscaux;
 use App\Services\SimulationCodec;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -22,7 +23,6 @@ use Tests\TestCase;
  *   traduit du statut, le texte source lu dans config/payroll.php, sa date de
  *   publication et la date d'effet, et la réserve propre au statut (projet ou
  *   texte adopté), jamais pour une loi publiée ;
- * - Fiabilité : un bloc par exercice déclaré avec les mêmes marqueurs.
  */
 class ExerciceParcoursTest extends TestCase
 {
@@ -227,17 +227,7 @@ class ExerciceParcoursTest extends TestCase
         $this->assertSame(config('payroll.exercices.2027.statut'), $groupe->getAttribute('data-exercice-statut'));
         $this->assertStringContainsString('01/01/2027', $this->texte($groupe), "{$locale} : date d'effet affichée");
         $this->assertStringContainsString($this->libelleStatut('publie', $locale), $this->texte($groupe), "{$locale} : statut affiché");
-        $this->assertStringContainsString(trans('ui.fiscal_year.retirement_limit', [], $locale), $this->texte($this->xpath($html)->query('//*[@data-limite-retraite]')->item(0)), "{$locale} : limite retraite 2027 affichée");
-    }
-
-    #[DataProvider('locales')]
-    public function test_la_fiabilite_affiche_la_limite_retraite_traduite(string $locale): void
-    {
-        $html = $this->withSession(['locale' => $locale])->get('/fiabilite')->assertOk()->getContent();
-        $note = $this->xpath($html)->query('//*[@id="trust-fiscal-years"]//*[@data-limite-retraite]')->item(0);
-
-        $this->assertNotNull($note, "{$locale} : note présente");
-        $this->assertStringContainsString(trans('ui.fiscal_year.retirement_limit', [], $locale), $this->texte($note), "{$locale} : note traduite");
+        $this->assertStringContainsString(trans('ui.fiscal_year.retirement_limit', app(ExercicesFiscaux::class)->limitesRetraite(), $locale), $this->texte($this->xpath($html)->query('//*[@data-limite-retraite]')->item(0)), "{$locale} : limite retraite 2027 affichée");
     }
 
     /**
@@ -326,24 +316,4 @@ class ExerciceParcoursTest extends TestCase
     // ------------------------------------------------------------------
     // Fiabilité
     // ------------------------------------------------------------------
-
-    #[DataProvider('locales')]
-    public function test_la_fiabilite_decrit_chaque_exercice_declare(string $locale): void
-    {
-        $html = $this->withSession(['locale' => $locale])->get('/fiabilite')->assertOk()->getContent();
-        $this->assertComposantsCompiles($html, "{$locale} : Fiabilité");
-        $xpath = $this->xpath($html);
-
-        foreach (config('payroll.exercices') as $annee => $profil) {
-            $blocs = $xpath->query('//*[@id="trust-fiscal-years"]//*[@data-fiscal-year="'.$annee.'"]');
-            $this->assertSame(1, $blocs->length, "{$locale} : un bloc pour l'exercice {$annee}");
-
-            $bloc = $blocs->item(0);
-            $this->assertBlocProvenance($bloc, $annee, $locale);
-
-            $this->assertSame(1, $xpath->query('.//time[@datetime="'.$profil['source']['date_publication'].'"]', $bloc)->length, "{$locale} : date de publication ({$annee})");
-        }
-
-        $this->assertSame(1, $xpath->query('//*[@data-limite-retraite]')->length, "{$locale} : limite retraite 2027 sur la page publique");
-    }
 }

@@ -173,7 +173,7 @@ class CalculateurReferentTest extends TestCase
             'accueil' => ['/', 200],
             'documentation' => ['/documentation', 200],
             'documentation api' => ['/api-documentation', 200],
-            'fiabilite' => ['/fiabilite', 200],
+            'confidentialite' => ['/confidentialite', 200],
             'guide salaire net' => ['/calcul-salaire-net-maroc', 200],
         ];
     }

@@ -406,14 +406,14 @@
 
     {{-- Trajectoire des barèmes votés (#349) : page publique sans données de simulation. --}}
     <p class="small mb-3 no-print">
-        <a href="{{ route('trust') }}#trajectoire-ir" data-trajectoire-lien class="text-tone-info">{{ __('ui.trajectory.jump_link') }}</a>
+        <a href="{{ route('documentation') }}#trajectoire-ir" data-trajectoire-lien class="text-tone-info">{{ __('ui.trajectory.jump_link', ['annee' => app(\App\Services\ExercicesFiscaux::class)->derniereAnnee()]) }}</a>
     </p>
 
     <div class="d-flex align-items-center gap-2 rounded-3 px-3 py-2 mb-4 no-print bg-soft-succ line-soft">
         <i class="bi bi-shield-check-fill flex-shrink-0 text-tone-succ" aria-hidden="true"></i>
         <p class="small mb-0 result-muted">
             {{ __('ui.result.trust_banner_text') }}
-            <a href="{{ route('trust') }}" class="ms-1 text-tone-succ">{{ __('ui.result.trust_banner_link') }}</a>
+            <a href="{{ route('privacy') }}" class="ms-1 text-tone-succ">{{ __('ui.result.trust_banner_link') }}</a>
         </p>
     </div>
 
@@ -1290,14 +1290,6 @@
                 <a href="{{ route('documentation') }}" class="section-card d-flex align-items-center gap-3 p-3 text-decoration-none text-tone-ink">
                     <i class="bi bi-journal-text fs-4 flex-shrink-0 text-tone-info" aria-hidden="true"></i>
                     <span class="small fw-semibold">{{ __('ui.result.action_see_rules') }}</span>
-                </a>
-                <a href="{{ route('trust') }}" class="section-card d-flex align-items-center gap-3 p-3 text-decoration-none text-tone-ink">
-                    <i class="bi bi-shield-check fs-4 flex-shrink-0 text-tone-succ" aria-hidden="true"></i>
-                    <span class="small fw-semibold">{{ __('ui.result.action_trust') }}</span>
-                </a>
-                <a href="{{ route('api.documentation') }}" class="section-card d-flex align-items-center gap-3 p-3 text-decoration-none text-tone-ink">
-                    <i class="bi bi-braces fs-4 flex-shrink-0 text-tone-cot" aria-hidden="true"></i>
-                    <span class="small fw-semibold">{{ __('ui.result.action_api') }}</span>
                 </a>
                 <button type="button" onclick="window.print()" class="section-card d-flex align-items-center gap-3 p-3 w-100 text-start text-tone-ink" style="background:var(--paper)">
                     <i class="bi bi-printer fs-4 flex-shrink-0 text-tone-muted" aria-hidden="true"></i>

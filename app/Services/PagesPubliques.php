@@ -12,7 +12,7 @@ class PagesPubliques
     public function routes(): array
     {
         return [
-            'home', 'calculator.index', 'documentation', 'trust', 'api.documentation',
+            'home', 'calculator.index', 'documentation', 'privacy', 'api.documentation',
             ...array_map(fn (string $slug): string => 'guides.'.$slug, array_keys(GuideService::GUIDES)),
         ];
     }

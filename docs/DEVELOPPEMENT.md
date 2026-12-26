@@ -136,10 +136,10 @@ En cas d'échec, le rapport HTML et les traces sont publiés en artefact `rappor
 Chaque partie suffixe ses artefacts par son numéro, par exemple `preuves-exercice-1`.
 Le contrat `exercice-parcours.spec.js` écrit ses captures de preuve dans
 `tests/browser/.output/preuves-exercice/`, publiées à chaque exécution en artefact
-`preuves-exercice` (7 jours), dont la carte confidentialité de la page Fiabilité
+`preuves-exercice` (7 jours), dont la page Confidentialité
 (`*-06-confidentialite.png` en FR bureau, FR mobile et AR mobile RTL, #300).
 Le contrat `trajectoire-ir.spec.js` y ajoute la trajectoire des barèmes de la page
-Fiabilité en mobile (`trajectoire-fr-mobile-390x844.png`,
+Règles de calcul en mobile (`trajectoire-fr-mobile-390x844.png`,
 `trajectoire-ar-rtl-mobile-390x844.png`, #349).
 Ce dossier est vidé par Playwright au début de chaque run.
 Une montée de version de Playwright change seulement `package.json` et `package-lock.json`.
@@ -164,14 +164,15 @@ app/
     ExercicesFiscaux.php  Profils d’exercice, paramètres et provenance
     RetourNavigation.php  Validation et reconstruction des cibles de retour
 config/
-  payroll.php             Taux, plafonds, tranches IR, SMIG — source unique
+  payroll.php             Taux, plafonds, tranches IR, SMIG : source unique
+  regles.php              Règles publiées : paramètres couverts, sources, date de vérification
   app.php                 Locales supportées, timezone
 lang/{fr,en,ar,es}/
   ui.php                  Tous les messages d'interface
 resources/views/
   layouts/app.blade.php   Layout principal (navbar, footer)
   calculator/             Formulaire (index) et résultat (result)
-  documentation/          Page documentation générée depuis config/payroll.php
+  documentation/          Page Règles de calcul, générée depuis config/payroll.php et config/regles.php
   home.blade.php          Page d'accueil
 public/img/               Identité visuelle approuvée
 docker/
@@ -184,7 +185,21 @@ docker/
 
 Dans [la configuration](../config/payroll.php), rattacher le barème IR, les frais professionnels et les charges de famille au profil `exercices.<année>` avec leur source. Un barème seul ne permet pas de calculer un bulletin. Les [profils fiscaux](CALCUL.md#exercices-fiscaux-281) précisent le statut du texte et les vérifications encore attendues.
 
-Vérifier les limites et les arrondis dans [les tests unitaires](../tests/Unit/), puis contrôler les deux sens de calcul. Vérifier l’[exercice par défaut et le recalcul des anciens liens](../tests/Feature/ExerciceParDefautWebTest.php) ainsi que [l’API v1](API.md#exercice-fiscal-applique). Pour ouvrir un nouvel exercice, ajouter son profil complet, changer `exercice_defaut` puis retirer l’ancien : ses liens partagés sont alors recalculés avec un avis.
+Vérifier les limites et les arrondis dans [les tests unitaires](../tests/Unit/), puis contrôler les deux sens de calcul. Vérifier l’[exercice par défaut et le recalcul des anciens liens](../tests/Feature/ExerciceParDefautWebTest.php) ainsi que [l’API v1](API.md#exercice-fiscal-appliqué). Pour ouvrir un nouvel exercice, ajouter son profil complet, changer `exercice_defaut` puis retirer l’ancien : ses liens partagés sont alors recalculés avec un avis.
+
+#### Garder la page publique à jour
+
+[Le registre des règles](../config/regles.php) relie chaque paramètre du moteur à la règle qui le publie, à ses sources et à la date de leur dernière lecture. La page [Règles de calcul](https://3omar.ma/documentation) en découle. [ReglesDePaieTest](../tests/Unit/ReglesDePaieTest.php) et le contrôle du contrat de l'API bloquent la CI dans ces cas :
+
+| Changement | Ce que le test demande |
+|---|---|
+| Un paramètre change de valeur | Relire la source et les textes de la règle, puis mettre à jour `verifiee_le` et `empreinte`. Le message d'échec donne la nouvelle empreinte. |
+| Un paramètre est ajouté | Le rattacher à une seule règle. |
+| L'exercice par défaut change | Relire les sources de toutes les règles après la publication de la nouvelle loi. |
+| L'API renvoie un nouveau champ | Le décrire dans `openapi.json` (contrôle de `OpenApiContractTest`). |
+| Un taux, un montant ou une année est écrit dans un texte | Le remplacer par un paramètre lu dans la configuration. |
+
+Ne jamais recopier l'empreinte sans avoir relu la source : la date affichée au public deviendrait fausse. Les tests ne voient pas un changement de calcul sans changement de paramètre. Dans ce cas, relire à la main les textes `ui.documentation.rules` dans les quatre langues, en particulier les « Bon à savoir » qui disent ce que le calculateur n'applique pas.
 
 → Formules et hypothèses détaillées : [CALCUL.md](CALCUL.md)  
 → Conventions de traduction : [I18N.md](I18N.md)

@@ -1,6 +1,6 @@
 {{--
     Provenance fiscale d'un exercice (#281), commune au résultat, à la
-    comparaison et à la page Fiabilité.
+    comparaison et au résultat.
 
     $exercice  : exercice appliqué (ou décrit)
     $reference : métadonnées brutes du profil, telles qu'exposées par le moteur
