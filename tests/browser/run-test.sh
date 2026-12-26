@@ -15,8 +15,8 @@ T="$(mktemp -d)"
 nettoyer() {
     rm -f "${T}/work/package-lock.json" "${T}/work/tests/browser/check-installed-versions.js" \
         "${T}/work/node_modules/.bin/playwright" \
-        "${T}/work/node_modules/"{@playwright/test,playwright,playwright-core}/package.json
-    rmdir "${T}/work/node_modules/"{.bin,@playwright/test,@playwright,playwright,playwright-core} \
+        "${T}/work/node_modules/"{@playwright/test,playwright,playwright-core,axe-core,@axe-core/playwright}/package.json
+    rmdir "${T}/work/node_modules/"{.bin,@playwright/test,@playwright,playwright,playwright-core,axe-core,@axe-core/playwright,@axe-core} \
         "${T}/work/node_modules" "${T}/work/tests/browser" "${T}/work/tests" "${T}/work"
     rm -f "${T}/bin/docker" "${T}/bin/curl" \
         "${T}/j/runner" "${T}/j/curl" "${T}/j/inattendu" "${T}/j/stderr"
@@ -73,8 +73,8 @@ chmod +x "${T}/bin/docker" "${T}/bin/curl"
 echecs=0
 
 # Le Docker simule execute la vraie commande du conteneur, avec un verrou
-# copie, trois manifestes de paquets et un faux binaire sans navigateur.
-mkdir -p "${T}/work/tests/browser" "${T}/work/node_modules/"{.bin,@playwright/test,playwright,playwright-core}
+# copie, cinq manifestes de paquets et un faux binaire sans navigateur.
+mkdir -p "${T}/work/tests/browser" "${T}/work/node_modules/"{.bin,@playwright/test,playwright,playwright-core,axe-core,@axe-core/playwright}
 cp "${REPO_ROOT}/package-lock.json" "${T}/work/"
 if [ -f "${REPO_ROOT}/tests/browser/check-installed-versions.js" ]; then
     cp "${REPO_ROOT}/tests/browser/check-installed-versions.js" "${T}/work/tests/browser/"
@@ -90,7 +90,7 @@ paquets_simules() {
 const fs = require('node:fs');
 const { packages } = require('./package-lock.json');
 const mode = process.argv[2];
-for (const name of ['@playwright/test', 'playwright', 'playwright-core']) {
+for (const name of ['@playwright/test', 'playwright', 'playwright-core', 'axe-core', '@axe-core/playwright']) {
     const dir = `node_modules/${name}`;
     const manifest = `${dir}/package.json`;
     if (mode === `absent:${name}`) {
@@ -171,9 +171,13 @@ cas volume_personnalise          "" 49222 "${REPO_ROOT}" 200 0 1 1 conforme volu
 cas playwright_core_ancien       "" 49222 "${REPO_ROOT}" 200 1 0 1 ancien:playwright-core volume-ancien
 cas playwright_absent            "" 49222 "${REPO_ROOT}" 200 1 0 1 absent:playwright volume-incomplet
 cas playwright_test_ancien       "" 49222 "${REPO_ROOT}" 200 1 0 1 ancien:@playwright/test volume-ancien
+cas axe_core_absent              "" 49222 "${REPO_ROOT}" 200 1 0 1 absent:axe-core volume-incomplet
+cas axe_core_ancien              "" 49222 "${REPO_ROOT}" 200 1 0 1 ancien:axe-core volume-ancien
+cas axe_playwright_absent        "" 49222 "${REPO_ROOT}" 200 1 0 1 absent:@axe-core/playwright volume-incomplet
+cas axe_playwright_ancien        "" 49222 "${REPO_ROOT}" 200 1 0 1 ancien:@axe-core/playwright volume-ancien
 
 if [ "${echecs}" -ne 0 ]; then
-    echo "10 cas, ${echecs} assertion(s) en echec." >&2
+    echo "14 cas, ${echecs} assertion(s) en echec." >&2
     exit 1
 fi
-echo "10 cas, toutes les assertions passent."
+echo "14 cas, toutes les assertions passent."
