@@ -76,9 +76,9 @@ Le workflow `docker-release.yml` se déclenche uniquement sur une release GitHub
 
 Un tag « inchangé » garde le digest qu'il avait avant la publication ; s'il n'existait pas, il doit toujours ne pas exister. Les formes sans `v` ne sont jamais publiées : `3.7.0-dev.1`, émis par erreur par la publication de `v3.7.0-dev.1`, est le défaut corrigé par #288.
 
-Deux contrôles automatiques, sans publication :
+À chaque push sur `main`, chaque jour et sur les PR qui suivent le [parcours complet](../CONTRIBUTING.md#contrôles-exécutés-sur-une-pr), la CI exécute deux contrôles sans publication :
 
-- le job CI `Tags image release` rejoue, sur chaque PR, la vraie `docker/metadata-action` avec la configuration lue dans `docker-release.yml`, pour une stable et deux pré-releases, et exige exactement les tags du tableau ;
+- le job CI `Tags image release` rejoue la vraie `docker/metadata-action` avec la configuration lue dans `docker-release.yml`, pour une stable et deux pré-releases, et exige exactement les tags du tableau ;
 - le job CI `Vérification post-publication des tags` exerce `.github/scripts/verifier-tags-image.sh` contre des registres locaux jetables : publications conformes et fautives des deux modes, chacune avec son code de sortie exact (0 conforme, 1 non conforme, 2 lecture impossible) ; vraie connexion refusée et vrai refus d'authentification, qui doivent sortir en 2 sans déclarer aucun tag absent ; enfin la chaîne réelle `docker/build-push-action` (mêmes versions que la publication, attestation de provenance par défaut) poussée vers le registre local et vérifiée avec le digest que l'action renvoie.
 
 À chaque publication réelle, `docker-release.yml` appelle le même script : avant le push, il relève le digest des tags à préserver ; après le push, il relit `ghcr.io/zakmaf/3omar` et échoue si un tag publié manque ou ne porte pas le digest poussé, ou si un tag à préserver a changé (apparition comprise). Le résumé du run liste chaque tag, son digest et le verdict. Un registre illisible (authentification, réseau) fait échouer le script avec le code 2 et le message « Lecture du registre impossible » : il n'est jamais pris pour un tag absent. Un échec de la capture, avant le push, arrête le workflow sans rien publier. Un échec de la vérification survient après le push : l'image est publiée, l'écart de tags est à corriger par le propriétaire.
