@@ -6,7 +6,7 @@ const read = (file) => JSON.parse(readFileSync(resolve(__dirname, '../..', file)
 const { packages } = read('package-lock.json');
 const volume = process.argv[2];
 
-for (const name of ['@playwright/test', 'playwright', 'playwright-core']) {
+for (const name of ['@playwright/test', 'playwright', 'playwright-core', 'axe-core', '@axe-core/playwright']) {
     const dir = `node_modules/${name}`;
     const expected = packages?.[dir]?.version;
     let actual;

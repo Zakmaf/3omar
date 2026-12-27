@@ -45,6 +45,9 @@ docker compose exec app vendor/bin/phpunit
 
 # Vérifier le lanceur navigateur hors ligne, sans Docker
 bash tests/browser/run-test.sh
+
+# Vérifier la sélection hors ligne avec Node.js et les dépendances npm déjà installées
+node --test tests/browser/selection.test.js
 ```
 
 ## Tests navigateur (Playwright + axe)
@@ -81,18 +84,33 @@ docker run -d --name 3omar-browser-app --entrypoint php \
 docker run --rm -v "$PWD":/work -v 3omar_browser_node_modules:/work/node_modules -w /work \
   "$(tests/browser/image-playwright.sh)" npm ci
 
-# 6. Lancer la suite avec un seul worker par défaut
-./tests/browser/run.sh tests/browser/contracts
+# 6. Lancer les contrats avec un seul worker par défaut
+./tests/browser/run.sh
 
 # Cibler un seul fichier ou un seul contrat
 ./tests/browser/run.sh tests/browser/contracts/result-responsive.spec.js
 ./tests/browser/run.sh tests/browser/contracts --grep "zoom 200"
 
-# Régénérer les captures durables de docs/ux/
-./tests/browser/run.sh tests/browser/captures
-
 # Accepter une évolution voulue du squelette de la page
 ./tests/browser/run.sh tests/browser/contracts/result-structure.spec.js --update-snapshots
+```
+
+`./tests/browser/run.sh`, `npm run test:browser` et `npm run test:browser:update`
+sélectionnent uniquement les contrats, même avec un filtre large comme
+`tests/browser`. Pour cibler un fichier avec npm, placer son chemin après `--`,
+par exemple `npm run test:browser:update -- tests/browser/contracts/result-structure.spec.js`.
+Les deux instantanés JSON restent dans `tests/browser/__structure__/result-structure.spec.js/`.
+
+Pour régénérer les [neuf PNG de la page résultat](ux/122-result-layout/INVENTAIRE.md),
+lancer `./tests/browser/run.sh tests/browser/captures` ou `npm run test:browser:captures`.
+Le lanceur reconnaît `tests/browser/captures` en premier argument et transmet les
+arguments suivants à Playwright. Par défaut, les PNG remplacent ceux de
+`docs/ux/122-result-layout/`. `CAPTURE_DIR` change uniquement leur destination.
+Avec le lanceur, utiliser un chemin vu depuis le conteneur. Cette commande
+isole la capture d’impression dans le dossier temporaire `.output` du dépôt.
+
+```bash
+CAPTURE_DIR=/work/tests/browser/.output/impression ./tests/browser/run.sh tests/browser/captures --grep "capture 09"
 ```
 
 Pour reproduire la répartition de la CI à l’étape 6, lancer
@@ -123,8 +141,9 @@ distincts au démarrage. Indiquer au lanceur les valeurs correspondantes dans
 applicatif monte bien **ce** dépôt : un contrat de mise en page exécuté contre une autre
 copie du code ne prouve rien. Les versions de Playwright et d'axe sont figées par
 `package-lock.json` et l'image Playwright est épinglée. Avant de lancer le navigateur,
-le script compare les versions de `@playwright/test`, `playwright` et `playwright-core`
-installées dans le volume à celles du verrou. Si un paquet manque ou ne correspond pas,
+le script compare les versions de `@playwright/test`, `playwright`, `playwright-core`,
+`axe-core` et `@axe-core/playwright` installées dans le volume à celles du verrou.
+Si un paquet manque ou ne correspond pas,
 relancer le `npm ci` de l'étape 5 sur le volume indiqué (`NODE_MODULES_VOLUME` si
 personnalisé). Le lanceur ne réinstalle rien implicitement.
 
@@ -189,7 +208,7 @@ Vérifier les limites et les arrondis dans [les tests unitaires](../tests/Unit/)
 
 #### Garder la page publique à jour
 
-[Le registre des règles](../config/regles.php) relie chaque paramètre du moteur à la règle qui le publie, à ses sources et à la date de leur dernière lecture. La page [Règles de calcul](https://3omar.ma/documentation) en découle. [ReglesDePaieTest](../tests/Unit/ReglesDePaieTest.php) et le contrôle du contrat de l'API bloquent la CI dans ces cas :
+[Le registre des règles](../config/regles.php) relie chaque paramètre du moteur à la règle qui le publie, à ses sources et à la date de leur dernière lecture. La page [Règles de calcul](https://3omar.ma/documentation) en découle. Les guides thématiques y lisent aussi leurs références : `GuideService::GUIDES` ne cite que les ancres des règles. [ReglesDePaieTest](../tests/Unit/ReglesDePaieTest.php) et le contrôle du contrat de l'API bloquent la CI dans ces cas :
 
 | Changement | Ce que le test demande |
 |---|---|

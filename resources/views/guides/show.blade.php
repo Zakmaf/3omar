@@ -102,17 +102,17 @@
 
             <section class="section-card p-4 mb-4" aria-labelledby="guide-sources-title">
                 <h2 class="h6 fw-bold mb-3 font-display" id="guide-sources-title">{{ __('ui.guides.common.sources_title') }}</h2>
-                <div class="d-flex flex-wrap gap-2 mb-3">
-                    @foreach ($guide['sources'] as $source)
-                    <span class="badge-legal">{{ $source }}</span>
-                    @endforeach
-                </div>
                 <ul class="list-unstyled small mb-0">
-                    @foreach ($guide['docs'] as $anchor)
-                    <li class="mb-2">
-                        <a href="{{ route('documentation') }}#{{ $anchor }}" class="text-tone-link text-decoration-none">
-                            <i class="bi bi-journal-text me-2" aria-hidden="true"></i>{{ __('ui.guides.docs.'.$anchor) }}
+                    @foreach ($guide['regles'] as $ancre => $sources)
+                    <li @class(['mb-3' => ! $loop->last]) data-regle="{{ $ancre }}">
+                        <a href="{{ route('documentation') }}#{{ $ancre }}" class="text-tone-link text-decoration-none">
+                            <i class="bi bi-journal-text me-2" aria-hidden="true"></i>{{ __('ui.guides.docs.'.$ancre) }}
                         </a>
+                        <ul class="list-unstyled mb-0 ps-4">
+                            @foreach ($sources as $source)
+                            <li class="mt-2 text-tone-muted"><x-source-regle :source="$source" class="text-tone-link" /></li>
+                            @endforeach
+                        </ul>
                     </li>
                     @endforeach
                 </ul>
