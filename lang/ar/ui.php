@@ -902,6 +902,7 @@ return [
             'cotisations' => 'القاعدة: اشتراكات CNSS',
             'amo' => 'القاعدة: AMO',
             'impot' => 'القاعدة: الضريبة على الدخل',
+            'frais-professionnels' => 'القاعدة: المصاريف المهنية',
             'charges-patronales' => 'القاعدة: تكاليف المشغل',
             'remuneration' => 'القاعدة: منحة الأقدمية',
         ],
