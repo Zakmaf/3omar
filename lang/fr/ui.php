@@ -970,12 +970,13 @@ return [
             'meta_title' => 'Calcul CNSS et AMO Maroc :exercice : taux, plafond et exemple | 3omar',
             'meta_description' => 'Taux CNSS et AMO :exercice au Maroc, plafond mensuel de :cnss_plafond, parts salariale et patronale, avec un exemple chiffré au-dessus du plafond.',
             'title' => 'Calculer les cotisations CNSS et AMO au Maroc',
-            'intro' => 'La CNSS et l\'AMO sont les deux cotisations sociales obligatoires prélevées sur chaque bulletin du secteur privé. Leur différence principale : la CNSS est plafonnée, l\'AMO ne l\'est pas.',
+            'intro' => 'La CNSS et l\'AMO sont les deux cotisations sociales obligatoires du secteur privé. Dans le cas standard, le bulletin retient la part salariale de chacune. Leur différence principale : la CNSS est plafonnée, l\'AMO ne l\'est pas.',
             'explain_title' => 'Deux cotisations, deux assiettes',
             'explain' => [
                 'CNSS (prestations sociales et retraite de base) : :cnss_taux à la charge du salarié et :cnss_taux_patronal à la charge de l\'employeur, calculés sur le salaire mensuel dans la limite de :cnss_plafond.',
-                'AMO (assurance maladie obligatoire) : :amo_taux à la charge du salarié et :amo_taux_patronal à la charge de l\'employeur, calculés sur la totalité du salaire, sans plafond.',
+                'AMO (assurance maladie obligatoire), dans le cas standard : :amo_taux à la charge du salarié et :amo_taux_patronal à la charge de l\'employeur, calculés sur la totalité du salaire, sans plafond.',
                 "L'assiette retient le salaire brut imposable, hors certains avantages exonérés de cotisations. Au-delà du plafond CNSS, chaque dirham supplémentaire ne supporte plus que l'AMO côté cotisations sociales.",
+                "Aucune ligne AMO sur votre bulletin ? Choisissez « :amo_sans_prelevement » dans le calculateur : la retenue du salarié passe à zéro et la part de l'employeur reste supposée au taux standard. L'exonération partielle de l'employeur est un autre cas, à déclarer séparément. Une ligne absente ne suffit pas à l'établir.",
             ],
             'example_intro' => "Salaire de base de :salaire_base par mois avec :annees ans d'ancienneté : le salaire dépasse le plafond CNSS, ce qui montre l'effet du plafonnement.",
             'limits' => [

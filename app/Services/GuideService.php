@@ -140,6 +140,8 @@ class GuideService
             'cnss_plafond' => $this->money(config('payroll.cnss.plafond')),
             'amo_taux' => $this->pct(config('payroll.amo.taux')),
             'amo_taux_patronal' => $this->pct(config('payroll.amo.taux_patronal')),
+            // Choix du formulaire, cité tel qu'il s'affiche.
+            'amo_sans_prelevement' => __('ui.calculator.amo_sans_prelevement'),
             'exercice' => (string) $this->exercices->defaut(),
             'fp_taux' => $this->pct(config('payroll.frais_pro.taux')),
             'fp_plafond' => $this->money($this->exercices->plafondFraisProMensuel($this->exercices->defaut())),
