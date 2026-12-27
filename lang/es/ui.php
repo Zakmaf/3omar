@@ -206,7 +206,6 @@ return [
         'cnss_exempt_help' => 'Estas primas se pagan y tributan, pero no entran en la base de CNSS y AMO.',
         'cnss_exempt_label' => 'Primas sujetas al IR, excluidas de CNSS y AMO',
         'cnss_exempt_consolidated_help' => 'Total mensual, para los casos que la lista anterior no cubre. Para el Aíd o la vuelta al cole, elige «Ayuda social puntual».',
-        'insurance_section_heading' => 'Seguros del empleador',
         'assurance_at_label' => 'Seguro de accidentes de trabajo',
         'assurance_at_help' => 'No afecta a tu neto. La tasa depende del sector de actividad.',
         'assurance_rc_pro_label' => 'Seguro de responsabilidad civil profesional',
@@ -362,7 +361,6 @@ return [
         'family_deduction' => 'Ded. cargas familiares',
         'family_deduction_detail' => ':count persona(s) × :amount MAD/año, tope :ceiling MAD/año, ÷ :months',
         'ir_net_withheld' => 'IR neto retenido en origen',
-        'allowance_line' => ':label',
         'exempt' => 'Sin IR',
         'mutual_employee' => 'Seguro de salud — parte empleado',
         'prevoyance_employee' => 'Previsión, parte empleado',
@@ -720,8 +718,6 @@ return [
         'source_published_on' => 'Texto publicado el',
         'effective_date' => 'Fecha de efecto del ejercicio',
         'reference' => 'Referencia IR',
-        'choose' => 'Elegir un ejercicio fiscal',
-        'not_calculable' => 'no calculable',
         'form_help' => 'Reglas aplicables a las rentas devengadas a partir del :date. Los años siguientes no son nóminas completas, solo una trayectoria de la escala.',
         'unsupported' => 'El ejercicio :exercice no es calculable.',
         'unsupported_next' => 'El próximo envío se calculará en :exercice.',
@@ -863,7 +859,6 @@ return [
     'guides' => [
         'common' => [
             'eyebrow' => 'Guía de nómina Marruecos :exercice',
-            'footer_heading' => 'Guías',
             'example_eyebrow' => 'Ejemplo numérico',
             'example_title' => 'Un caso concreto, línea por línea',
             'example_note' => 'Importes calculados en directo por el motor de 3omar. El botón siguiente rellena la calculadora con los mismos valores.',
