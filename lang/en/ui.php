@@ -897,12 +897,13 @@ return [
             'meta_title' => 'Morocco CNSS and AMO calculation :exercice: rates, ceiling and example | 3omar',
             'meta_description' => 'CNSS and AMO rates in Morocco for :exercice, monthly ceiling of :cnss_plafond, employee and employer shares, with a worked example above the ceiling.',
             'title' => 'Calculate CNSS and AMO contributions in Morocco',
-            'intro' => 'CNSS and AMO are the two mandatory social contributions deducted on every private-sector payslip. The main difference: CNSS is capped, AMO is not.',
+            'intro' => 'CNSS and AMO are the two mandatory social contributions in the private sector. In the standard case, the payslip deducts the employee share of each. The main difference: CNSS is capped, AMO is not.',
             'explain_title' => 'Two contributions, two bases',
             'explain' => [
                 'CNSS (social benefits and basic pension): :cnss_taux paid by the employee and :cnss_taux_patronal paid by the employer, calculated on monthly salary up to :cnss_plafond.',
-                'AMO (mandatory health insurance): :amo_taux paid by the employee and :amo_taux_patronal paid by the employer, calculated on the full salary, with no ceiling.',
+                'AMO (mandatory health insurance), in the standard case: :amo_taux paid by the employee and :amo_taux_patronal paid by the employer, calculated on the full salary, with no ceiling.',
                 'The base is taxable gross salary, excluding certain contribution-exempt benefits. Above the CNSS ceiling, each extra dirham only bears AMO among social contributions.',
+                'No AMO line on your payslip? Choose “:amo_sans_prelevement” in the calculator: the employee deduction drops to zero and the employer share is still assumed at the standard rate. The employer’s partial exemption is a separate case, to be reported on its own. A missing line is not enough to establish it.',
             ],
             'example_intro' => 'Base salary of :salaire_base per month with :annees years of seniority: the salary exceeds the CNSS ceiling, which shows the effect of the cap.',
             'limits' => [

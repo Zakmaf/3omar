@@ -957,12 +957,13 @@ return [
             'meta_title' => 'Cálculo CNSS y AMO Marruecos :exercice: tasas, tope y ejemplo | 3omar',
             'meta_description' => 'Tasas CNSS y AMO :exercice en Marruecos, tope mensual de :cnss_plafond, partes del empleado y del empleador, con un ejemplo por encima del tope.',
             'title' => 'Calcular las cotizaciones CNSS y AMO en Marruecos',
-            'intro' => 'La CNSS y la AMO son las dos cotizaciones sociales obligatorias retenidas en cada nómina del sector privado. La diferencia principal: la CNSS tiene tope, la AMO no.',
+            'intro' => 'La CNSS y la AMO son las dos cotizaciones sociales obligatorias del sector privado. En el caso estándar, la nómina retiene la parte del empleado de cada una. La diferencia principal: la CNSS tiene tope, la AMO no.',
             'explain_title' => 'Dos cotizaciones, dos bases',
             'explain' => [
                 'CNSS (prestaciones sociales y jubilación básica): :cnss_taux a cargo del empleado y :cnss_taux_patronal a cargo del empleador, calculados sobre el salario mensual hasta :cnss_plafond.',
-                'AMO (seguro médico obligatorio): :amo_taux a cargo del empleado y :amo_taux_patronal a cargo del empleador, calculados sobre la totalidad del salario, sin tope.',
+                'AMO (seguro médico obligatorio), en el caso estándar: :amo_taux a cargo del empleado y :amo_taux_patronal a cargo del empleador, calculados sobre la totalidad del salario, sin tope.',
                 'La base es el salario bruto imponible, sin ciertas ventajas exentas de cotización. Por encima del tope CNSS, cada dírham adicional solo soporta la AMO en cuanto a cotizaciones sociales.',
+                '¿No hay línea de AMO en tu nómina? Elige «:amo_sans_prelevement» en la calculadora: la retención del empleado pasa a cero y la parte del empleador se sigue suponiendo a la tasa estándar. La exención parcial del empleador es otro caso, que se indica por separado. Una línea ausente no basta para acreditarla.',
             ],
             'example_intro' => 'Salario base de :salaire_base al mes con :annees años de antigüedad: el salario supera el tope CNSS, lo que muestra el efecto del tope.',
             'limits' => [

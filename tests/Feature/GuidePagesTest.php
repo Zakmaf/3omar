@@ -136,6 +136,27 @@ class GuidePagesTest extends TestCase
             ->assertDontSee("6\u{00A0}000,00 MAD");
     }
 
+    /** Les deux taux valent pour le cas standard. Une retenue absente a son propre choix (#491). */
+    public function test_cnss_amo_guide_separates_the_standard_case_from_a_missing_deduction(): void
+    {
+        $guide = GuideService::GUIDES['cnss-amo-maroc'];
+        $resultat = app(PayrollCalculatorService::class)->calculer(app(SimulationProfileService::class)->find($guide['profil'])['input']);
+        $generalisations = ['fr' => 'sur chaque bulletin', 'en' => 'on every', 'ar' => 'من كل كشف أجر', 'es' => 'en cada nómina'];
+        $standard = ['fr' => 'cas standard', 'en' => 'standard case', 'ar' => 'الحالة العادية', 'es' => 'caso estándar'];
+
+        foreach (array_keys(config('app.supported_locales')) as $locale) {
+            $this->withSession(['locale' => $locale])->get('/cnss-amo-maroc')->assertOk()
+                ->assertDontSee($generalisations[$locale])
+                ->assertSee(__('ui.guides.cnss_amo.intro', [], $locale))
+                ->assertSee(__('ui.calculator.amo_sans_prelevement', [], $locale))
+                ->assertSee(route('documentation').'#amo', false)
+                ->assertSee(number_format($resultat['cotisation_amo'], 2, ',', "\u{00A0}").__('ui.result.unit_mad_month', [], $locale));
+
+            $this->assertStringContainsString($standard[$locale], __('ui.guides.cnss_amo.intro', [], $locale));
+            $this->assertStringContainsString($standard[$locale], __('ui.guides.cnss_amo.explain', [], $locale)[1]);
+        }
+    }
+
     public function test_seniority_guide_lists_configured_brackets(): void
     {
         $response = $this->get('/prime-anciennete-maroc')->assertOk();
