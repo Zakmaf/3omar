@@ -188,7 +188,6 @@ return [
         'cnss_exempt_help' => 'These bonuses are paid and taxable, but they do not enter the CNSS and AMO base.',
         'cnss_exempt_label' => 'Bonuses subject to income tax, excluded from CNSS and AMO',
         'cnss_exempt_consolidated_help' => 'Monthly total, for cases the list above does not cover. For Eid or back to school, choose “One-off social aid” instead.',
-        'insurance_section_heading' => 'Employer insurance',
         'assurance_at_label' => 'Work accident insurance',
         'assurance_at_help' => 'Does not affect your net pay. The rate depends on the industry.',
         'assurance_rc_pro_label' => 'Professional liability insurance',
@@ -313,7 +312,6 @@ return [
         'family_deduction' => 'Family dependents ded.',
         'family_deduction_detail' => ':count person(s) × :amount MAD/year, cap :ceiling MAD/year, ÷ :months',
         'ir_net_withheld' => 'Net IR withheld at source',
-        'allowance_line' => ':label',
         'exempt' => 'No income tax',
         'mutual_employee' => 'Health insurance — employee share',
         'prevoyance_employee' => 'Protection cover, employee share',
@@ -671,8 +669,6 @@ return [
         'source_published_on' => 'Text published on',
         'effective_date' => 'Tax year effective date',
         'reference' => 'Income tax reference',
-        'choose' => 'Choose a tax year',
-        'not_calculable' => 'not calculable',
         'form_help' => 'Rules applicable to income earned from :date. Later years are not full payslips, only a tax schedule path.',
         'unsupported' => 'Tax year :exercice cannot be calculated.',
         'unsupported_next' => 'The next submission will be calculated in :exercice.',
@@ -803,7 +799,6 @@ return [
     'guides' => [
         'common' => [
             'eyebrow' => 'Morocco payroll guide :exercice',
-            'footer_heading' => 'Guides',
             'example_eyebrow' => 'Worked example',
             'example_title' => 'A concrete case, line by line',
             'example_note' => 'Amounts calculated live by the 3omar engine. The button below fills in the calculator with the same values.',

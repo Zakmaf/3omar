@@ -218,7 +218,6 @@ return [
         'cnss_exempt_help' => 'Ces primes sont versées et imposables, mais elles n’entrent pas dans l’assiette CNSS et AMO.',
         'cnss_exempt_label' => 'Primes soumises à l’IR, exclues de la CNSS et de l’AMO',
         'cnss_exempt_consolidated_help' => 'Total mensuel, pour les cas que la liste ci-dessus ne couvre pas. Pour l’Aïd ou la rentrée, choisissez plutôt « Aide sociale ponctuelle ».',
-        'insurance_section_heading' => 'Assurances employeur',
         'assurance_at_label' => 'Assurance accident du travail',
         'assurance_at_help' => 'N’affecte pas votre net. Le taux dépend du secteur d’activité.',
         'assurance_rc_pro_label' => 'Assurance RC professionnelle',
@@ -374,7 +373,6 @@ return [
         'family_deduction' => 'Déd. charges de famille',
         'family_deduction_detail' => ':count personne(s) × :amount MAD/an, plafond :ceiling MAD/an, ÷ :months',
         'ir_net_withheld' => 'IR net retenu à la source',
-        'allowance_line' => ':label',
         'exempt' => 'Hors IR',
         'mutual_employee' => 'Mutuelle — part salarié',
         'prevoyance_employee' => 'Prévoyance, part salarié',
@@ -732,8 +730,6 @@ return [
         'source_published_on' => 'Texte publié le',
         'effective_date' => "Date d'effet de l'exercice",
         'reference' => 'Référence IR',
-        'choose' => 'Choisir un exercice fiscal',
-        'not_calculable' => 'non calculable',
         'form_help' => 'Règles applicables aux revenus acquis à compter du :date. Les années suivantes ne sont pas des bulletins complets, seulement une trajectoire du barème.',
         'unsupported' => "L'exercice :exercice n'est pas calculable.",
         'unsupported_next' => 'La prochaine soumission sera calculée en :exercice.',
@@ -872,7 +868,6 @@ return [
     'guides' => [
         'common' => [
             'eyebrow' => 'Guide paie Maroc :exercice',
-            'footer_heading' => 'Guides',
             'example_eyebrow' => 'Exemple chiffré',
             'example_title' => 'Un cas concret, ligne par ligne',
             'example_note' => 'Montants calculés en direct par le moteur de 3omar. Le bouton ci-dessous remplit le calculateur avec les mêmes valeurs.',

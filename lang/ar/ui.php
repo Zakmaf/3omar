@@ -206,7 +206,6 @@ return [
         'cnss_exempt_help' => 'هذه المنح تُدفع وتخضع للضريبة، لكنها لا تدخل في أساس CNSS وAMO.',
         'cnss_exempt_label' => 'منح خاضعة للضريبة على الدخل ومستثناة من CNSS وAMO',
         'cnss_exempt_consolidated_help' => 'المجموع الشهري، للحالات التي لا تشملها اللائحة أعلاه. بالنسبة إلى العيد أو الدخول المدرسي، اختر «مساعدة اجتماعية ظرفية».',
-        'insurance_section_heading' => 'تأمينات المشغل',
         'assurance_at_label' => 'التأمين عن حوادث الشغل',
         'assurance_at_help' => 'لا يؤثر على أجرك الصافي. تختلف النسبة حسب قطاع النشاط.',
         'assurance_rc_pro_label' => 'تأمين المسؤولية المدنية المهنية',
@@ -362,7 +361,6 @@ return [
         'family_deduction' => 'خصم الأعباء العائلية',
         'family_deduction_detail' => ':count شخص(أشخاص) × :amount درهم/سنة، بسقف :ceiling درهم/سنة، ÷ :months',
         'ir_net_withheld' => 'الضريبة الصافية المقتطعة من المنبع',
-        'allowance_line' => ':label',
         'exempt' => 'دون ضريبة',
         'mutual_employee' => 'التعاضدية — حصة الأجير',
         'prevoyance_employee' => 'الاحتياط، حصة الأجير',
@@ -720,8 +718,6 @@ return [
         'source_published_on' => 'تاريخ نشر النص',
         'effective_date' => 'تاريخ سريان السنة المالية',
         'reference' => 'مرجع الضريبة على الدخل',
-        'choose' => 'اختر سنة مالية',
-        'not_calculable' => 'غير قابل للحساب',
         'form_help' => 'قواعد مطبقة على الدخول المكتسبة ابتداء من :date. السنوات اللاحقة ليست بيانات أجر كاملة، بل مجرد مسار للجدول.',
         'unsupported' => 'السنة المالية :exercice غير قابلة للحساب.',
         'unsupported_next' => 'سيُحسب الإرسال المقبل في :exercice.',
@@ -863,7 +859,6 @@ return [
     'guides' => [
         'common' => [
             'eyebrow' => 'دليل الأجور بالمغرب :exercice',
-            'footer_heading' => 'أدلة',
             'example_eyebrow' => 'مثال رقمي',
             'example_title' => 'حالة ملموسة، سطرا بسطر',
             'example_note' => 'مبالغ محسوبة مباشرة بمحرك 3omar. يملأ الزر أدناه الحاسبة بالقيم نفسها.',
