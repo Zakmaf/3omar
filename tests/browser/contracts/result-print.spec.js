@@ -41,7 +41,8 @@ for (const locale of ['fr', 'en', 'ar', 'es']) {
         expect(pages(await imprimer(page, `${locale}-courant`)), 'cas courant').toBe(1);
 
         await openResultPage(page, { locale, fields: CHARGE });
-        expect(pages(await imprimer(page, `${locale}-charge`)), 'cas chargé').toBeLessThanOrEqual(2);
+        const nombrePages = pages(await imprimer(page, `${locale}-charge`));
+        expect([1, 2], `Le PDF du cas chargé (${locale}) doit contenir 1 ou 2 pages (décompte obtenu = ${nombrePages})`).toContain(nombrePages);
     });
 }
 
