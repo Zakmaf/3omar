@@ -8,7 +8,7 @@ const { scripts } = require('../../package.json');
 const root = resolve(__dirname, '../..');
 const contracts = readdirSync(resolve(__dirname, 'contracts'), { recursive: true })
     .filter(file => file.endsWith('.spec.js'))
-    .map(file => `contracts/${file}`).sort();
+    .sort();
 
 // Rejouer les arguments des scripts npm avec le binaire local, sans navigateur.
 function list(script, args = [], captureDir) {
@@ -20,6 +20,8 @@ function list(script, args = [], captureDir) {
         cwd: root, encoding: 'utf8', env: { ...process.env, CAPTURE_DIR: captureDir },
     });
     const { config, suites } = JSON.parse(output);
+    const directory = script === 'test:browser:captures' ? 'captures' : 'contracts';
+    assert.equal(config.rootDir, resolve(__dirname, directory));
     if (script === 'test:browser:update') {
         assert.equal(config.updateSnapshots, 'changed');
     }
@@ -44,15 +46,15 @@ for (const script of ['test:browser', 'test:browser:update']) {
     });
 
     test(`${script} accepte un fichier seul`, () => {
-        const file = 'contracts/result-structure.spec.js';
-        assert.deepEqual(files(list(script, [`tests/browser/${file}`])), [file]);
+        const file = 'result-structure.spec.js';
+        assert.deepEqual(files(list(script, [`tests/browser/contracts/${file}`])), [file]);
     });
 }
 
 for (const captureDir of [undefined, 'ailleurs']) {
     test(`test:browser:captures sélectionne les neuf PNG ${captureDir ? 'avec' : 'sans'} CAPTURE_DIR`, () => {
         const suites = list('test:browser:captures', [], captureDir);
-        assert.deepEqual(files(suites), ['captures/result-captures.spec.js']);
+        assert.deepEqual(files(suites), ['result-captures.spec.js']);
         const png = readdirSync(resolve(root, 'docs/ux/122-result-layout')).filter(file => file.endsWith('.png'));
         assert.equal(png.length, 9);
         assert.deepEqual(suites[0].specs.map(spec => spec.title).sort(),

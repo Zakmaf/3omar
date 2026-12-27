@@ -14,10 +14,12 @@ const { defineConfig, devices } = require('@playwright/test');
 const baseURL = process.env.BROWSER_BASE_URL || 'http://127.0.0.1:49222';
 
 module.exports = defineConfig({
-    testDir: __dirname,
-    testMatch: 'contracts/**/*.spec.js',
+    // Un glob seul peut aussi correspondre à un dossier parent du dépôt.
+    testDir: `${__dirname}/contracts`,
+    testMatch: '**/*.spec.js',
     outputDir: `${__dirname}/.output`,
-    snapshotPathTemplate: '{testDir}/__structure__/{testFileName}/{arg}{ext}',
+    snapshotDir: __dirname,
+    snapshotPathTemplate: '{snapshotDir}/__structure__/{testFileName}/{arg}{ext}',
 
     // Un worker en local. La CI répartit les fichiers entre deux workers.
     // Les tests de chaque fichier restent séquentiels.
