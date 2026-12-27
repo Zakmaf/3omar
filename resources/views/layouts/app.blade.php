@@ -452,16 +452,6 @@
                 flex-wrap: wrap;
             }
         }
-        @media (max-width: 576px) {
-            .mobile-sticky {
-                position: sticky;
-                bottom: .75rem;
-                z-index: 1020;
-            }
-            .mobile-sticky .btn {
-                width: 100%;
-            }
-        }
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after {
                 scroll-behavior: auto !important;
