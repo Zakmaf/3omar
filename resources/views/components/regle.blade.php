@@ -17,11 +17,7 @@
         <div class="regle-sources small text-tone-muted" data-sources>
             <span><i class="bi bi-patch-check me-1" aria-hidden="true"></i>{{ __('ui.documentation.verified') }} <time datetime="{{ $regle['verifiee_le'] }}">{{ $regle['verifiee_libelle'] }}</time></span>
             @foreach ($regle['sources'] as $source)
-            @if ($source['url'])
-            <a href="{{ $source['url'] }}" target="_blank" rel="noopener noreferrer" lang="fr" dir="ltr">{{ $source['titre'] }}</a>
-            @else
-            <span lang="fr" dir="ltr">{{ $source['titre'] }}</span>
-            @endif
+            <x-source-regle :source="$source" />
             @endforeach
         </div>
     </div>

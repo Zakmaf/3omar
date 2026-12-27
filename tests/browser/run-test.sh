@@ -39,11 +39,13 @@ case "$*" in
     "run "*)
         shift
         volume=''
+        unset CAPTURE_DIR
         while [ "$#" -gt 0 ]; do
             case "$1" in
                 -v) case "$2" in *:/work/node_modules) volume="${2%:*}" ;; esac; shift 2 ;;
                 --rm|--init) shift ;;
-                --label|--network|-e|-w) shift 2 ;;
+                -e) export "$2"; shift 2 ;;
+                --label|--network|-w) shift 2 ;;
                 *) shift; break ;; # image Playwright
             esac
         done
@@ -81,7 +83,8 @@ if [ -f "${REPO_ROOT}/tests/browser/check-installed-versions.js" ]; then
 fi
 cat > "${T}/work/node_modules/.bin/playwright" <<'DOUBLURE'
 #!/usr/bin/env bash
-printf '%s\n' "$*" >> "${FAUX_J}/runner"
+# Une ligne par lancement. %q conserve les espaces dans chaque argument.
+{ printf '%q ' "${CAPTURE_DIR:-}" "$@"; echo; } >> "${FAUX_J}/runner"
 DOUBLURE
 chmod +x "${T}/work/node_modules/.bin/playwright"
 
@@ -113,30 +116,38 @@ verifier() {
     echo "ECHEC [$1] $2 : attendu $4, obtenu $3" >&2
 }
 
-# cas <nom> <url, vide = defaut> <port publie> <montage> <http> <code> <runner> <requetes http>
-cas() {
-    local nom="$1" url="$2" port="$3" montage="$4" http="$5" code refus=absent avant="${echecs}"
-    local mode="${9:-conforme}" volume="${10:-3omar_browser_node_modules}"
-    paquets_simules "${mode}"
+lancer() {
+    local url="$1" port="$2" montage="$3" http="$4" volume="$5"
+    shift 5
     rm -f "${T}/j/runner" "${T}/j/curl" "${T}/j/inattendu" "${T}/j/stderr"
 
-    set +e
     env -u APP_CONTAINER -u BROWSER_BASE_URL -u PLAYWRIGHT_IMAGE ${url:+"BROWSER_BASE_URL=${url}"} \
         NODE_MODULES_VOLUME="${volume}" FAUX_VOLUME="${volume}" FAUX_TRAVAIL="${T}/work" \
         PATH="${T}/bin:${PATH}" FAUX_J="${T}/j" \
         FAUX_MONTAGE="${montage}" FAUX_PORT="${port}" FAUX_HTTP="${http}" \
-        bash "${LANCEUR}" tests/browser/contracts > /dev/null 2> "${T}/j/stderr" < /dev/null
-    code=$?
-    set -e
+        bash "${LANCEUR}" "$@" > /dev/null 2> "${T}/j/stderr" < /dev/null
+}
+
+verifier_commande() {
+    local nom="$1" config="$2"
+    shift 2
+    verifier "${nom}" commande "$(cat "${T}/j/runner")" \
+        "$(printf '%q ' "${CAPTURE_DIR:-}" test "--config=tests/browser/${config}" "$@")"
+}
+
+# cas <nom> <url, vide = defaut> <port publie> <montage> <http> <code> <runner> <requetes http>
+cas() {
+    local nom="$1" code=0 refus=absent avant="${echecs}"
+    local mode="${9:-conforme}" volume="${10:-3omar_browser_node_modules}"
+    paquets_simules "${mode}"
+    lancer "$2" "$3" "$4" "$5" "${volume}" tests/browser/contracts || code=$?
 
     verifier "${nom}" appels_docker_inattendus "$(lignes "${T}/j/inattendu")" 0
     verifier "${nom}" code_de_sortie "${code}" "$6"
     verifier "${nom}" lancements_runner "$(lignes "${T}/j/runner")" "$7"
     verifier "${nom}" requetes_http "$(lignes "${T}/j/curl")" "$8"
     if [ "$7" = 1 ]; then
-        local transmission=absente
-        grep -qxF 'test --config=tests/browser/playwright.config.js tests/browser/contracts' "${T}/j/runner" && transmission=presente
-        verifier "${nom}" arguments_transmis "${transmission}" presente
+        verifier_commande "${nom}" playwright.config.js tests/browser/contracts
     fi
     if [ "$7" = 0 ]; then
         grep -q '^ERREUR: ' "${T}/j/stderr" && refus=present
@@ -176,8 +187,31 @@ cas axe_core_ancien              "" 49222 "${REPO_ROOT}" 200 1 0 1 ancien:axe-co
 cas axe_playwright_absent        "" 49222 "${REPO_ROOT}" 200 1 0 1 absent:@axe-core/playwright volume-incomplet
 cas axe_playwright_ancien        "" 49222 "${REPO_ROOT}" 200 1 0 1 ancien:@axe-core/playwright volume-ancien
 
+selection() {
+    local nom="$1" config="$2" avant="${echecs}" code=0
+    shift 2
+    lancer "" 49222 "${REPO_ROOT}" 200 volume-local "$@" || code=$?
+    verifier "${nom}" code_de_sortie "${code}" 0
+    if [ "${config}" = playwright.captures.config.js ]; then
+        shift
+    fi
+    verifier_commande "${nom}" "${config}" "$@"
+    if [ "${echecs}" = "${avant}" ]; then
+        echo "ok   [${nom}]"
+    fi
+}
+
+paquets_simules conforme
+unset CAPTURE_DIR
+selection sans_argument playwright.config.js
+CAPTURE_DIR=/work/autre selection filtre_large playwright.config.js --workers=2 tests/browser
+selection valeur_option playwright.config.js --grep tests/browser/captures
+selection fichier playwright.config.js tests/browser/contracts/result-structure.spec.js --update-snapshots
+selection captures playwright.captures.config.js tests/browser/captures
+CAPTURE_DIR="/work/autre dossier" selection captures_options playwright.captures.config.js tests/browser/captures --grep "capture 09"
+
 if [ "${echecs}" -ne 0 ]; then
-    echo "14 cas, ${echecs} assertion(s) en echec." >&2
+    echo "20 cas, ${echecs} assertion(s) en echec." >&2
     exit 1
 fi
-echo "14 cas, toutes les assertions passent."
+echo "20 cas, toutes les assertions passent."

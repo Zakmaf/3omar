@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Arr;
+
 /**
  * Pages éditoriales thématiques (issue #117).
  *
@@ -10,7 +12,8 @@ namespace App\Services;
  * chiffré n'est jamais écrit à la main : il est produit par le moteur de calcul
  * à partir d'un profil de SimulationProfileService, si bien que le bouton
  * « reproduire cet exemple » préremplit exactement les mêmes valeurs. Les taux
- * et plafonds cités dans le texte sont lus depuis config/payroll.php.
+ * et plafonds cités dans le texte sont lus depuis config/payroll.php. Les
+ * références viennent du registre config/regles.php : `regles` liste ses ancres.
  *
  * Les textes vivent dans lang/*\/ui.php sous ui.guides.<key>.
  */
@@ -27,8 +30,7 @@ class GuideService
             'rows' => ['salaire_base', 'prime_anciennete', 'salaire_brut_total', 'cotisation_cnss', 'cotisation_amo', 'frais_pro', 'ir_net', 'salaire_net'],
             'highlight' => 'salaire_net',
             'facts' => ['cnss_employee', 'amo_employee', 'professional_expenses', 'smig'],
-            'docs' => ['cotisations', 'impot'],
-            'sources' => ['Dahir 1-72-184', 'Loi 65-00', 'Art. 59-I-A CGI', 'Art. 247-XXXXVII CGI'],
+            'regles' => ['cotisations', 'amo', 'impot', 'frais-professionnels'],
         ],
         'cout-employeur-maroc' => [
             'key' => 'cout_employeur',
@@ -37,8 +39,7 @@ class GuideService
             'rows' => ['salaire_brut_total', 'cout_cnss_patronal', 'cout_amo_patronal', 'cout_af_patronal', 'cout_tfp_patronal', 'cout_total_employeur', 'salaire_net'],
             'highlight' => 'cout_total_employeur',
             'facts' => ['cnss_employer', 'amo_employer', 'family_allowances', 'tfp'],
-            'docs' => ['charges-patronales'],
-            'sources' => ['Dahir 1-72-184', 'Loi 65-00', 'Code du Travail'],
+            'regles' => ['cotisations', 'amo', 'charges-patronales'],
         ],
         'cnss-amo-maroc' => [
             'key' => 'cnss_amo',
@@ -47,8 +48,7 @@ class GuideService
             'rows' => ['sbi', 'assiette_cnss', 'cotisation_cnss', 'cotisation_amo', 'cout_cnss_patronal', 'cout_amo_patronal'],
             'highlight' => 'cotisation_cnss',
             'facts' => ['cnss_employee', 'cnss_employer', 'amo_employee', 'amo_employer'],
-            'docs' => ['cotisations', 'amo'],
-            'sources' => ['Dahir 1-72-184', 'Loi 65-00'],
+            'regles' => ['cotisations', 'amo'],
         ],
         'prime-anciennete-maroc' => [
             'key' => 'prime_anciennete',
@@ -57,8 +57,7 @@ class GuideService
             'rows' => ['salaire_base', 'nb_annees_anciennete', 'taux_anciennete', 'prime_anciennete', 'sbi'],
             'highlight' => 'prime_anciennete',
             'facts' => ['seniority_brackets'],
-            'docs' => ['remuneration'],
-            'sources' => ['Art. 350 Code du Travail'],
+            'regles' => ['remuneration'],
         ],
     ];
 
@@ -67,6 +66,7 @@ class GuideService
         private SimulationProfileService $profiles,
         private ExercicesFiscaux $exercices,
         private SimulationCodec $codec,
+        private ReglesDePaie $regles,
     ) {}
 
     /**
@@ -101,7 +101,7 @@ class GuideService
         $input = $this->exercices->avecExercice($this->profiles->find($guide['profil'])['input']);
         $result = $this->calculator->calculer($input);
 
-        // Les clés calculées (facts) remplacent leur définition brute.
+        // Les clés calculées (facts, regles) remplacent leur définition brute.
         return array_merge($guide, [
             'slug' => $slug,
             'exercice' => $input['exercice'],
@@ -118,6 +118,10 @@ class GuideService
                 'highlight' => $row === $guide['highlight'],
             ], $guide['rows']),
             'facts' => $this->facts($guide['facts']),
+            'regles' => array_map(
+                fn (array $regle): array => $regle['sources'],
+                Arr::only($this->regles->toutes(), $guide['regles']),
+            ),
             'related' => array_values(array_filter(
                 $this->links(),
                 fn (array $link) => $link['slug'] !== $slug,
@@ -140,6 +144,8 @@ class GuideService
             'cnss_plafond' => $this->money(config('payroll.cnss.plafond')),
             'amo_taux' => $this->pct(config('payroll.amo.taux')),
             'amo_taux_patronal' => $this->pct(config('payroll.amo.taux_patronal')),
+            // Choix du formulaire, cité tel qu'il s'affiche.
+            'amo_sans_prelevement' => __('ui.calculator.amo_sans_prelevement'),
             'exercice' => (string) $this->exercices->defaut(),
             'fp_taux' => $this->pct(config('payroll.frais_pro.taux')),
             'fp_plafond' => $this->money($this->exercices->plafondFraisProMensuel($this->exercices->defaut())),

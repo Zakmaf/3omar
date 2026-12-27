@@ -15,7 +15,8 @@
 #   NODE_MODULES_VOLUME    volume docker des dependances npm
 #   CAPTURE_DIR            sortie des captures, chemin vu depuis le conteneur (/work/...)
 #
-# Tout argument supplementaire est transmis a `playwright test`.
+# Seul le premier argument tests/browser/captures demande les PNG durables.
+# Les autres arguments sont transmis a `playwright test`.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -67,6 +68,12 @@ echo "Application  : ${BROWSER_BASE_URL} (conteneur ${APP_CONTAINER})"
 echo "Navigateur   : ${PLAYWRIGHT_IMAGE}"
 echo
 
+CONFIG=tests/browser/playwright.config.js
+if [[ "${1:-}" == tests/browser/captures ]]; then
+    CONFIG=tests/browser/playwright.captures.config.js
+    shift
+fi
+
 # 5. Vérifier les paquets dans le volume réellement utilisé, puis lancer le
 #    binaire local dans le même conteneur (jamais de téléchargement npx).
 exec docker run --rm --init --network host \
@@ -81,5 +88,5 @@ exec docker run --rm --init --network host \
     bash -c '
         node tests/browser/check-installed-versions.js "$1" || exit $?
         shift
-        exec ./node_modules/.bin/playwright test --config=tests/browser/playwright.config.js "$@"
-    ' run-playwright "${NODE_MODULES_VOLUME}" "$@"
+        exec ./node_modules/.bin/playwright test "$@"
+    ' run-playwright "${NODE_MODULES_VOLUME}" --config="${CONFIG}" "$@"
