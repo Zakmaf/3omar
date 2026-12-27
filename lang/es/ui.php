@@ -897,6 +897,7 @@ return [
             'cotisations' => 'Regla: cotizaciones CNSS',
             'amo' => 'Regla: AMO',
             'impot' => 'Regla: impuesto sobre la renta',
+            'frais-professionnels' => 'Regla: gastos profesionales',
             'charges-patronales' => 'Regla: cargas patronales',
             'remuneration' => 'Regla: prima de antigüedad',
         ],

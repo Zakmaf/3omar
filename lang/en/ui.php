@@ -837,6 +837,7 @@ return [
             'cotisations' => 'Rule: CNSS contributions',
             'amo' => 'Rule: AMO',
             'impot' => 'Rule: income tax',
+            'frais-professionnels' => 'Rule: professional expenses',
             'charges-patronales' => 'Rule: employer contributions',
             'remuneration' => 'Rule: seniority bonus',
         ],

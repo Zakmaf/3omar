@@ -906,6 +906,7 @@ return [
             'cotisations' => 'Règle : cotisations CNSS',
             'amo' => 'Règle : AMO',
             'impot' => 'Règle : impôt sur le revenu',
+            'frais-professionnels' => 'Règle : frais professionnels',
             'charges-patronales' => 'Règle : charges patronales',
             'remuneration' => "Règle : prime d'ancienneté",
         ],
