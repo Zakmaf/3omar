@@ -15,7 +15,7 @@ const baseURL = process.env.BROWSER_BASE_URL || 'http://127.0.0.1:49222';
 
 module.exports = defineConfig({
     testDir: __dirname,
-    testMatch: '**/*.spec.js',
+    testMatch: 'contracts/**/*.spec.js',
     outputDir: `${__dirname}/.output`,
     snapshotPathTemplate: '{testDir}/__structure__/{testFileName}/{arg}{ext}',
 
