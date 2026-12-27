@@ -190,7 +190,7 @@ Vérifier les limites et les arrondis dans [les tests unitaires](../tests/Unit/)
 
 #### Garder la page publique à jour
 
-[Le registre des règles](../config/regles.php) relie chaque paramètre du moteur à la règle qui le publie, à ses sources et à la date de leur dernière lecture. La page [Règles de calcul](https://3omar.ma/documentation) en découle. [ReglesDePaieTest](../tests/Unit/ReglesDePaieTest.php) et le contrôle du contrat de l'API bloquent la CI dans ces cas :
+[Le registre des règles](../config/regles.php) relie chaque paramètre du moteur à la règle qui le publie, à ses sources et à la date de leur dernière lecture. La page [Règles de calcul](https://3omar.ma/documentation) en découle. Les guides thématiques y lisent aussi leurs références : `GuideService::GUIDES` ne cite que les ancres des règles. [ReglesDePaieTest](../tests/Unit/ReglesDePaieTest.php) et le contrôle du contrat de l'API bloquent la CI dans ces cas :
 
 | Changement | Ce que le test demande |
 |---|---|
