@@ -56,6 +56,8 @@ for (const [reason, detail] of [
     ['sous forme de chaîne', 'low'],
     ['sous forme de tableau', [{ severity: 'low' }]],
     ['vide', {}],
+    ['avec un nom de paquet vide', { '': { severity: 'low' } }],
+    ['avec un nom de paquet blanc', { ' \t ': { severity: 'low' } }],
     ['avec un paquet nul', { exemple: null }],
     ['avec un paquet sans gravité', { exemple: {} }],
     ['avec une gravité inconnue', { exemple: { severity: 'unknown' } }],
@@ -65,6 +67,14 @@ for (const [reason, detail] of [
         assert.equal(audit({ low: 1, total: 1 }, detail).code, 2);
     });
 }
+
+test('un compteur inconnu invalide un rapport à total nul', () => {
+    assert.equal(audit({ unknown: 1, total: 0 }, {}).code, 2);
+});
+
+test('un compteur inconnu invalide un rapport à total positif même si le détail concorde', () => {
+    assert.equal(audit({ low: 1, urgent: 1, total: 1 }, { exemple: { severity: 'low' } }).code, 2);
+});
 
 test('un total nul exige un objet de paquets', () => {
     for (const detail of [undefined, null, []]) {

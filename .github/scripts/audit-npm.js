@@ -15,6 +15,7 @@ function verdict({ status, stdout }) {
     const counts = report?.metadata?.vulnerabilities;
     const levels = ['info', 'low', 'moderate', 'high', 'critical'];
     if (report?.error || !counts || !(report.metadata.dependencies?.dev > 0)
+        || Object.keys(counts).some(key => key !== 'total' && !levels.includes(key))
         || !levels.every(key => Number.isInteger(counts[key]) && counts[key] >= 0)
         || levels.reduce((sum, key) => sum + counts[key], 0) !== counts.total) {
         return unavailable;
@@ -25,8 +26,8 @@ function verdict({ status, stdout }) {
 
     const entries = Object.entries(details);
     const actual = Object.fromEntries(levels.map(level => [level, 0]));
-    for (const [, item] of entries) {
-        if (!levels.includes(item?.severity)) return unavailable;
+    for (const [name, item] of entries) {
+        if (!name.trim() || !levels.includes(item?.severity)) return unavailable;
         actual[item.severity]++;
     }
     if (levels.some(level => actual[level] !== counts[level])) return unavailable;
