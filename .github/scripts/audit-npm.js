@@ -20,12 +20,22 @@ function verdict({ status, stdout }) {
         return unavailable;
     }
 
+    const details = report.vulnerabilities;
+    if (!details || typeof details !== 'object' || Array.isArray(details)) return unavailable;
+
+    const entries = Object.entries(details);
+    const actual = Object.fromEntries(levels.map(level => [level, 0]));
+    for (const [, item] of entries) {
+        if (!levels.includes(item?.severity)) return unavailable;
+        actual[item.severity]++;
+    }
+    if (levels.some(level => actual[level] !== counts[level])) return unavailable;
+
     const blocking = counts.high + counts.critical;
     if (status !== (blocking ? 1 : 0)) return unavailable;
     if (!counts.total) return { code: 0, message: 'Audit npm terminé, aucun avis détecté.' };
 
-    const packages = Object.entries(report.vulnerabilities ?? {})
-        .map(([name, item]) => `${name} (${item.severity})`).join(', ');
+    const packages = entries.map(([name, item]) => `${name} (${item.severity})`).join(', ');
     return {
         code: blocking ? 1 : 0,
         message: `Avis npm détectés, ${blocking} paquet(s) au seuil high ou critical. ${packages}`,
