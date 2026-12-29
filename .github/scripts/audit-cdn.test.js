@@ -1,0 +1,112 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { run } = require('./audit-cdn');
+
+const view = '<script src="https://cdn.jsdelivr.net/npm/exemple@1.2.3/dist/app.js"></script>';
+const views = [['pages/test.blade.php', view]];
+const notice = {
+    id: 42, title: 'Avis de test', url: 'https://example.org/42',
+    severity: 'low', vulnerable_versions: '<1.2.4',
+};
+
+test('un avis sur la version CDN remonte même à faible gravité', async () => {
+    const bulk = async (url, options) => {
+        const packages = JSON.parse(options.body);
+        return Response.json(packages.exemple?.includes('1.2.3') ? { exemple: [notice] } : {});
+    };
+    const result = await run(['--check'], views, bulk);
+    assert.equal(result.code, 1, result.message);
+    assert.match(result.message, /exemple@1\.2\.3/);
+    assert.match(result.message, /42.*low/);
+});
+
+test('l’inventaire hors ligne suit les mises à jour et ajouts sans doublon', async () => {
+    const inventory = source => run(['--inventory'], source, assert.fail);
+    assert.deepEqual(await inventory(views), { code: 0, message: 'exemple@1.2.3' });
+    const changed = await inventory([
+        ['index.blade.php', view.replace('1.2.3', '2.0.0').repeat(2)],
+        ['a/b/c.blade.php', "<link href='https://cdn.jsdelivr.net/npm/@test/icone.js@1.0.0/a.css'>"],
+    ]);
+    assert.equal(changed.code, 0);
+    assert.deepEqual(changed.message.split('\n').sort(), ['@test/icone.js@1.0.0', 'exemple@2.0.0']);
+});
+
+test('une seule requête par lot, sans chemin, doublon, identifiant ni redirection', async t => {
+    const requests = [];
+    const timeout = t.mock.method(AbortSignal, 'timeout');
+    const other = view.replace('exemple', '@test/autre') + '<link href="https://example.org/style.css">';
+    const sources = [...views, ...views, ['autre.blade.php', other]];
+    const result = await run(['--check'], sources, async (url, options) => {
+        requests.push({ url, ...options });
+        return Response.json({});
+    });
+    assert.deepEqual(timeout.mock.calls[0].arguments, [20000]);
+    assert.deepEqual(requests, [{
+        url: 'https://registry.npmjs.org/-/npm/v1/security/advisories/bulk',
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        redirect: 'error', credentials: 'omit', signal: timeout.mock.calls[0].result,
+        body: JSON.stringify({ exemple: ['1.2.3'], '@test/autre': ['1.2.3'] }),
+    }]);
+    assert.ok(requests[0].signal instanceof AbortSignal);
+    assert.equal(result.code, 0);
+    assert.match(result.message, /aucun avis/);
+});
+
+test('deux versions distinctes sont interrogées et seule la version concernée est signalée', async () => {
+    const versions = [];
+    const result = await run(['--check'], [...views, ['autre.blade.php', view.replace('1.2.3', '1.2.4')]],
+        async (url, options) => {
+            const [version] = JSON.parse(options.body).exemple;
+            versions.push(version);
+            return Response.json(version === '1.2.3' ? { exemple: [notice] } : {});
+        });
+    assert.deepEqual(versions.sort(), ['1.2.3', '1.2.4']);
+    assert.equal(result.code, 1);
+    assert.match(result.message, /exemple@1\.2\.3/);
+    assert.doesNotMatch(result.message, /1\.2\.4/);
+});
+
+test('un échec ultérieur donne le code 2 et conserve les avis du premier lot', async () => {
+    const sources = [...views, ['autre.blade.php', view.replace('1.2.3', '1.2.4')]];
+    const result = await run(['--check'], sources, async (url, options) => {
+        if (options.body.includes('1.2.3')) return Response.json({ exemple: [notice] });
+        return new Response('', { status: 503 });
+    });
+    assert.equal(result.code, 2);
+    assert.match(result.message, /exemple@1\.2\.3/);
+    assert.match(result.message, /incomplète/);
+});
+
+test('inventaire vide ou référence non prise en charge, même après une URL valide', async t => {
+    const bulk = t.mock.fn();
+    assert.equal((await run(['--check'], [], bulk)).code, 2);
+    for (const ref of [
+        'npm/exemple', 'npm/exemple@latest/a', 'npm/exemple@^1.2.3/a', 'npm/exemple@1.2/a',
+        'npm/exemple@01.2.3/a', 'npm/exemple@1.2.3x/a', 'npm/exemple@{{ $version }}/a',
+        'npm/exemple@1.2.3/../../autre', 'npm//a', 'gh/a/b', 'combine/npm/a@1.2.3/a',
+        'https://fastly.jsdelivr.net/npm/a@1.2.3', '//cdn.jsdelivr.net/npm/a@1.2.3',
+    ]) {
+        const url = ref.includes('jsdelivr') ? ref : 'https://cdn.jsdelivr.net/' + ref;
+        const result = await run(['--check'], [...views, ['erreur.blade.php', '<script src="' + url + '">']], bulk);
+        assert.equal(result.code, 2, ref);
+        assert.match(result.message, /erreur\.blade\.php/);
+    }
+    assert.equal(bulk.mock.callCount(), 0);
+});
+
+test('une consultation incomplète ne donne jamais un bilan rassurant', async () => {
+    for (const bulk of [
+        async () => { throw new Error('indisponible'); },
+        async () => { throw new DOMException('délai', 'TimeoutError'); },
+        async () => new Response('{}', { status: 503 }),
+        async () => new Response('{}', { status: 206 }),
+        async () => new Response('<html>'),
+        ...[null, [], 'ok', { error: 'échec' }, { autre: [notice] }, { exemple: [] },
+            { exemple: null }, { exemple: [notice, {}] }, { exemple: [{ ...notice, severity: 'x' }] },
+            { exemple: [{ ...notice, vulnerable_versions: '' }] }].map(body => async () => Response.json(body)),
+    ]) {
+        const result = await run(['--check'], views, bulk);
+        assert.equal(result.code, 2);
+        assert.doesNotMatch(result.message, /aucun avis/);
+    }
+});

@@ -50,6 +50,32 @@ bash tests/browser/run-test.sh
 node --test tests/browser/selection.test.js
 ```
 
+## Avis npm sur les ressources jsDelivr
+
+Depuis la racine, utiliser Node.js 20 sans installation de dépendances. Les deux premières
+commandes fonctionnent hors ligne. Seule la troisième consulte le registre public npm.
+
+```bash
+node .github/scripts/audit-cdn.js --inventory
+node --test .github/scripts/audit-cdn.test.js
+node .github/scripts/audit-cdn.js --check
+```
+
+L’inventaire parcourt les fichiers `*.blade.php` sous `resources/views` et déduplique les couples
+paquet/version des URL littérales `https://cdn.jsdelivr.net/npm/paquet@X.Y.Z/chemin` (y compris
+`@scope/paquet`). Il exige trois nombres et refuse les références jsDelivr non reconnues.
+Il ne rend pas Blade et ne couvre ni les autres CDN ni les dépendances transitives.
+
+`--check` transmet uniquement ces couples au service groupé d’avis npm, sans identifiants,
+redirection ni téléchargement de code. Chaque lot contient une seule version par paquet pour
+attribuer les avis filtrés par npm. Le délai global est de 20 secondes. Le code 0 indique qu’aucun avis
+n’a été renvoyé, 1 signale tout avis applicable et 2 une vérification incomplète
+(inventaire vide ou invalide, registre indisponible ou réponse inexploitable).
+
+La CI ne lance pas ce contrôle. Nous proposons un rapport quotidien indépendant de `gate`,
+à soumettre au propriétaire avant toute activation. Intégrer la commande au job obligatoire `audit` sans traiter
+ses codes de sortie ferait échouer `gate` aussi bien pour un avis que pour une panne du registre.
+
 ## Tests navigateur (Playwright + axe)
 
 Les contrats de mise en page et d'accessibilité s'exécutent dans un navigateur réel.
