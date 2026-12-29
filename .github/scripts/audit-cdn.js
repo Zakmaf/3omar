@@ -6,6 +6,10 @@ const prefix = 'https://cdn.jsdelivr.net/npm/';
 const asset = /^((?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*)@([^/]+)((?:\/[\w.+-]+)*)$/;
 const versionNumber = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 
+function validVersion(version) {
+    return versionNumber.test(version) && version.split('.').every(part => Number.isSafeInteger(Number(part)));
+}
+
 function* bladeViews(directory) {
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
         const path = join(directory, entry.name);
@@ -17,11 +21,13 @@ function* bladeViews(directory) {
 function inventory(views) {
     const pairs = new Map();
     for (const [path, source] of views) {
-        // Repérer aussi les références que le format accepté ne sait pas lire.
-        for (const [url] of source.matchAll(/[^\s"'<>`()]+/g)) {
-            if (!/\bjsdelivr\./i.test(url)) continue;
+        for (const token of source.matchAll(/(?:(["'`])\s*)?([^\s"'<>`()]+)/g)) {
+            const [, quote, url] = token;
+            if (!/\bjsdelivr\.[a-z0-9]/i.test(url)) continue;
+            // Entre guillemets, le premier séparateur doit être le guillemet fermant.
+            const truncated = quote && source[token.index + token[0].length] !== quote;
             const match = url.startsWith(prefix) && asset.exec(url.slice(prefix.length));
-            if (!match || !versionNumber.test(match[2])
+            if (truncated || !match || !validVersion(match[2])
                 || match[3].split('/').some(part => part === '.' || part === '..')) {
                 throw new Error(`Référence jsDelivr non prise en charge dans ${path}.`);
             }
@@ -33,12 +39,34 @@ function inventory(views) {
     return pairs;
 }
 
-function validNotice(item) {
+function plausibleRange(range, version) {
+    if (typeof range !== 'string') return false;
+    const simple = /^(<=?|>=?|=)?\s*v?(\d+\.\d+\.\d+)$/.exec(range.trim());
+    if (!simple) {
+        // Vérifier le début de chaque alternative sans refaire le filtrage de npm.
+        const start = /^(?:[<>]=?|=|~>?|\^)?\s*v?[\dxX*]+(?:\.[\dxX*]+){0,2}(?=$|[-+\s])/;
+        return /^[\w.*+<>=~^|\s-]+$/.test(range) && range.split('||').every(part => start.test(part.trim()));
+    }
+    const [, operator, bound] = simple;
+    if (!validVersion(bound)) return false;
+    const [major, minor, patch] = version.split('.').map(Number);
+    const [x, y, z] = bound.split('.').map(Number);
+    const order = major - x || minor - y || patch - z;
+    switch (operator) {
+        case '<': return order < 0;
+        case '<=': return order <= 0;
+        case '>': return order > 0;
+        case '>=': return order >= 0;
+        default: return order === 0;
+    }
+}
+
+function validNotice(item, version) {
     return Number.isSafeInteger(item?.id) && item.id > 0
         && ['info', 'low', 'moderate', 'high', 'critical'].includes(item.severity)
         && typeof item.title === 'string' && item.title.trim()
         && typeof item.url === 'string' && URL.canParse(item.url) && item.url.startsWith('https://')
-        && typeof item.vulnerable_versions === 'string' && item.vulnerable_versions.trim();
+        && plausibleRange(item.vulnerable_versions, version);
 }
 
 function batchesFor(pairs) {
@@ -67,11 +95,13 @@ async function lookup(batch, request, signal) {
     if (!report || typeof report !== 'object' || Array.isArray(report)) throw new Error('Rapport invalide.');
     const notices = [];
     for (const [name, items] of Object.entries(report)) {
-        if (!Object.hasOwn(batch, name) || !Array.isArray(items) || !items.length || !items.every(validNotice)) {
+        if (!Object.hasOwn(batch, name) || !Array.isArray(items) || !items.length) {
             throw new Error('Avis invalide.');
         }
+        const [version] = batch[name];
         for (const item of items) {
-            notices.push(`${name}@${batch[name][0]} : avis npm ${item.id} (${item.severity})`);
+            if (!validNotice(item, version)) throw new Error('Avis invalide.');
+            notices.push(`${name}@${version} : avis npm ${item.id} (${item.severity})`);
         }
     }
     return notices;

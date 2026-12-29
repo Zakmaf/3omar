@@ -20,6 +20,31 @@ test('un avis sur la version CDN remonte même à faible gravité', async () => 
     assert.match(result.message, /42.*low/);
 });
 
+function checkRange(range) {
+    const bulk = async () => Response.json({ exemple: [{ ...notice, vulnerable_versions: range }] });
+    return run(['--check'], views, bulk);
+}
+
+for (const range of ['2.0.0', '???', '>=2.0.0', '<1.2.3', 'pas-une-plage', '1.2.3.4',
+    '1..3', '= 1.2.4', '>1.2.3', '<=1.2.2', '<9007199254740992.0.0', null]) {
+    test(`une plage incohérente pour 1.2.3 rend la consultation incomplète (${range})`, async () => {
+        const result = await checkRange(range);
+        assert.equal(result.code, 2, result.message);
+        assert.match(result.message, /incomplète/);
+        assert.doesNotMatch(result.message, /avis npm 42|aucun avis/);
+    });
+}
+
+test('les plages simples compatibles et les plages composées filtrées par npm restent lisibles', async () => {
+    for (const range of ['1.2.3', '<=1.2.3', '<1.10.0', '>1.2.2', '>= 1.2.3',
+        '*', '1.2', '1.2.x', '^1.2.0', '~1.2.0', '1.0.0 - 1.2.3',
+        '>=1.0.0 <1.2.4 || >=2.0.0 <2.1.0', '<1.0.0 || >=1.2.3-beta.1 <1.2.4']) {
+        const result = await checkRange(range);
+        assert.equal(result.code, 1, range);
+        assert.match(result.message, /exemple@1\.2\.3 : avis npm 42/);
+    }
+});
+
 test('l’inventaire hors ligne suit les mises à jour et ajouts sans doublon', async () => {
     const inventory = source => run(['--inventory'], source, assert.fail);
     assert.deepEqual(await inventory(views), { code: 0, message: 'exemple@1.2.3' });
@@ -75,6 +100,23 @@ test('un échec ultérieur donne le code 2 et conserve les avis du premier lot',
     assert.equal(result.code, 2);
     assert.match(result.message, /exemple@1\.2\.3/);
     assert.match(result.message, /incomplète/);
+});
+
+for (const version of ['1.2.3\n4', '1.2.3 - 2.0.0', '1.2.3(bad)', '1.9007199254740992.3']) {
+    test(`une version ambiguë ou hors limites arrête l’inventaire avant tout appel (${JSON.stringify(version)})`, async t => {
+        const bulk = t.mock.fn(async () => Response.json({}));
+        const source = view + `<script src="https://cdn.jsdelivr.net/npm/pkg@${version}/a.js"></script>`;
+        const result = await run(['--check'], [['erreur.blade.php', source]], bulk);
+        assert.equal(result.code, 2, result.message);
+        assert.match(result.message, /erreur\.blade\.php/);
+        assert.equal(bulk.mock.callCount(), 0);
+    });
+}
+
+test('une mention de jsDelivr en fin de phrase ne crée aucune référence', async () => {
+    const source = '{{-- Bibliothèque via jsDelivr. --}}' + view;
+    const result = await run(['--inventory'], [['page.blade.php', source]], assert.fail);
+    assert.deepEqual(result, { code: 0, message: 'exemple@1.2.3' });
 });
 
 test('inventaire vide ou référence non prise en charge, même après une URL valide', async t => {

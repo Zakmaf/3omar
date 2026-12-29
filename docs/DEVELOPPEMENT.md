@@ -63,14 +63,25 @@ node .github/scripts/audit-cdn.js --check
 
 L’inventaire parcourt les fichiers `*.blade.php` sous `resources/views` et déduplique les couples
 paquet/version des URL littérales `https://cdn.jsdelivr.net/npm/paquet@X.Y.Z/chemin` (y compris
-`@scope/paquet`). Il exige trois nombres et refuse les références jsDelivr non reconnues.
-Il ne rend pas Blade et ne couvre ni les autres CDN ni les dépendances transitives.
+`@scope/paquet`). Les trois composantes de la version doivent être des entiers compris entre
+0 et `Number.MAX_SAFE_INTEGER`. Le script refuse toute référence jsDelivr non reconnue avant
+la première requête, même si une autre URL est valide. Dans une valeur entre guillemets,
+l’URL doit se terminer juste avant le guillemet fermant. Un saut de ligne, une plage ou
+une parenthèse dans la version invalide donc tout l’inventaire.
+Une simple mention de jsDelivr dans une phrase est ignorée. Le script ne rend pas Blade,
+n’analyse pas la structure HTML et ne couvre ni les autres CDN ni les dépendances transitives.
 
 `--check` transmet uniquement ces couples au service groupé d’avis npm, sans identifiants,
 redirection ni téléchargement de code. Chaque lot contient une seule version par paquet pour
 attribuer les avis filtrés par npm. Le délai global est de 20 secondes. Le code 0 indique qu’aucun avis
 n’a été renvoyé, 1 signale tout avis applicable et 2 une vérification incomplète
 (inventaire vide ou invalide, registre indisponible ou réponse inexploitable).
+
+Le script compare la version demandée aux plages `vulnerable_versions` réduites à une version
+exacte ou à une seule borne (`<`, `<=`, `>` ou `>=`) au format `X.Y.Z`. Une contradiction ou une
+plage manifestement invalide comme `???` donne le code 2. Pour les autres plages, dont
+`>=1.0.0 <1.2.4 || >=2.0.0 <2.1.0`, il contrôle seulement les caractères et le début de
+chaque alternative. Il s’appuie sur npm pour le filtrage et ne valide pas toute la syntaxe SemVer.
 
 La CI ne lance pas ce contrôle. Nous proposons un rapport quotidien indépendant de `gate`,
 à soumettre au propriétaire avant toute activation. Intégrer la commande au job obligatoire `audit` sans traiter
