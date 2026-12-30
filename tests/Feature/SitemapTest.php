@@ -82,4 +82,23 @@ class SitemapTest extends TestCase
 
         $this->post('/calculateur/calculer', $saisie)->assertOk()->assertDontSee('rel="canonical"', false);
     }
+
+    public function test_seul_le_post_de_calcul_envoie_la_directive_http_de_non_indexation(): void
+    {
+        $this->withoutMiddleware(ValidateCsrfToken::class);
+        $saisie = ['mode' => 'gross_to_net', 'salaire_base' => 12000, 'type_frais_pro' => 'commun'];
+        $lien = app(SimulationCodec::class)->encode($saisie);
+
+        $this->get('/calculateur')->assertOk()->assertHeaderMissing('X-Robots-Tag');
+        $this->get('/calculateur/calculer')->assertRedirect()->assertHeaderMissing('X-Robots-Tag');
+
+        $this->post('/calculateur/calculer', $saisie)
+            ->assertOk()
+            ->assertViewIs('calculator.result')
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+        $this->post('/calculateur/calculer', $saisie + ['comparer_a' => $lien])
+            ->assertOk()
+            ->assertViewIs('calculator.comparison')
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+    }
 }

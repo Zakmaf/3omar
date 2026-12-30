@@ -1,5 +1,29 @@
 # Releases
 
+## v4.0.2 - 2026-12-30
+
+### Sécurité
+
+- `egulias/email-validator` 4.0.7 corrige un risque d’[injection de commandes SMTP](https://github.com/egulias/EmailValidator/security/advisories/GHSA-gqww-hx7q-rvqm) et une [consommation excessive de processeur](https://github.com/egulias/EmailValidator/security/advisories/GHSA-8fc8-4g95-gg3h) lors de la validation de certaines adresses électroniques. #510
+- `league/commonmark` 2.12.0 limite les [requêtes externes de l’extension Embed](https://github.com/thephpleague/commonmark/security/advisories/GHSA-5gh6-chcf-gvwv) pour prévenir un déni de service. #510
+- `nette/utils` 4.1.7 corrige un risque de [déni de service lors de la conversion de texte](https://github.com/nette/utils/security/advisories/GHSA-hccp-p4jh-xqp3) par `Strings::toAscii()` et `Strings::webalize()`. #510
+
+Ces avis concernent des dépendances de production. Leur exploitation via les entrées publiques de 3omar n’est pas établie.
+
+### Mise à jour de la stack
+
+- La CI refuse un rapport d’audit npm dont le détail par paquet manque ou contredit les compteurs de gravité, même si le total annoncé est nul. #503
+
+### Migration
+
+Depuis `v4.0.1`, aucune migration de données ni adaptation du client API n’est nécessaire.
+
+```bash
+docker pull ghcr.io/zakmaf/3omar:v4.0.2
+```
+
+Recréez le conteneur avec cette image en conservant `APP_KEY`. Si vous imposez `APP_VERSION` au démarrage, retirez cette surcharge ou passez-la à `v4.0.2`. Vérifiez ensuite `/up` et `/api/v1/health`.
+
 ## v4.0.1 - 2026-12-27
 
 ### Sécurité
