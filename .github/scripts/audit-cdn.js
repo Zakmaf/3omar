@@ -43,7 +43,8 @@ function inventory(views) {
 }
 
 function plausibleRange(range, version) {
-    if (typeof range !== 'string') return false;
+    // Refuser les opérateurs scindés avant de supprimer les espaces.
+    if (typeof range !== 'string' || /[<>=~^]\s+[<>=~^]/.test(range)) return false;
     const simple = /^(<=?|>=?|=)?\s*v?(\d+\.\d+\.\d+)$/.exec(range.trim());
     if (!simple) {
         // Un joker occupe une composante entière, même après la première borne.
