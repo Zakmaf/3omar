@@ -1,6 +1,6 @@
 services:
 
-  # ---- PHP-FPM 8.5 - Application Laravel ----
+  # ---- PHP-FPM 8.6 - Application Laravel ----
   app:
     build:
       context: .
