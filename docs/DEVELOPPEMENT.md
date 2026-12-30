@@ -64,12 +64,18 @@ node .github/scripts/audit-cdn.js --check
 L’inventaire parcourt les fichiers `*.blade.php` sous `resources/views` et déduplique les couples
 paquet/version des URL littérales `https://cdn.jsdelivr.net/npm/paquet@X.Y.Z/chemin` (y compris
 `@scope/paquet`). Les trois composantes de la version doivent être des entiers compris entre
-0 et `Number.MAX_SAFE_INTEGER`. Le script refuse toute référence jsDelivr non reconnue avant
-la première requête, même si une autre URL est valide. Dans une valeur entre guillemets,
-l’URL doit se terminer juste avant le guillemet fermant. Un saut de ligne, une plage ou
-une parenthèse dans la version invalide donc tout l’inventaire.
-Une simple mention de jsDelivr dans une phrase est ignorée. Le script ne rend pas Blade,
-n’analyse pas la structure HTML et ne couvre ni les autres CDN ni les dépendances transitives.
+0 et `Number.MAX_SAFE_INTEGER`. Une référence jsDelivr détectée mais non reconnue arrête
+l’inventaire avant toute requête (code 2), même si une autre URL est valide.
+
+Sans guillemets, la lecture s’arrête au premier blanc, guillemet, accent grave, `<` ou `>`.
+Les parenthèses font partie de la valeur, donc `pkg@1.2.3(bad)/a.js` est refusé.
+Entre guillemets simples, doubles ou accents graves, une URL commençant par `https://`,
+`http://` ou `//` doit finir juste avant le délimiteur fermant. Le script ignore les retours
+chariot (CR), sauts de ligne (LF) et tabulations uniquement pour repérer le domaine.
+Il refuse l’URL d’origine si l’hôte est ainsi scindé. Une mention de jsDelivr en fin de
+phrase est ignorée. Cette recherche textuelle ne rend pas Blade, n’analyse pas le HTML
+et ne reconstitue pas les URL dynamiques. Elle ne couvre ni les autres CDN ni les dépendances
+transitives.
 
 `--check` transmet uniquement ces couples au service groupé d’avis npm, sans identifiants,
 redirection ni téléchargement de code. Chaque lot contient une seule version par paquet pour
@@ -79,9 +85,13 @@ n’a été renvoyé, 1 signale tout avis applicable et 2 une vérification inco
 
 Le script compare la version demandée aux plages `vulnerable_versions` réduites à une version
 exacte ou à une seule borne (`<`, `<=`, `>` ou `>=`) au format `X.Y.Z`. Une contradiction ou une
-plage manifestement invalide comme `???` donne le code 2. Pour les autres plages, dont
-`>=1.0.0 <1.2.4 || >=2.0.0 <2.1.0`, il contrôle seulement les caractères et le début de
-chaque alternative. Il s’appuie sur npm pour le filtrage et ne valide pas toute la syntaxe SemVer.
+plage manifestement invalide comme `???` donne le code 2. Pour les autres plages, il vérifie
+la forme de chaque borne, y compris après un espace, un tiret séparé par des espaces ou
+`||`. Chaque composante avant un éventuel suffixe contient des chiffres ou un seul joker
+(`x`, `X` ou `*`). Ainsi, `1.2.x` est accepté, tandis que `1.2.3x`, `1.2.**` et
+`>=1.0.0 <2.0.0X` donnent le code 2. Le script ne valide pas toute la syntaxe SemVer,
+notamment celle des suffixes. Il laisse à npm le filtrage des plages partielles ou composées
+comme `>=1.0.0 <1.2.4 || >=2.0.0 <2.1.0`.
 
 La CI ne lance pas ce contrôle. Nous proposons un rapport quotidien indépendant de `gate`,
 à soumettre au propriétaire avant toute activation. Intégrer la commande au job obligatoire `audit` sans traiter

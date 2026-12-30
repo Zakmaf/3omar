@@ -21,10 +21,13 @@ function* bladeViews(directory) {
 function inventory(views) {
     const pairs = new Map();
     for (const [path, source] of views) {
-        for (const token of source.matchAll(/(?:(["'`])\s*)?([^\s"'<>`()]+)/g)) {
-            const [, quote, url] = token;
-            if (!/\bjsdelivr\.[a-z0-9]/i.test(url)) continue;
-            // Entre guillemets, le premier séparateur doit être le guillemet fermant.
+        // Garder les espaces internes des URL entre guillemets et les parenthèses des valeurs nues.
+        const literals = /(["'`])\s*((?:https?:)?\/\/[^"'`<>]*)|([^\s"'`<>]+)/gi;
+        for (const token of source.matchAll(literals)) {
+            const [, quote, quoted, bare] = token;
+            const url = quoted ?? bare;
+            // Repérer aussi un hôte scindé, puis vérifier la valeur d’origine.
+            if (!/\bjsdelivr\.[a-z0-9]/i.test(url.replace(/[\r\n\t]/g, ''))) continue;
             const truncated = quote && source[token.index + token[0].length] !== quote;
             const match = url.startsWith(prefix) && asset.exec(url.slice(prefix.length));
             if (truncated || !match || !validVersion(match[2])
@@ -43,9 +46,12 @@ function plausibleRange(range, version) {
     if (typeof range !== 'string') return false;
     const simple = /^(<=?|>=?|=)?\s*v?(\d+\.\d+\.\d+)$/.exec(range.trim());
     if (!simple) {
-        // Vérifier le début de chaque alternative sans refaire le filtrage de npm.
-        const start = /^(?:[<>]=?|=|~>?|\^)?\s*v?[\dxX*]+(?:\.[\dxX*]+){0,2}(?=$|[-+\s])/;
-        return /^[\w.*+<>=~^|\s-]+$/.test(range) && range.split('||').every(part => start.test(part.trim()));
+        // Un joker occupe une composante entière, même après la première borne.
+        const comparator = /^(?:[<>]=?|=|~>?|\^)?v?(?:\d+|[xX*])(?:\.(?:\d+|[xX*])){0,2}(?:[-+][\w.+-]+)?$/;
+        return range.split('||').every(part => {
+            const compact = part.trim().replace(/([<>=~^])\s+/g, '$1');
+            return compact.split(/\s+-\s+|\s+/).every(token => comparator.test(token));
+        });
     }
     const [, operator, bound] = simple;
     if (!validVersion(bound)) return false;

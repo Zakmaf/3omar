@@ -26,6 +26,8 @@ function checkRange(range) {
 }
 
 for (const range of ['2.0.0', '???', '>=2.0.0', '<1.2.3', 'pas-une-plage', '1.2.3.4',
+    '1.2.3x', '1.2.**', '2.0.0X', '>=1.0.0 <2.0.0X', '1.0.0 - 2.*2',
+    '<1.0.0 || >=1.2.0 < 2.0.x*',
     '1..3', '= 1.2.4', '>1.2.3', '<=1.2.2', '<9007199254740992.0.0', null]) {
     test(`une plage incohérente pour 1.2.3 rend la consultation incomplète (${range})`, async () => {
         const result = await checkRange(range);
@@ -37,7 +39,7 @@ for (const range of ['2.0.0', '???', '>=2.0.0', '<1.2.3', 'pas-une-plage', '1.2.
 
 test('les plages simples compatibles et les plages composées filtrées par npm restent lisibles', async () => {
     for (const range of ['1.2.3', '<=1.2.3', '<1.10.0', '>1.2.2', '>= 1.2.3',
-        '*', '1.2', '1.2.x', '^1.2.0', '~1.2.0', '1.0.0 - 1.2.3',
+        '*', '1.2', '1.2.x', '1.X', '1.2.*', '>=1.0.0 < 2.x', '^1.2.0', '~1.2.0', '1.0.0 - 1.2.3',
         '>=1.0.0 <1.2.4 || >=2.0.0 <2.1.0', '<1.0.0 || >=1.2.3-beta.1 <1.2.4']) {
         const result = await checkRange(range);
         assert.equal(result.code, 1, range);
@@ -110,6 +112,21 @@ for (const version of ['1.2.3\n4', '1.2.3 - 2.0.0', '1.2.3(bad)', '1.90071992547
         assert.equal(result.code, 2, result.message);
         assert.match(result.message, /erreur\.blade\.php/);
         assert.equal(bulk.mock.callCount(), 0);
+    });
+}
+
+for (const value of [
+    ' https://cdn.jsdelivr.net/npm/pkg@1.2.3(bad)/a.js',
+    '"https://cdn.jsdelivr.\nnet/npm/pkg@1.2.3/a.js"',
+    "'https://cdn.jsdelivr.\rnet/npm/pkg@1.2.3/a.js'",
+    '"https://cdn.jsdelivr.\tnet/npm/pkg@1.2.3/a.js"',
+]) {
+    test(`une référence tronquée ou scindée bloque tout appel (src=${JSON.stringify(value)})`, async t => {
+        const bulk = t.mock.fn(async () => Response.json({}));
+        const source = view + `<script src=${value}></script>`;
+        const result = await run(['--check'], [['erreur.blade.php', source]], bulk);
+        assert.deepEqual([result.code, bulk.mock.callCount()], [2, 0]);
+        assert.match(result.message, /erreur\.blade\.php/);
     });
 }
 
