@@ -1,5 +1,59 @@
 # Releases
 
+## v4.0.2 - 2026-12-30
+
+### Sécurité
+
+- `egulias/email-validator` 4.0.7 corrige un risque d’[injection de commandes SMTP](https://github.com/egulias/EmailValidator/security/advisories/GHSA-gqww-hx7q-rvqm) et une [consommation excessive de processeur](https://github.com/egulias/EmailValidator/security/advisories/GHSA-8fc8-4g95-gg3h) lors de la validation de certaines adresses électroniques. #510
+- `league/commonmark` 2.12.0 limite les [requêtes externes de l’extension Embed](https://github.com/thephpleague/commonmark/security/advisories/GHSA-5gh6-chcf-gvwv) pour prévenir un déni de service. #510
+- `nette/utils` 4.1.7 corrige un risque de [déni de service lors de la conversion de texte](https://github.com/nette/utils/security/advisories/GHSA-hccp-p4jh-xqp3) par `Strings::toAscii()` et `Strings::webalize()`. #510
+
+Ces avis concernent des dépendances de production. Leur exploitation via les entrées publiques de 3omar n’est pas établie.
+
+### Mise à jour de la stack
+
+- La CI refuse un rapport d’audit npm dont le détail par paquet manque ou contredit les compteurs de gravité, même si le total annoncé est nul. #503
+
+### Migration
+
+Depuis `v4.0.1`, aucune migration de données ni adaptation du client API n’est nécessaire.
+
+```bash
+docker pull ghcr.io/zakmaf/3omar:v4.0.2
+```
+
+Recréez le conteneur avec cette image en conservant `APP_KEY`. Si vous imposez `APP_VERSION` au démarrage, retirez cette surcharge ou passez-la à `v4.0.2`. Vérifiez ensuite `/up` et `/api/v1/health`.
+
+## v4.0.1 - 2026-12-27
+
+### Sécurité
+
+- Carbon passe de `3.16.0` à `3.17.0`. Cette version corrige deux risques de consommation excessive de processeur lors de la lecture de [dates et durées](https://github.com/CarbonPHP/carbon/security/advisories/GHSA-5cvh-686p-h46c) ou d’[intervalles](https://github.com/CarbonPHP/carbon/security/advisories/GHSA-3hfg-7jjg-93f8). #494
+- Carbon corrige aussi un risque d’appel de fonction non autorisé lors de la [désérialisation de `CarbonPeriod`](https://github.com/CarbonPHP/carbon/security/advisories/GHSA-wmq3-qcp5-6wrg). Rien n’établit que les entrées publiques de 3omar permettent d’exploiter ces failles. #494
+
+### Correctifs
+
+- Le guide CNSS et AMO explique quoi saisir quand le bulletin ne mentionne aucune retenue AMO. Cette absence ne suffit pas à conclure que l’employeur bénéficie d’une exonération partielle. #491
+- Les quatre guides citent les mêmes textes officiels que la page « Règles de calcul » et renvoient aux règles correspondantes. #488
+
+### Mise à jour de la stack
+
+- Les tests navigateur ne remplacent plus les captures de la documentation par défaut. Pour les régénérer, lancez `npm run test:browser:captures`. #482
+- Le lanceur local vérifie aussi les versions des deux paquets axe avant de démarrer le navigateur. #481
+- Le test d’impression du cas chargé refuse désormais un PDF dont le décompte donne zéro page. #483
+
+### Migration
+
+Depuis `v4.0.0`, aucune migration de données ni adaptation du client API n’est nécessaire. Si vous utilisez encore `v3.10.1`, consultez d’abord la rubrique Migration de `v4.0.0` : la série `v4` ne simule que l’exercice 2027.
+
+```bash
+docker pull ghcr.io/zakmaf/3omar:v4.0.1
+```
+
+Recréez le conteneur avec cette image en conservant `APP_KEY`. Si vous imposez `APP_VERSION` au démarrage, retirez cette surcharge ou passez-la à `v4.0.1`. Vérifiez le digest de l’image, l’accueil, `/api/v1/health` et l’absence de chaînes de requête et de référents dans les journaux d’accès.
+
+---
+
 ## v4.0.0 - 2026-12-25
 
 Notes préparées le 25 décembre 2026 à Casablanca. La date de publication figure sur GitHub. La mise en ligne sur 3omar.ma est prévue le 1er janvier 2027.
