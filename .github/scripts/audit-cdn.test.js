@@ -4,6 +4,7 @@ const { run } = require('./audit-cdn');
 
 const view = '<script src="https://cdn.jsdelivr.net/npm/exemple@1.2.3/dist/app.js"></script>';
 const views = [['pages/test.blade.php', view]];
+const widget = 'https://cdn.jsdelivr.net/npm/widget@1.2.3/app.js';
 const notice = {
     id: 42, title: 'Avis de test', url: 'https://example.org/42',
     severity: 'low', vulnerable_versions: '<1.2.4',
@@ -59,6 +60,38 @@ test('l’inventaire hors ligne suit les mises à jour et ajouts sans doublon', 
     ]);
     assert.equal(changed.code, 0);
     assert.deepEqual(changed.message.split('\n').sort(), ['@test/icone.js@1.0.0', 'exemple@2.0.0']);
+});
+
+for (const attribute of ['src', 'href', 'SrC', 'HREF']) {
+    test(`l’inventaire reconnaît une URL sans guillemets accolée à ${attribute}=`, async () => {
+        const tag = attribute.toLowerCase() === 'src' ? 'script' : 'link';
+        const source = `<${tag} ${attribute}=${widget}>`;
+        const result = await run(['--inventory'], [['page.blade.php', source]], assert.fail);
+        assert.deepEqual(result, { code: 0, message: 'widget@1.2.3' });
+    });
+}
+
+test('les attributs src et href sans guillemets donnent une seule consultation par version', async () => {
+    const source = `<script src=${widget}></script><link href=${widget} rel=preload>`;
+    const requests = [];
+    const result = await run(['--check'], [['page.blade.php', source]], async (url, options) => {
+        requests.push(JSON.parse(options.body));
+        return Response.json({});
+    });
+    assert.deepEqual([result.code, requests], [0, [{ widget: ['1.2.3'] }]], result.message);
+});
+
+test('un nom partiel ou une URL nue invalide bloque toute consultation', async t => {
+    const bulk = t.mock.fn(async () => Response.json({}));
+    for (const attribute of [
+        `data-src=${widget}`, `xhref=${widget}`, `src==${widget}`,
+        `src=${widget.replace('1.2.3', '1.2.3(bad)')}`, `href=${widget.replace('1.2.3', '01.2.3')}`,
+        `href=${widget.replace('https:', 'http:')}`,
+    ]) {
+        const result = await run(['--check'], [...views, ['erreur.blade.php', `<link ${attribute}>`]], bulk);
+        assert.deepEqual([result.code, bulk.mock.callCount()], [2, 0], attribute);
+        assert.match(result.message, /erreur\.blade\.php/);
+    }
 });
 
 test('une seule requête par lot, sans chemin, doublon, identifiant ni redirection', async t => {

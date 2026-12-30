@@ -25,7 +25,7 @@ function inventory(views) {
         const literals = /(["'`])\s*((?:https?:)?\/\/[^"'`<>]*)|([^\s"'`<>]+)/gi;
         for (const token of source.matchAll(literals)) {
             const [, quote, quoted, bare] = token;
-            const url = quoted ?? bare;
+            const url = quoted ?? bare.replace(/^(?:src|href)=/i, '');
             // Repérer aussi un hôte scindé, puis vérifier la valeur d’origine.
             if (!/\bjsdelivr\.[a-z0-9]/i.test(url.replace(/[\r\n\t]/g, ''))) continue;
             const truncated = quote && source[token.index + token[0].length] !== quote;
