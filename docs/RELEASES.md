@@ -1,5 +1,30 @@
 # Releases
 
+## v4.0.3 - 2026-12-30
+
+### Correctifs
+
+- Le bulletin et la comparaison renvoyés par `POST /calculateur/calculer` portent désormais l’en-tête HTTP `X-Robots-Tag: noindex, nofollow`. Le calculateur vierge reste indexable. #378 #502
+
+### Mise à jour de la stack
+
+- Un diagnostic manuel recense les versions des ressources jsDelivr dans les vues et permet de consulter les avis de sécurité npm correspondants. La CI ne le lance pas. #504 #509
+- Laravel passe de 13.48.0 à 13.49.0 avec des mises à jour de Guzzle, de CommonMark, de plusieurs composants Symfony et de `voku/portable-ascii`. #507
+- PHPUnit passe de 13.5.4 à 13.5.6 pour les tests uniquement. #506
+- Les images de développement et de production passent de PHP 8.5.14 à PHP 8.6.1 ZTS et compilent explicitement l’extension `mbstring`. #431 #465
+
+### Migration
+
+Vous pouvez passer directement de `v4.0.1` ou `v4.0.2` à `v4.0.3` sans migration de données ni adaptation du client API.
+
+```bash
+docker pull ghcr.io/zakmaf/3omar:v4.0.3
+```
+
+Conservez `APP_KEY`. Si vous imposez `APP_VERSION` au démarrage, retirez cette surcharge ou fixez-la à `v4.0.3`. Recréez le conteneur avec cette image et les autres paramètres existants.
+
+Attendez l’état `healthy`, puis comparez le digest de l’image déployée à celui du tag `v4.0.3`. Vérifiez l’accueil, `/up` et la version annoncée par `/api/v1/health` (`v4.0.3`). Vérifiez aussi l’absence de chaînes de requête et de référents dans les journaux d’accès.
+
 ## v4.0.2 - 2026-12-30
 
 ### Sécurité
