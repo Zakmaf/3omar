@@ -99,6 +99,120 @@ class ModeStrictApiTest extends TestCase
         $this->assertRefus($this->postJson($url, $scalaire, self::STRICT), ['heures_sup.1']);
     }
 
+    /** @return iterable<string, array{string, array<string, mixed>, string, list<string>}> */
+    public static function lignesJsonRefusees(): iterable
+    {
+        $cas = [
+            'deux tableaux vides' => ['"heures_sup":[[]],"indemnites":[[]]', ['heures_sup.0', 'indemnites.0']],
+            'heures seules' => ['"heures_sup":[[]]', ['heures_sup.0']],
+            'indemnités seules' => ['"indemnites":[[]]', ['indemnites.0']],
+            'après des objets valides' => [
+                '"heures_sup":[{"type":"semaine_diurne","nb_heures":2},[]],"indemnites":[{},{"type":"transport","montant":500},[]]',
+                ['heures_sup.1', 'indemnites.2'],
+            ],
+            'erreurs cumulées' => [
+                '"heures_sup":[{"nb_heures":0},[]],"indemnites":[[],{"montant":0,"plafond":"valeur-fictive"}],"champ_fictif":"valeur-fictive"',
+                ['heures_sup.0.type', 'heures_sup.1', 'indemnites.0', 'indemnites.1.type', 'indemnites.1.plafond', 'champ_fictif'],
+            ],
+            'scalaires' => ['"heures_sup":[5],"indemnites":[5]', ['heures_sup.0', 'indemnites.0']],
+            'tableaux non vides' => ['"heures_sup":[[1]],"indemnites":[[1]]', ['heures_sup.0.0', 'indemnites.0.0']],
+            'tableaux vides et non vides' => [
+                '"heures_sup":[[1],[]],"indemnites":[[],[1]]',
+                ['heures_sup.0.0', 'heures_sup.1', 'indemnites.0', 'indemnites.1.0'],
+            ],
+            'zéro sans type' => ['"heures_sup":[{"nb_heures":0}],"indemnites":[{"montant":0}]', ['heures_sup.0.type', 'indemnites.0.type']],
+            'champ inconnu' => ['"heures_sup":[{"taux":"valeur-fictive"}]', ['heures_sup.0.taux']],
+        ];
+
+        foreach (self::requetesConformes() as $sens => [$url, $saisie]) {
+            foreach ($cas as $nom => [$lignes, $chemins]) {
+                yield "$sens, $nom" => [$url, $saisie, $lignes, $chemins];
+            }
+        }
+    }
+
+    #[DataProvider('lignesJsonRefusees')]
+    public function test_le_mode_strict_signale_les_chemins_exacts_des_lignes_json(string $url, array $saisie, string $lignes, array $chemins): void
+    {
+        $reponse = $this->envoyerLignesJson($url, $saisie, $lignes);
+
+        $this->assertRefus($reponse, $chemins);
+        $reponse->assertJsonMissingPath('resolution_net')->assertJsonMissingPath('salaire_brut_total');
+        $this->assertStringNotContainsString('9000', $reponse->getContent());
+        $this->assertStringNotContainsString('valeur-fictive', $reponse->getContent());
+    }
+
+    /** @return iterable<string, array{string, array<string, mixed>, string, ?string}> */
+    public static function lignesJsonSansEffet(): iterable
+    {
+        foreach (self::requetesConformes() as $sens => [$url, $saisie]) {
+            yield "$sens, objets vides" => [$url, $saisie, '"heures_sup":[{}],"indemnites":[{}]', 'handling=strict'];
+            yield "$sens, collections vides" => [$url, $saisie, '"heures_sup":[],"indemnites":[]', 'handling=strict'];
+            yield "$sens, quantités nulles" => [$url, $saisie, '"heures_sup":[{"nb_heures":null}],"indemnites":[{"montant":null}]', 'handling=strict'];
+            yield "$sens, sans préférence" => [$url, $saisie, '"heures_sup":[[]],"indemnites":[[]]', null];
+            yield "$sens, mode souple" => [$url, $saisie, '"heures_sup":[[]],"indemnites":[[]]', 'handling=lenient'];
+        }
+    }
+
+    #[DataProvider('lignesJsonSansEffet')]
+    public function test_les_lignes_json_sans_effet_preservent_la_simulation(string $url, array $saisie, string $lignes, ?string $prefer): void
+    {
+        $reference = $this->postJson($url, $saisie + ['exercice' => 2027])->assertOk()->assertJsonStructure(['salaire_net']);
+        $reponse = $this->envoyerLignesJson($url, $saisie, $lignes, $prefer)->assertOk();
+
+        if ($prefer === 'handling=strict') {
+            $reponse->assertHeader(self::PREFERENCE, 'handling=strict');
+        } else {
+            $reponse->assertHeaderMissing(self::PREFERENCE);
+        }
+
+        $this->assertSame($reference->json(), $reponse->json());
+    }
+
+    #[DataProvider('requetesConformes')]
+    public function test_le_mode_strict_accepte_les_lignes_valides_avec_des_cles_nommees_ou_numeriques(string $url, array $saisie): void
+    {
+        $heures = '{"type":"semaine_diurne","nb_heures":2}';
+        $indemnite = '{"type":"transport","montant":500}';
+        $listes = $this->envoyerLignesJson($url, $saisie, '"heures_sup":['.$heures.'],"indemnites":['.$indemnite.']')
+            ->assertOk()
+            ->assertHeader(self::PREFERENCE, 'handling=strict')
+            ->assertJsonPath('detail_hs.0.nb_heures', 2)
+            ->assertJsonPath('total_indemnites', 500);
+        $objets = $this->envoyerLignesJson($url, $saisie, '"heures_sup":{"lundi":'.$heures.'},"indemnites":{"trajet":'.$indemnite.'}')
+            ->assertOk()
+            ->assertHeader(self::PREFERENCE, 'handling=strict');
+
+        $this->assertSame($listes->json(), $objets->json());
+    }
+
+    #[DataProvider('requetesConformes')]
+    public function test_un_json_illisible_reste_un_400_en_mode_strict(string $url, array $saisie): void
+    {
+        $this->envoyerLignesJson($url, $saisie, '"heures_sup":[[]],"champ_fictif":"valeur-fictive",')
+            ->assertStatus(400)
+            ->assertHeaderMissing(self::PREFERENCE)
+            ->assertExactJson([
+                'type' => 'about:blank',
+                'title' => 'Bad Request',
+                'status' => 400,
+                'detail' => 'The request body is not valid JSON.',
+            ]);
+    }
+
+    /** Les lignes restent en JSON brut pour distinguer [] de {} à la réception (#511). */
+    private function envoyerLignesJson(string $url, array $saisie, string $lignes, ?string $prefer = 'handling=strict'): TestResponse
+    {
+        $base = json_encode($saisie + ['exercice' => 2027], JSON_THROW_ON_ERROR);
+        $corps = substr($base, 0, -1).','.$lignes.'}';
+        $serveur = ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'];
+        if ($prefer !== null) {
+            $serveur['HTTP_PREFER'] = $prefer;
+        }
+
+        return $this->call('POST', $url, server: $serveur, content: $corps);
+    }
+
     public function test_les_autres_erreurs_de_validation_restent_listees(): void
     {
         $reponse = $this->postJson('/api/v1/simuler/brut-vers-net', ['type_frais_pro' => 'commun', 'champ_fictif' => 1], self::STRICT);
