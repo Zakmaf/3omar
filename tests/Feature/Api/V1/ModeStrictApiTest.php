@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api\V1;
 
+use Illuminate\Support\Arr;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -106,6 +107,10 @@ class ModeStrictApiTest extends TestCase
             'deux tableaux vides' => ['"heures_sup":[[]],"indemnites":[[]]', ['heures_sup.0', 'indemnites.0']],
             'heures seules' => ['"heures_sup":[[]]', ['heures_sup.0']],
             'indemnités seules' => ['"indemnites":[[]]', ['indemnites.0']],
+            'clés nommées' => [
+                '"heures_sup":{"lundi":{},"mardi":[]},"indemnites":{"trajet":[]}',
+                ['heures_sup.mardi', 'indemnites.trajet'],
+            ],
             'après des objets valides' => [
                 '"heures_sup":[{"type":"semaine_diurne","nb_heures":2},[]],"indemnites":[{},{"type":"transport","montant":500},[]]',
                 ['heures_sup.1', 'indemnites.2'],
@@ -122,6 +127,14 @@ class ModeStrictApiTest extends TestCase
             ],
             'zéro sans type' => ['"heures_sup":[{"nb_heures":0}],"indemnites":[{"montant":0}]', ['heures_sup.0.type', 'indemnites.0.type']],
             'champ inconnu' => ['"heures_sup":[{"taux":"valeur-fictive"}]', ['heures_sup.0.taux']],
+            'clé JSON interdite comme propriété PHP' => [
+                '"heures_sup":[{},[]],"champ_fictif":{"\u0000cle":"valeur-fictive"}',
+                ['heures_sup.1', 'champ_fictif'],
+            ],
+            'clés de ligne distinctes' => [
+                '"indemnites":{"\u0000cle":[],"\u0001\u0000cle":{}}',
+                ["indemnites.\0cle"],
+            ],
         ];
 
         foreach (self::requetesConformes() as $sens => [$url, $saisie]) {
@@ -166,7 +179,10 @@ class ModeStrictApiTest extends TestCase
             $reponse->assertHeaderMissing(self::PREFERENCE);
         }
 
-        $this->assertSame($reference->json(), $reponse->json());
+        $this->assertSame(
+            $this->simulationSansLignesSaisies($reference),
+            $this->simulationSansLignesSaisies($reponse, $lignes),
+        );
     }
 
     #[DataProvider('requetesConformes')]
@@ -174,16 +190,34 @@ class ModeStrictApiTest extends TestCase
     {
         $heures = '{"type":"semaine_diurne","nb_heures":2}';
         $indemnite = '{"type":"transport","montant":500}';
-        $listes = $this->envoyerLignesJson($url, $saisie, '"heures_sup":['.$heures.'],"indemnites":['.$indemnite.']')
+        $numeriques = '"heures_sup":['.$heures.'],"indemnites":['.$indemnite.']';
+        $nommees = '"heures_sup":{"lundi":'.$heures.'},"indemnites":{"trajet":'.$indemnite.'}';
+        $listes = $this->envoyerLignesJson($url, $saisie, $numeriques)
             ->assertOk()
             ->assertHeader(self::PREFERENCE, 'handling=strict')
             ->assertJsonPath('detail_hs.0.nb_heures', 2)
             ->assertJsonPath('total_indemnites', 500);
-        $objets = $this->envoyerLignesJson($url, $saisie, '"heures_sup":{"lundi":'.$heures.'},"indemnites":{"trajet":'.$indemnite.'}')
+        $objets = $this->envoyerLignesJson($url, $saisie, $nommees)
             ->assertOk()
             ->assertHeader(self::PREFERENCE, 'handling=strict');
 
-        $this->assertSame($listes->json(), $objets->json());
+        $this->assertSame(
+            $this->simulationSansLignesSaisies($listes, $numeriques),
+            $this->simulationSansLignesSaisies($objets, $nommees),
+        );
+    }
+
+    /** Seules les deux collections varient dans input. On vérifie leur écho séparément. */
+    private function simulationSansLignesSaisies(TestResponse $reponse, string $lignes = ''): array
+    {
+        $resultat = $reponse->json();
+        $this->assertSame(
+            json_decode('{'.$lignes.'}', true, flags: JSON_THROW_ON_ERROR),
+            Arr::only($resultat['input'], ['heures_sup', 'indemnites']),
+        );
+        unset($resultat['input']['heures_sup'], $resultat['input']['indemnites']);
+
+        return $resultat;
     }
 
     #[DataProvider('requetesConformes')]
