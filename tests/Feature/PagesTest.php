@@ -20,7 +20,7 @@ class PagesTest extends TestCase
     public function test_public_pages_are_available(): void
     {
         $this->get('/')->assertOk()
-            ->assertSee('Le bulletin de paie Marocain open source')
+            ->assertSee('Le salaire marocain, du brut au net, ligne par ligne')
             ->assertSee('Version '.config('app.version'));
         $this->get('/calculateur')->assertOk()->assertSee('Simuler mon bulletin');
         $this->get('/documentation')->assertOk()
@@ -160,10 +160,10 @@ class PagesTest extends TestCase
 
         $this->get('/')->assertOk()
             ->assertSee('<html lang="ar" dir="rtl" data-bs-theme="light">', false)
-            ->assertSee('كشف الأجر المغربي، مفتوح المصدر');
+            ->assertSee('الأجر في المغرب، من الإجمالي إلى الصافي، سطرا بسطر');
 
         $this->get('/calculateur')->assertOk()
-            ->assertSee('محاكاة كشف أجري')
+            ->assertSee('محاكاة ورقة أدائي')
             ->assertSee('aria-current="true"', false);
     }
 
@@ -238,7 +238,7 @@ class PagesTest extends TestCase
             ->assertSee('Qu’aimeriez-vous vérifier')
             ->assertSee('Salarié')
             ->assertSee('RH / Paie')
-            ->assertSee('Employeur / Décideur')
+            ->assertSee('Détailler le coût d’une embauche')
             ->assertDontSee('Développeur / Intégrateur');
     }
 

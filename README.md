@@ -1,4 +1,4 @@
-# 3omar · Le bulletin de paie marocain open source
+# 3omar · Le salaire marocain, du brut au net, ligne par ligne
 
 ![Logotype 3omar](public/img/logo_banner_1200x630.png)
 

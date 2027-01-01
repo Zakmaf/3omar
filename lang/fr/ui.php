@@ -2,7 +2,7 @@
 
 return [
     'meta_description' => 'Calculez votre salaire net au Maroc et comprenez chaque ligne de votre bulletin : cotisations, impôt, primes et coût employeur. Gratuit, sans inscription.',
-    'meta_title' => '3omar · Le bulletin de paie Marocain open source',
+    'meta_title' => 'Salaire net et bulletin de paie au Maroc · 3omar',
     'meta_social' => 'Du brut au net, comprenez chaque ligne de votre bulletin de paie marocain. Gratuit, ouvert et sans inscription.',
     'page_meta' => [
         'calculator' => [
@@ -27,7 +27,7 @@ return [
     'toggle_nav_aria' => 'Afficher la navigation',
     'theme_toggle_aria' => 'Basculer le mode sombre',
     'footer' => [
-        'tagline' => 'La paie marocaine, enfin claire.',
+        'tagline' => '3omar calcule, vous vérifiez.',
         'navigation' => 'Découvrir',
         'estimate' => '3omar vous donne une estimation. Votre bulletin officiel reste celui de votre employeur.',
         'developers' => 'Développeurs',
@@ -43,7 +43,7 @@ return [
     ],
     'home' => [
         'question' => 'Et en net, ça fait combien ?',
-        'access' => 'Gratuit, sans inscription',
+        'access' => 'Gratuit, sans inscription. Règles de paie :exercice.',
         'privacy' => 'Pas de compte, pas de publicité, pas de base de données de salaires.',
         'example' => 'Exemple fictif',
         'payslip' => 'Le bulletin de Salma',
@@ -51,7 +51,7 @@ return [
         'seniority' => 'Ancienneté',
         'dependants' => ':count personnes à charge',
         'try_example' => 'Refaire le calcul de Salma',
-        'title' => 'Le bulletin de paie Marocain open source',
+        'title' => 'Le salaire marocain, du brut au net, ligne par ligne',
         'intro' => 'Cela fait :years ans que Salma travaille dans la même entreprise. Sa prime d’ancienneté augmente de :gross brut par mois.',
         'dirhams' => ':amount DH',
         'answer' => 'Sur son compte, :net de plus.',
@@ -60,14 +60,14 @@ return [
         'simulate' => 'Simuler mon bulletin',
         'rules' => 'Consulter les règles de calcul',
         'ready' => 'Et si votre salaire augmentait demain ?',
-        'free' => 'Simulez votre paie actuelle, puis changez le salaire de base pour voir ce que vous gagneriez en plus chaque mois.',
+        'free' => 'Calculez votre paie, puis choisissez « Simuler une augmentation ». 3omar compare les deux bulletins côte à côte.',
         'personas_title' => 'Qu’aimeriez-vous vérifier ?',
-        'strengths_title' => 'Une paie qui n’a rien à vous cacher',
+        'strengths_title' => 'Vérifiez le calcul vous-même',
         'strengths' => [
             [
                 'icon' => 'bi-list-check',
                 'title' => 'Chaque dirham a son explication',
-                'text' => 'Cotisations, impôt, primes : vous voyez ce qui entre, ce qui sort, et pourquoi.',
+                'text' => 'Pour la CNSS, l’AMO et l’impôt, le bulletin affiche la base, le taux, le montant et le texte de loi.',
             ],
             [
                 'icon' => 'bi-arrow-left-right',
@@ -76,8 +76,8 @@ return [
             ],
             [
                 'icon' => 'bi-unlock',
-                'title' => 'Tout est ouvert',
-                'text' => 'Les règles, les textes officiels et le code sont publics. Nous en sommes fiers.',
+                'title' => 'Des règles datées, un code public',
+                'text' => 'Chaque règle porte ses sources et sa date de vérification. Le code du calcul est sur GitHub.',
             ],
         ],
         'personas' => [
@@ -87,8 +87,8 @@ return [
                 'bg' => 'var(--s-info-bg)',
                 'label' => 'Salarié',
                 'title' => 'Pourquoi mon net a-t-il changé ?',
-                'text' => 'Prenez vos deux derniers bulletins. Une prime, une retenue ou l’impôt peuvent expliquer l’écart entre les deux virements.',
-                'cta' => 'Lire un bulletin',
+                'text' => 'Une prime, une retenue ou l’impôt peuvent expliquer l’écart. Suivez le calcul étape par étape, vos deux derniers bulletins à la main.',
+                'cta' => 'Suivre le calcul du net',
                 'cta_route' => 'guides.calcul-salaire-net-maroc',
             ],
             [
@@ -97,7 +97,7 @@ return [
                 'bg' => 'var(--s-cot-bg)',
                 'label' => 'RH / Paie',
                 'title' => 'Quel brut proposer pour un net négocié ?',
-                'text' => 'Le candidat vous a donné un montant net. Partez de ce chiffre pour estimer le salaire de base à inscrire dans l’offre.',
+                'text' => 'Le candidat vous a donné un montant net. Choisissez « Je connais le net » : 3omar estime le salaire de base à inscrire dans l’offre.',
                 'cta' => 'Chiffrer une offre',
                 'cta_route' => 'calculator.index',
             ],
@@ -105,7 +105,7 @@ return [
                 'icon' => 'bi-graph-up-arrow',
                 'color' => 'var(--employer-ink)',
                 'bg' => 'var(--s-warn-bg)',
-                'label' => 'Employeur / Décideur',
+                'label' => 'Employeur',
                 'title' => 'Quel budget prévoir pour ce recrutement ?',
                 'text' => 'Au salaire brut s’ajoutent les cotisations à votre charge. Voyez comment elles pèsent sur le budget mensuel.',
                 'cta' => 'Détailler le coût d’une embauche',
@@ -554,7 +554,7 @@ return [
             ],
             'remuneration' => [
                 'nav' => 'Ancienneté',
-                'effect' => 'Votre fidélité se paie : la prime grimpe avec les années et s’ajoute à votre brut.',
+                'effect' => 'Avec les années de service, une prime s’ajoute à votre brut. Son taux augmente par paliers.',
                 'note' => 'le taux s’applique ici au salaire de base. D’autres éléments de salaire peuvent compter, et votre convention collective peut prévoir mieux.',
             ],
             'retraite-complementaire' => [

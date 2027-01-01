@@ -141,7 +141,7 @@ class GuidePagesTest extends TestCase
     {
         $guide = GuideService::GUIDES['cnss-amo-maroc'];
         $resultat = app(PayrollCalculatorService::class)->calculer(app(SimulationProfileService::class)->find($guide['profil'])['input']);
-        $generalisations = ['fr' => 'sur chaque bulletin', 'en' => 'on every', 'ar' => 'من كل كشف أجر', 'es' => 'en cada nómina'];
+        $generalisations = ['fr' => 'sur chaque bulletin', 'en' => 'on every', 'ar' => 'من كل ورقة أداء', 'es' => 'en cada nómina'];
         $standard = ['fr' => 'cas standard', 'en' => 'standard case', 'ar' => 'الحالة العادية', 'es' => 'caso estándar'];
 
         foreach (array_keys(config('app.supported_locales')) as $locale) {

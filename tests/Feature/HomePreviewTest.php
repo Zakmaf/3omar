@@ -21,6 +21,7 @@ class HomePreviewTest extends TestCase
                 $status = 'ui.fiscal_year.law_status.'.$result['reference_fiscale']['statut'];
                 $response->assertSee(trans($status, ['exercice' => $year], $locale))
                     ->assertSee(trans('ui.home.example', [], $locale))
+                    ->assertSee(trans('ui.home.access', ['exercice' => $year], $locale))
                     ->assertSee(route('calculator.index', ['profil' => 'cadre']))
                     ->assertDontSee('ui.home.')
                     ->assertDontSee('Paramètres à jour');
@@ -29,6 +30,14 @@ class HomePreviewTest extends TestCase
                     $response->assertSee(number_format($result[$key], 2, ',', ' ').' MAD');
                 }
             }
+        }
+    }
+
+    public function test_les_textes_citent_le_libelle_exact_des_boutons(): void
+    {
+        foreach (array_keys(config('app.supported_locales')) as $locale) {
+            $this->assertStringContainsString(trans('ui.calculator.mode_net_to_gross', [], $locale), trans('ui.home.personas', [], $locale)[1]['text'], $locale);
+            $this->assertStringContainsString(trans('ui.result.try_raise', [], $locale), trans('ui.home.free', [], $locale), $locale);
         }
     }
 

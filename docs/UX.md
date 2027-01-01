@@ -55,6 +55,7 @@ courant. Seule l’ancienneté change. Le premier bulletin
 utilise le début de la tranche précédente. Le second reprend le profil
 du formulaire. Le [comparateur](../app/Services/SimulationComparator.php)
 fournit les écarts. L’exercice et le statut de sa source accompagnent le bulletin.
+L’exercice figure aussi sous le bouton principal, lu dans la configuration.
 Les guides salarié et employeur suivent le même [exercice](CALCUL.md#exercices-fiscaux-281).
 
 « Refaire le calcul de Salma » ouvre le profil fictif modifiable.
@@ -65,8 +66,8 @@ reprend ses chiffres pour essayer une augmentation ou un autre net.
 Le [test du récit](../tests/Feature/HomePreviewTest.php) fait varier la prime
 et vérifie les montants dans les quatre langues. Le [contrat navigateur](../tests/browser/contracts/home-preview.spec.js)
 couvre le volet au clavier et la concordance entre l’exemple et le résultat.
-Captures de [l’accueil sur ordinateur](ux/383-salma/fr1440-home.png),
-du [premier écran mobile](ux/383-salma/fr390-home.png), du [détail du calcul](ux/383-salma/fr390-open.png),
+Captures de [l’accueil sur ordinateur](ux/522-messages/fr1440-home.png),
+sur [mobile](ux/522-messages/fr390-home.png) et en [arabe](ux/522-messages/ar390-home.png), du [détail du calcul](ux/383-salma/fr390-open.png),
 du [formulaire](ux/383-salma/fr390-calc.png) et du [résultat](ux/383-salma/fr390-result.png).
 Voir aussi [l’arabe RTL](ux/383-salma/ar390-open.png) et [l’espagnol en thème sombre](ux/383-salma/es320-home.png).
 
@@ -83,6 +84,9 @@ net, lui parler du brut à négocier. S’il cherche à vérifier une prime,
 lui indiquer la rubrique à modifier. Retirer les phrases qui vantent la
 clarté du service sans aider à lire une ligne ou à faire le prochain calcul.
 Adapter les formulations à chaque langue et garder les mêmes chiffres.
+Écrire ce que la page montre : base, taux, montant, texte de loi, date de
+vérification. Un texte qui cite un bouton reprend son libellé exact dans
+chaque langue. En arabe, le bulletin se nomme toujours « ورقة الأداء ».
 
 ## Page résultat (#122)
 

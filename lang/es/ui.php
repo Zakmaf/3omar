@@ -2,7 +2,7 @@
 
 return [
     'meta_description' => 'Calcula tu salario neto en Marruecos y entiende cada línea de tu nómina: cotizaciones, impuesto, primas y coste para la empresa. Gratis y sin registro.',
-    'meta_title' => '3omar · La nómina marroquí, de código abierto',
+    'meta_title' => 'Salario neto y nómina en Marruecos · 3omar',
     'meta_social' => 'De bruto a neto, entiende cada línea de tu nómina marroquí. Gratis, abierto y sin registro.',
     'page_meta' => [
         'calculator' => [
@@ -27,7 +27,7 @@ return [
     'toggle_nav_aria' => 'Mostrar la navegación',
     'theme_toggle_aria' => 'Alternar modo oscuro',
     'footer' => [
-        'tagline' => 'La nómina marroquí, por fin clara.',
+        'tagline' => '3omar calcula, tú compruebas.',
         'navigation' => 'Descubrir',
         'estimate' => '3omar te da una estimación. Tu nómina oficial es la que emite tu empresa.',
         'developers' => 'Desarrolladores',
@@ -43,7 +43,7 @@ return [
     ],
     'home' => [
         'question' => '¿Y cuánto me queda en neto?',
-        'access' => 'Gratis y sin registro',
+        'access' => 'Gratis y sin registro. Reglas de nómina de :exercice.',
         'privacy' => 'Sin cuenta, sin publicidad, sin base de datos de salarios.',
         'example' => 'Ejemplo ficticio',
         'payslip' => 'La nómina de Salma',
@@ -51,7 +51,7 @@ return [
         'seniority' => 'Antigüedad',
         'dependants' => ':count personas a cargo',
         'try_example' => 'Probar con la nómina de Salma',
-        'title' => 'La nómina marroquí, de código abierto',
+        'title' => 'La nómina marroquí, de bruto a neto, línea a línea',
         'intro' => 'Salma cumple :years años en la empresa. Este mes, su prima de antigüedad sube :gross brutos.',
         'dirhams' => ':amount MAD',
         'answer' => 'Cobra :net más al mes.',
@@ -60,14 +60,14 @@ return [
         'simulate' => 'Simular mi nómina',
         'rules' => 'Consultar las reglas de cálculo',
         'ready' => '¿Cuánto cobrarías con una subida de sueldo?',
-        'free' => 'Calcula tu nómina actual y luego cambia el salario base para ver cuánto más recibirías cada mes.',
+        'free' => 'Calcula tu nómina y elige «Simular una subida de sueldo». 3omar compara las dos nóminas en paralelo.',
         'personas_title' => '¿Qué quieres comprobar?',
-        'strengths_title' => 'Una nómina sin nada que ocultar',
+        'strengths_title' => 'Comprueba el cálculo por tu cuenta',
         'strengths' => [
             [
                 'icon' => 'bi-list-check',
                 'title' => 'Cada dírham tiene su explicación',
-                'text' => 'Cotizaciones, impuesto, primas: ves lo que entra, lo que sale y por qué.',
+                'text' => 'Para la CNSS, el AMO y el impuesto, la nómina muestra la base, el tipo, el importe y la ley.',
             ],
             [
                 'icon' => 'bi-arrow-left-right',
@@ -76,26 +76,26 @@ return [
             ],
             [
                 'icon' => 'bi-unlock',
-                'title' => 'Todo está abierto',
-                'text' => 'Las reglas, los textos oficiales y el código son públicos. Estamos orgullosos de ello.',
+                'title' => 'Reglas con fecha, código público',
+                'text' => 'Cada regla indica sus fuentes y su fecha de verificación. El código del cálculo está en GitHub.',
             ],
         ],
         'personas' => [
             [
                 'icon' => 'bi-person', 'color' => 'var(--s-info)', 'bg' => 'var(--s-info-bg)',
                 'label' => 'Empleado', 'title' => '¿Por qué ha cambiado mi sueldo neto?',
-                'text' => 'Compara tus dos últimas nóminas. Una prima, una deducción o el impuesto sobre la renta pueden explicar la diferencia.',
-                'cta' => 'Leer una nómina', 'cta_route' => 'guides.calcul-salaire-net-maroc',
+                'text' => 'Una prima, una deducción o el impuesto pueden explicar la diferencia. Sigue el cálculo paso a paso con tus dos últimas nóminas a mano.',
+                'cta' => 'Seguir el cálculo del neto', 'cta_route' => 'guides.calcul-salaire-net-maroc',
             ],
             [
                 'icon' => 'bi-building', 'color' => 'var(--s-cot)', 'bg' => 'var(--s-cot-bg)',
                 'label' => 'RRHH / Nóminas', 'title' => '¿Qué sueldo bruto debo ofrecer?',
-                'text' => 'Si el candidato pide un sueldo neto concreto, usa esa cifra para estimar el salario base de la oferta.',
+                'text' => 'El candidato te ha dado un importe neto. Elige «Conozco el neto» y 3omar estima el salario base de la oferta.',
                 'cta' => 'Calcular una oferta', 'cta_route' => 'calculator.index',
             ],
             [
                 'icon' => 'bi-graph-up-arrow', 'color' => 'var(--employer-ink)', 'bg' => 'var(--s-warn-bg)',
-                'label' => 'Empleador / Responsable', 'title' => '¿Cuánto me costará contratar a esta persona?',
+                'label' => 'Empresa', 'title' => '¿Cuánto me costará contratar a esta persona?',
                 'text' => 'Al salario bruto hay que sumarle las cotizaciones de la empresa. Consulta el desglose para preparar tu presupuesto mensual.',
                 'cta' => 'Ver el coste de contratación', 'cta_route' => 'guides.cout-employeur-maroc',
             ],
