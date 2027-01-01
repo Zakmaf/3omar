@@ -41,6 +41,26 @@ class HomePreviewTest extends TestCase
         }
     }
 
+    public function test_le_resultat_propose_l_action_citee_par_l_accueil_en_partant_du_brut(): void
+    {
+        $saisies = [
+            'try_raise' => ['mode' => 'gross_to_net', 'salaire_base' => 15000],
+            'try_another_net' => ['mode' => 'net_to_gross', 'net_cible' => 12000],
+        ];
+
+        foreach (array_keys(config('app.supported_locales')) as $locale) {
+            foreach ($saisies as $action => $saisie) {
+                $html = $this->withSession(['locale' => $locale])
+                    ->post(route('calculator.calculer'), $saisie + ['type_frais_pro' => 'commun', 'exercice' => config('payroll.exercice_defaut')])
+                    ->assertOk()
+                    ->getContent();
+                $lien = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('[data-compare-pay]');
+
+                $this->assertSame(trans('ui.result.'.$action, [], $locale), trim((string) $lien?->textContent), $locale.' '.$action);
+            }
+        }
+    }
+
     public function test_le_recit_compare_les_deux_tranches_sur_le_meme_exercice(): void
     {
         $input = app(SimulationProfileService::class)->find('cadre')['input'];

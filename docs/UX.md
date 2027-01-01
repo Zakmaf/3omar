@@ -84,9 +84,11 @@ net, lui parler du brut à négocier. S’il cherche à vérifier une prime,
 lui indiquer la rubrique à modifier. Retirer les phrases qui vantent la
 clarté du service sans aider à lire une ligne ou à faire le prochain calcul.
 Adapter les formulations à chaque langue et garder les mêmes chiffres.
-Écrire ce que la page montre : base, taux, montant, texte de loi, date de
-vérification. Un texte qui cite un bouton reprend son libellé exact dans
-chaque langue. En arabe, le bulletin se nomme toujours « ورقة الأداء ».
+Écrire ce que la page montre. Le bulletin affiche la base, le taux, le montant
+et, selon la ligne, une référence légale. Les sources et leur date de
+vérification sont dans les règles de calcul. Un texte qui cite un bouton
+reprend son libellé exact dans chaque langue et le sens de calcul où il
+apparaît. En arabe, le bulletin se nomme toujours « ورقة الأداء ».
 
 ## Page résultat (#122)
 

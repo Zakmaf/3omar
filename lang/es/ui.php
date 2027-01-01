@@ -60,14 +60,14 @@ return [
         'simulate' => 'Simular mi nómina',
         'rules' => 'Consultar las reglas de cálculo',
         'ready' => '¿Cuánto cobrarías con una subida de sueldo?',
-        'free' => 'Calcula tu nómina y elige «Simular una subida de sueldo». 3omar compara las dos nóminas en paralelo.',
+        'free' => 'Calcula tu nómina a partir del bruto y elige «Simular una subida de sueldo» para comparar las dos nóminas.',
         'personas_title' => '¿Qué quieres comprobar?',
         'strengths_title' => 'Comprueba el cálculo por tu cuenta',
         'strengths' => [
             [
                 'icon' => 'bi-list-check',
                 'title' => 'Cada dírham tiene su explicación',
-                'text' => 'Para la CNSS, el AMO y el impuesto, la nómina muestra la base, el tipo, el importe y la ley.',
+                'text' => 'Para la CNSS, el AMO y el impuesto, la nómina muestra la base, el tipo y el importe. Las reglas de cálculo indican las fuentes.',
             ],
             [
                 'icon' => 'bi-arrow-left-right',

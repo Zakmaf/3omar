@@ -60,14 +60,14 @@ return [
         'simulate' => 'Simuler mon bulletin',
         'rules' => 'Consulter les règles de calcul',
         'ready' => 'Et si votre salaire augmentait demain ?',
-        'free' => 'Calculez votre paie, puis choisissez « Simuler une augmentation ». 3omar compare les deux bulletins côte à côte.',
+        'free' => 'Calculez votre paie à partir du brut, puis choisissez « Simuler une augmentation » pour comparer les deux bulletins.',
         'personas_title' => 'Qu’aimeriez-vous vérifier ?',
         'strengths_title' => 'Vérifiez le calcul vous-même',
         'strengths' => [
             [
                 'icon' => 'bi-list-check',
                 'title' => 'Chaque dirham a son explication',
-                'text' => 'Pour la CNSS, l’AMO et l’impôt, le bulletin affiche la base, le taux, le montant et le texte de loi.',
+                'text' => 'Pour la CNSS, l’AMO et l’impôt, le bulletin affiche la base, le taux et le montant. Les règles de calcul donnent les sources.',
             ],
             [
                 'icon' => 'bi-arrow-left-right',

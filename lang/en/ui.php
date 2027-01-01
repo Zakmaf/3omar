@@ -51,14 +51,14 @@ return [
         'why' => 'Where does the rest go?',
         'breakdown' => 'Salma pays an extra :social in contributions and :tax in income tax. Her monthly take-home pay goes from :before to :after.',
         'simulate' => 'Simulate my payslip', 'rules' => 'View the calculation rules',
-        'ready' => 'What would a raise mean for you?', 'free' => 'Calculate your pay, then choose “Try a pay rise”. 3omar compares the two payslips side by side.',
+        'ready' => 'What would a raise mean for you?', 'free' => 'Calculate your pay from the gross, then choose “Try a pay rise” to compare the two payslips.',
         'personas_title' => 'What would you like to check?',
         'strengths_title' => 'Check the math yourself',
         'strengths' => [
             [
                 'icon' => 'bi-list-check',
                 'title' => 'Every dirham explained',
-                'text' => 'For CNSS, AMO and income tax, the payslip shows the base, the rate, the amount and the law.',
+                'text' => 'For CNSS, AMO and income tax, the payslip shows the base, the rate and the amount. The calculation rules list the sources.',
             ],
             [
                 'icon' => 'bi-arrow-left-right',
