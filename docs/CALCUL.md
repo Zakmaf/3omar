@@ -155,7 +155,7 @@ Les paramètres qui changent d'une année à l'autre sont regroupés par exercic
 - **Barèmes.** Chaque barème est décrit par ses seuils et ses taux marginaux ; la déduction de chaque tranche est dérivée par continuité au seuil précédent, `déduction(i) = déduction(i-1) + max(i-1) x (taux(i) - taux(i-1))`.
 - **Calculabilité.** Un exercice n'est calculable que si son profil déclare un barème IR, des frais professionnels complets et une réduction pour charges de famille.
 - **Provenance.** Chaque résultat expose `exercice` (entier) et `reference_fiscale` (statut, source, référence IR, période, date d'effet, validation légale du profil appliqué), distincts de la version applicative.
-- **Interface.** Le formulaire ne propose pas de liste d'années : il porte une seule année, fixe et visible (champ caché `exercice`), avec sa date d'effet. Un exercice renvoyé non calculable (2028), retiré ou inconnu affiche une erreur traduite et annonce l'exercice de la prochaine soumission. Les années 2028 à 2031 n'apparaissent que dans la trajectoire. Le résultat et chaque scénario d'une comparaison portent le même bloc de provenance (statut, texte source, numéro et date de publication, date d'effet, référence IR). L'ancienne page de comparaison entre deux exercices (#283) est retirée : ses liens redirigent vers le calculateur avec la même saisie.
+- **Interface.** Le formulaire ne propose pas de liste d'années : il porte une seule année, fixe et visible (champ caché `exercice`), avec sa date d'effet. Un exercice renvoyé non calculable (2028), retiré ou inconnu affiche une erreur traduite et annonce l'exercice de la prochaine soumission. Les barèmes de 2028 à 2031 servent à la trajectoire publique et à la projection personnalisée de l’IR. Le résultat et chaque scénario d'une comparaison portent le même bloc de provenance (statut, texte source, numéro et date de publication, date d'effet, référence IR). L'ancienne page de comparaison entre deux exercices (#283) est retirée : ses liens redirigent vers le calculateur avec la même saisie.
 - **Indexation.** Le calculateur neuf reste indexable. Le calculateur reçu avec `s`, `a` ou `b` dans l'URL (saisie ou scénario non chiffré, lisible ou non) et la comparaison A/B portent `noindex, nofollow`. Le bulletin et la comparaison rendus par `POST /calculateur/calculer` envoient l'en-tête `X-Robots-Tag: noindex, nofollow`. Le calculateur applique la politique `no-referrer`.
 - **Paramètres propres au profil.** Le détail des frais professionnels et des charges de famille du bulletin, l'aide du formulaire et la page Règles de calcul lisent le profil de l'exercice concerné. Sur cette page, les règles d'IR, de frais professionnels et de charges de famille citent l'article et le Bulletin officiel lus dans ce profil. Les cotisations sociales, le SMIG, les indemnités exonérées et les règles hors IR ne sont **pas** versionnés par exercice : ils gardent les derniers paramètres publiés.
 - **Comparaison.** L'exercice absent, `null` ou blanc vaut l'exercice courant pour la détection des écarts d'entrée.
@@ -182,6 +182,43 @@ Les barèmes votés pour 2028, 2029 et 2030 (CGI 247-XXXXVII) et le barème cibl
 - les autres paramètres (frais professionnels, charges de famille, cotisations) inconnus ou non modélisés pour ces années, et la possibilité qu'une loi de finances ultérieure modifie la trajectoire.
 
 Tableau accessible : légende, en-têtes de colonnes et de lignes, zone défilante focalisable au clavier (`tabindex="0"`, `role="region"` nommée) pour les écrans étroits, nombres et dates isolés en LTR dans les pages RTL.
+
+## Projection personnalisée de l’IR (#526)
+
+Sur le résultat web simple, `PayrollCalculatorService::projectionIr()` prend pour
+référence l’exercice réellement calculé. En net vers brut, la projection utilise
+le résultat obtenu après convergence. Elle reste absente si la cible est manquée.
+Elle ne relance jamais le calcul du brut et laisse inchangés le bulletin, la
+comparaison, les liens partagés et les réponses de l’API.
+
+Seul le barème varie. Pour chaque année suivante déclarée avec le statut
+`publie` et un barème, le moteur applique ce barème au même `rni_annuel_net`,
+après déduction éventuelle de la retraite complémentaire. Les sources sont les
+articles 247-XXXXVII, 73-I et 74-I du CGI, déjà rapprochés du Bulletin officiel
+dans la section [Exercices fiscaux](#exercices-fiscaux-281). Le registre
+`config/regles.php` les couvre sous `impot` et `charges-famille`. Garder la base
+et la réduction de référence est une hypothèse de comparaison.
+
+- Pour le mois, le moteur arrondit l’IR brut annuel au centime, le divise par
+  `nb_mois`, arrondit au centime puis retranche `charges_famille` du résultat.
+- Pour l’année, il retranche directement de l’IR brut annuel la réduction
+  `min(nb_personnes × par_personne_annuel, plafond_annuel)` de la référence.
+  La mensualité arrondie ne sert jamais à reconstituer ce montant.
+- Dans les deux cas, l’IR net a pour plancher zéro. Chaque économie est la
+  différence entre l’IR net de référence et celui de l’année considérée, sur
+  la même durée. Ainsi, pour le cas synthétique à 12 000 MAD de brut sans
+  enfant, l’écart de 2028 atteint 185,57 MAD par mois et 2 226,80 MAD par an.
+  Multiplier l’écart mensuel par douze donnerait 2 226,84 MAD.
+
+Le net indicatif ajoute l’économie mensuelle à `salaire_net` à brut constant.
+Un net garanti peut rester inchangé. Ces estimations ne prédisent aucun bulletin
+futur ni aucune régularisation. Elles excluent la réforme des indemnités de 2030
+et peuvent évoluer avec les lois de finances ultérieures.
+
+Les tests [unitaires](../tests/Unit/ProjectionBaremeTest.php) couvrent les seuils,
+le plafond familial et les arrondis. Le [contrat web](../tests/Feature/ProjectionIrTest.php)
+vérifie le tableau dans les deux sens du calcul et l’absence de projection en cas
+de non-convergence.
 
 ## Indemnités et avantages (#158)
 

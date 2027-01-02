@@ -342,6 +342,84 @@ class PayrollCalculatorService
     }
 
     /**
+     * Effet isolé des barèmes publiés sur un résultat web, à brut constant (#526).
+     * Les changements signalés dans la synthèse portent sur l'IR mensuel.
+     *
+     * @return array{}|array{lignes: array<int, array{ir_mensuel: float, ir_annuel: float, gain_mensuel: float, gain_annuel: float, net_indicatif: float}>, premier_changement: ?int, dernier_changement: ?int, reforme_indemnites: ?int}
+     */
+    public function projectionIr(array $resultat): array
+    {
+        if (($resultat['resolution_net']['converge'] ?? true) === false) {
+            return [];
+        }
+
+        $reference = $resultat['exercice'];
+        $famille = $this->exercices->chargesFamille($reference);
+        // La mensualité arrondie ne permet pas de retrouver la réduction annuelle.
+        $reduction = min($resultat['nb_personnes'] * $famille['par_personne_annuel'], $famille['plafond_annuel']);
+        $irAnnuel = $this->r2(max(0.0, $resultat['ir_annuel_brut'] - $reduction));
+        $irMensuel = $resultat['ir_net'];
+        $lignes = [$reference => [
+            'ir_mensuel' => $irMensuel,
+            'ir_annuel' => $irAnnuel,
+            'gain_mensuel' => 0.0,
+            'gain_annuel' => 0.0,
+            'net_indicatif' => $resultat['salaire_net'],
+        ]];
+
+        $premierChangement = null;
+        $dernierChangement = null;
+        $reformeIndemnites = null;
+        $nbMois = config('payroll.ir.nb_mois');
+        $annees = $this->exercices->declares();
+        sort($annees);
+        foreach ($annees as $annee) {
+            if ($annee <= $reference || $this->exercices->parametre($annee, 'statut') !== 'publie') {
+                continue;
+            }
+
+            $bareme = $this->exercices->parametre($annee, 'ir_baremes');
+            if (! is_array($bareme) || $bareme === []) {
+                continue;
+            }
+
+            $brutAnnuel = $this->appliquerBareme($resultat['rni_annuel_net'], $bareme)['montant'];
+            $annuel = $this->r2(max(0.0, $brutAnnuel - $reduction));
+            $mensuel = $this->r2(max(0.0, $this->r2($brutAnnuel / $nbMois) - $resultat['charges_famille']));
+            $gain = $this->r2($irMensuel - $mensuel);
+
+            if ($mensuel !== $lignes[array_key_last($lignes)]['ir_mensuel']) {
+                $premierChangement ??= $annee;
+                $dernierChangement = $annee;
+            }
+            $lignes[$annee] = [
+                'ir_mensuel' => $mensuel,
+                'ir_annuel' => $annuel,
+                'gain_mensuel' => $gain,
+                'gain_annuel' => $this->r2($irAnnuel - $annuel),
+                'net_indicatif' => $this->r2($resultat['salaire_net'] + $gain),
+            ];
+
+            foreach ($this->exercices->parametre($annee, 'reformes_non_modelisees') ?? [] as $reforme) {
+                if ($reforme['cle'] === 'indemnites') {
+                    $reformeIndemnites = $annee;
+                }
+            }
+        }
+
+        if (count($lignes) === 1) {
+            return [];
+        }
+
+        return [
+            'lignes' => $lignes,
+            'premier_changement' => $premierChangement,
+            'dernier_changement' => $dernierChangement,
+            'reforme_indemnites' => $reformeIndemnites,
+        ];
+    }
+
+    /**
      * Paramètres du moteur pour un exercice calculable, lus une fois depuis
      * ExercicesFiscaux (exception explicite sinon). Tableau local en valeur :
      * aucune écriture dans la configuration.

@@ -207,6 +207,7 @@ class CalculatorController extends Controller
 
         return view('calculator.result', [
             'r' => $result,
+            'projectionIr' => $this->calculator->projectionIr($result),
             'indemnites_config' => app(PresentationIndemnites::class)->toutes(),
             'hs_labels' => app(PresentationHeures::class)->toutes(),
             'share_payload' => $sharePayload,

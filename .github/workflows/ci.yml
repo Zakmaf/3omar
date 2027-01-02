@@ -661,6 +661,12 @@ jobs:
           docker run --rm -v "$PWD":/work -v 3omar_browser_node_modules:/work/node_modules -w /work \
             "$(tests/browser/image-playwright.sh)" npm ci --no-audit --no-fund
 
+      - name: Vérifier la sélection des tests par les scripts npm
+        if: matrix.partie == 1
+        run: |
+          docker run --rm -v "$PWD":/work -v 3omar_browser_node_modules:/work/node_modules -w /work \
+            "$(tests/browser/image-playwright.sh)" node --test tests/browser/selection.test.js
+
       - name: Lancer les contrats navigateur
         env:
           CI: 'true'
