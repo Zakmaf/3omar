@@ -64,10 +64,57 @@ abstract class SimulationRequest extends FormRequest
         }
 
         return [function (Validator $validator): void {
-            foreach (PayrollValidation::champsInconnus($this->all(), $this->mode()) as $chemin) {
+            $inconnus = PayrollValidation::champsInconnus($this->all(), $this->mode());
+
+            foreach (array_merge($inconnus, $this->lignesTableauxVides()) as $chemin) {
                 $validator->errors()->add($chemin, "The {$chemin} field is not accepted by this endpoint.");
             }
         }];
+    }
+
+    /**
+     * Laravel convertit [] et {} en tableau vide. Relire le JSON uniquement
+     * pour les distinguer, sans modifier la saisie ni les autres erreurs.
+     *
+     * @return list<string>
+     */
+    private function lignesTableauxVides(): array
+    {
+        if (! $this->isJson()) {
+            return [];
+        }
+
+        $json = $this->getContent();
+        $corps = json_decode($json);
+        $clesPrefixees = json_last_error() === JSON_ERROR_INVALID_PROPERTY_NAME;
+        if ($clesPrefixees) {
+            // PHP refuse les propriétés commençant par NUL. Dans la copie de lecture,
+            // préfixer U+0000 et U+0001 par U+0001 pour garder les clés distinctes.
+            $copie = preg_replace('/([,{]\s*+")(?=\\\\u000[01])/', '$1\u0001', $json);
+            $corps = json_decode($copie ?? '');
+        }
+
+        $chemins = [];
+        foreach (['heures_sup', 'indemnites'] as $rubrique) {
+            $lignes = $corps->{$rubrique} ?? null;
+            if (! is_array($lignes) && ! is_object($lignes)) {
+                continue;
+            }
+
+            foreach ($lignes as $cle => $ligne) {
+                if ($ligne !== []) {
+                    continue;
+                }
+
+                if ($clesPrefixees && str_starts_with((string) $cle, "\x01")) {
+                    $cle = substr($cle, 1);
+                }
+
+                $chemins[] = "{$rubrique}.{$cle}";
+            }
+        }
+
+        return $chemins;
     }
 
     /**

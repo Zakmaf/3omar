@@ -214,6 +214,10 @@ La réponse est alors un 422 au [format d'erreur habituel](#erreur-de-validation
 - Les réponses 200 et 422 portent `Preference-Applied: handling=strict`. Si cet en-tête manque, le mode strict n'a pas été appliqué.
 - Sans cette préférence, ou avec `handling=lenient`, le contrat v1 ne change pas. Le rejet par défaut est réservé à une prochaine version majeure de l'API.
 
+Sur les deux routes, le mode strict distingue la collection de ses lignes dans le corps JSON. Pour `heures_sup` et `indemnites`, une collection vide (`[]`) et une collection contenant un objet vide (`[{}]`) restent acceptées. Avec `[[]]`, la première ligne est un tableau vide et la réponse indique un 422 sur `heures_sup.0` ou `indemnites.0`. Pour un tableau non vide, l’erreur reste sur chaque clé inconnue. Par exemple, `"heures_sup":[[1]]` donne `heures_sup.0.0`.
+
+Les collections à clés nommées restent acceptées si leurs lignes sont valides. En cas d’erreur, le chemin conserve la clé. Par exemple, `"indemnites":{"trajet":[]}` donne `indemnites.trajet` en mode strict. Sans préférence ou avec `handling=lenient`, une ligne `[]` reste sans effet sur le calcul.
+
 ### AMO sur le bulletin
 
 Les deux routes permettent de reproduire une absence de retenue avec `"amo_mode": "sans_prelevement"`. La réponse renvoie `amo_mode`, les taux appliqués en fractions (`amo_taux_salarie`, `amo_taux_patronal`) et les montants en MAD (`cotisation_amo`, `cout_amo_patronal`). Sur 10 000 MAD soumis, ce choix donne 0 et 411 MAD. Le taux patronal standard reste une hypothèse. Le message dans `avertissements` invite à vérifier les deux parts. Avec `"amo_exoneration_partielle": true`, la part employeur passe à 185 MAD et la réponse renvoie `amo_exoneration_partielle: true`. Voir [les hypothèses de paie](CALCUL.md#amo-sur-le-bulletin).
