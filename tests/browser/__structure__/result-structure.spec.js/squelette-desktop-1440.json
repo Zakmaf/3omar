@@ -26,6 +26,21 @@
     ]
   },
   {
+    "section": "projection-ir",
+    "tag": "section",
+    "labelled": true,
+    "headingLevel": 2,
+    "widthShare": 0.9,
+    "tables": 1,
+    "tableShapes": [
+      {
+        "columns": 4,
+        "bodyRows": 5
+      }
+    ],
+    "landmarks": []
+  },
+  {
     "section": "explication",
     "tag": "section",
     "labelled": true,

@@ -132,7 +132,7 @@
         line-height: 1.1;
     }
 
-    /* 3. Du brut au net */
+    /* 4. Du brut au net */
     .result-flow {
         list-style: none;
         margin: 0;
@@ -199,7 +199,7 @@
         }
     }
 
-    /* 4. Répartition */
+    /* 5. Répartition */
     .result-chart {
         position: relative;
         width: min(100%, 16rem);
@@ -213,7 +213,7 @@
         border-radius: 2px;
     }
 
-    /* 5. Tableaux détaillés */
+    /* 6. Tableaux détaillés */
     .result-table-scroll {
         overflow-x: auto;
         border-radius: 0 0 var(--radius) var(--radius);
@@ -659,11 +659,12 @@
         @endif
     </section>
 
+    {{-- 3. Projection de l’IR, si disponible --}}
     @if (! empty($projectionIr))
         @include('calculator.projection-ir')
     @endif
 
-    {{-- 3. Du brut au net, étape par étape --}}
+    {{-- 4. Du brut au net, étape par étape --}}
     <section class="result-section" data-result-section="explication" aria-labelledby="result-explanation-title">
         <div class="eyebrow mb-1">{{ __('ui.result.explanation_eyebrow') }}</div>
         <h2 class="h4 result-section-title mb-1" id="result-explanation-title">{{ __('ui.result.explanation_title') }}</h2>
@@ -730,7 +731,7 @@
         </div>
     </section>
 
-    {{-- 4. Répartition du brut --}}
+    {{-- 5. Répartition du brut --}}
     <section class="result-section" data-result-section="repartition" aria-labelledby="result-chart-title">
         <h2 class="h4 result-section-title mb-1" id="result-chart-title">{{ __('ui.result.chart_title') }}</h2>
         <p class="small mb-3 result-muted" id="payrollChartHelp">{{ __('ui.result.chart_a11y_help') }}</p>
@@ -774,7 +775,7 @@
         </div>
     </section>
 
-    {{-- 5. Tableaux détaillés --}}
+    {{-- 6. Tableaux détaillés --}}
     <section class="result-section" data-result-section="details" aria-labelledby="result-detail-title">
         <div class="eyebrow mb-1">{{ __('ui.result.detail_eyebrow') }}</div>
         <h2 class="h4 result-section-title mb-3" id="result-detail-title">{{ __('ui.result.detail_title') }}</h2>
@@ -1292,7 +1293,7 @@
         </div>
     </section>
 
-    {{-- 6. Actions secondaires --}}
+    {{-- 7. Actions secondaires --}}
     <section class="result-section no-print" data-result-section="actions" aria-labelledby="next-actions-title">
         <h2 id="next-actions-title" class="h4 result-section-title mb-3">{{ __('ui.result.next_actions_title') }}</h2>
 

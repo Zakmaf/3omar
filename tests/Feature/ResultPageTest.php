@@ -24,6 +24,7 @@ class ResultPageTest extends TestCase
             ->assertSeeInOrder([
                 'data-result-section="synthese"',
                 'data-result-section="diagnostic"',
+                'data-result-section="projection-ir"',
                 'data-result-section="explication"',
                 'data-result-section="repartition"',
                 'data-result-section="details"',

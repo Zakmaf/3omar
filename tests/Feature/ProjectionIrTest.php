@@ -68,6 +68,30 @@ class ProjectionIrTest extends TestCase
         $this->assertTrue($r['resolution_net']['converge']);
         $projection = $this->projection($page, $r);
 
+        $resumes = $page->query('//*[@data-projection-resume]');
+        $this->assertCount(1, $resumes);
+        $resume = $resumes->item(0);
+        $this->assertStringContainsString(__('projection.baisse', [
+            'annee' => 2028,
+            'gain' => number_format($projection[2028][1] / 100, 2, ',', ' '),
+            'reference' => 2027,
+        ], 'fr'), $resume->textContent);
+        $avertissement = __('projection.net_garanti', [], 'fr');
+        $this->assertNotSame('projection.net_garanti', $avertissement);
+        $this->assertStringContainsString($avertissement, $resume->textContent);
+        $liens = $page->query('.//a[@href="#projection-ir"]', $resume);
+        $this->assertCount(1, $liens);
+        $this->assertSame(__('projection.lien', [], 'fr'), trim($liens->item(0)->textContent));
+
+        $sections = $page->query('//section[@id="projection-ir"]');
+        $this->assertCount(1, $sections);
+        foreach ($projection as $annee => [, $gainMensuel]) {
+            $montants = $page->query(".//*[@id='projection-net-{$annee}']//strong/bdi", $sections->item(0));
+            $this->assertCount(1, $montants, (string) $annee);
+            $netIndicatif = number_format($r['salaire_net'] + $gainMensuel / 100, 2, ',', ' ');
+            $this->assertSame($netIndicatif, trim($montants->item(0)->textContent), (string) $annee);
+        }
+
         // LF 60-26, art. 247-XXXXVII et 73-I du CGI. Tranches du RNI obtenu, sans enfant.
         $this->assertGreaterThan(150000, $r['rni_annuel_net']);
         $this->assertLessThan(200000, $r['rni_annuel_net']);
@@ -96,6 +120,10 @@ class ProjectionIrTest extends TestCase
         ]);
 
         $this->assertFalse($r['resolution_net']['converge']);
+        $this->assertCount(0, $page->query('//*[@data-projection-resume]'));
+        $this->assertCount(0, $page->query('//a[@href="#projection-ir"]'));
+        $this->assertCount(0, $page->query('//*[@id="projection-ir" or @data-result-section="projection-ir"]'));
+        $this->assertCount(0, $page->query('//input[@type="radio" and @name="projection-annee"]'));
         $this->assertCount(0, $page->query(
             '//*[@data-projection-ir-annee or @data-ir-mensuel or @data-gain-mensuel or @data-gain-annuel]'
         ));

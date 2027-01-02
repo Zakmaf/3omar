@@ -47,7 +47,7 @@
 </style>
 @endpush
 
-<section id="projection-ir" tabindex="-1" class="result-section" aria-labelledby="projection-titre">
+<section id="projection-ir" tabindex="-1" class="result-section" data-result-section="projection-ir" aria-labelledby="projection-titre">
     <h2 id="projection-titre" class="h4 result-section-title mb-2">
         {{ $texteIr('projection.detail', ['reference' => $r['exercice'], 'fin' => $finIr]) }}
     </h2>

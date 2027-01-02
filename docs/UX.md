@@ -93,10 +93,11 @@ section porte un attribut `data-result-section` que les contrats navigateur vér
 |---|---|---|
 | 1 | `synthese` | Salaire brut, net à payer (mis en avant), coût total employeur. Bloc net vers brut si ce mode est actif. |
 | 2 | `diagnostic` | Avertissements réglementaires, trois ratios (taux effectif, net / brut, surcoût employeur), points clés. |
-| 3 | `explication` | Du brut au net en étapes : brut imposable, cotisations, IR, puis indemnités exonérées et retenues quand elles existent, jusqu'au net. Le coût employeur est lu à part. |
-| 4 | `repartition` | Donut décoratif et tableau accessible qui sert de légende. |
-| 5 | `details` | Bulletin du salarié (pleine largeur), coût employeur détaillé et barème IR. |
-| 6 | `actions` | Partage, comparaison et liens secondaires. Masqué à l'impression. |
+| 3 | `projection-ir` | Si une projection est disponible, IR mensuel, économies et net indicatif à brut constant par année. |
+| 4 | `explication` | Du brut au net en étapes : brut imposable, cotisations, IR, puis indemnités exonérées et retenues quand elles existent, jusqu'au net. Le coût employeur est lu à part. |
+| 5 | `repartition` | Donut décoratif et tableau accessible qui sert de légende. |
+| 6 | `details` | Bulletin du salarié (pleine largeur), coût employeur détaillé et barème IR. |
+| 7 | `actions` | Partage, comparaison et liens secondaires. Masqué à l'impression. |
 
 Dans ces actions, « Modifier ma simulation » reprend la saisie du résultat courant par le même lien que le partage. « Nouvelle simulation » ouvre le calculateur sans reprise. Le bouton d’en-tête « Modifier la simulation » et les liens « Modifier le salaire de base » et « Simuler une cotisation CIMR » reprennent aussi la saisie. Ces actions ne changent ni la règle de confidentialité du lien, ni le calcul.
 
