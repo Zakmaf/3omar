@@ -160,6 +160,11 @@ isole la capture d’impression dans le dossier temporaire `.output` du dépôt.
 CAPTURE_DIR=/work/tests/browser/.output/impression ./tests/browser/run.sh tests/browser/captures --grep "capture 09"
 ```
 
+Après `npm ci` et avant les contrats, seule la partie 1 du job navigateur exécute
+`node --test tests/browser/selection.test.js`. Ce contrôle réutilise l’image Playwright
+et le volume `node_modules` de l’étape 5. Il vérifie les tests sélectionnés par les
+scripts npm avec `--list`, sans ouvrir de navigateur ni écrire de PNG.
+
 Pour reproduire la répartition de la CI à l’étape 6, lancer
 `CI=true ./tests/browser/run.sh tests/browser/contracts --workers=2 --shard=1/2`,
 puis la même commande avec `--shard=2/2`. La CI exécute ces deux parties sur deux
