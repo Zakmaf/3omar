@@ -29,6 +29,7 @@ const VIEWPORT_MATRIX = [
 const EXPECTED_SECTIONS = [
     'synthese',
     'diagnostic',
+    'projection-ir',
     'explication',
     'repartition',
     'details',

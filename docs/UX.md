@@ -93,10 +93,11 @@ section porte un attribut `data-result-section` que les contrats navigateur vér
 |---|---|---|
 | 1 | `synthese` | Salaire brut, net à payer (mis en avant), coût total employeur. Bloc net vers brut si ce mode est actif. |
 | 2 | `diagnostic` | Avertissements réglementaires, trois ratios (taux effectif, net / brut, surcoût employeur), points clés. |
-| 3 | `explication` | Du brut au net en étapes : brut imposable, cotisations, IR, puis indemnités exonérées et retenues quand elles existent, jusqu'au net. Le coût employeur est lu à part. |
-| 4 | `repartition` | Donut décoratif et tableau accessible qui sert de légende. |
-| 5 | `details` | Bulletin du salarié (pleine largeur), coût employeur détaillé et barème IR. |
-| 6 | `actions` | Partage, comparaison et liens secondaires. Masqué à l'impression. |
+| 3 | `projection-ir` | Si une projection est disponible, IR mensuel, économies et net indicatif à brut constant par année. |
+| 4 | `explication` | Du brut au net en étapes : brut imposable, cotisations, IR, puis indemnités exonérées et retenues quand elles existent, jusqu'au net. Le coût employeur est lu à part. |
+| 5 | `repartition` | Donut décoratif et tableau accessible qui sert de légende. |
+| 6 | `details` | Bulletin du salarié (pleine largeur), coût employeur détaillé et barème IR. |
+| 7 | `actions` | Partage, comparaison et liens secondaires. Masqué à l'impression. |
 
 Dans ces actions, « Modifier ma simulation » reprend la saisie du résultat courant par le même lien que le partage. « Nouvelle simulation » ouvre le calculateur sans reprise. Le bouton d’en-tête « Modifier la simulation » et les liens « Modifier le salaire de base » et « Simuler une cotisation CIMR » reprennent aussi la saisie. Ces actions ne changent ni la règle de confidentialité du lien, ni le calcul.
 
@@ -125,6 +126,34 @@ Règles de composition :
   (`--res-warn-ink`) et le taux marginal une variante foncée du rouge (`--res-tax-ink`).
   `--ink-3` n'est pas utilisé sur cette page.
 - **Mouvement réduit.** Le donut n'est pas animé quand `prefers-reduced-motion` est actif.
+
+## Projection de l’IR sur le résultat simple (#526)
+
+Sous les montants clés, le résumé indique la première baisse mensuelle et
+l’année à partir de laquelle l’IR se stabilise, ou la baisse à la dernière
+échéance. Il distingue un IR nul d’un montant positif inchangé au centime.
+Il rappelle la limite d’un net garanti en net vers brut. En l’absence de
+convergence, ni le résumé ni le détail ne s’affichent.
+
+Le lien du résumé mène à `#projection-ir`, après le diagnostic. Les avertissements
+restent ainsi proches des montants clés. Le lien vers les règles publiques reste
+distinct. Le graphique compare les IR mensuels sur la même échelle. Chaque
+ligne est un bouton radio avec l’année et le montant. La touche de tabulation
+rejoint le choix actif et les flèches changent l’année. Le net indicatif associé
+est décrit par `aria-describedby`. La sélection fonctionne sans JavaScript,
+sans stockage et sans transmettre de montant dans l’URL.
+
+Le tableau reste visible et prend toute la largeur disponible sur téléphone.
+Sa légende donne l’exercice de référence et les en-têtes indiquent les unités.
+Les grands montants restent lisibles dans une zone défilante nommée, accessible
+au clavier. Le catalogue `lang/{locale}/projection.php` fournit les textes.
+Les nombres sont isolés par `<bdi dir="ltr">`. Le bulletin imprimé reste limité
+à la simulation de référence.
+
+Voir les [hypothèses de calcul](CALCUL.md#projection-personnalisée-de-lir-526)
+et le [contrat navigateur](../tests/browser/contracts/projection-ir.spec.js)
+pour les quatre langues, les deux thèmes, le clavier et les largeurs de 320,
+390 et 1 280 px.
 
 ## Coût employeur incomplet (#208)
 
