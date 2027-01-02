@@ -104,11 +104,11 @@
                     'after' => $dirhams($example['salaire_net']),
                 ]) }}</p>
             </details>
-            <div class="d-flex flex-wrap align-items-center gap-2 gap-sm-3">
+            <div class="d-flex flex-column align-items-sm-start gap-2">
                 <a href="{{ route('calculator.index') }}" class="btn btn-lg px-4 fw-semibold home-primary">
                     <i class="bi bi-calculator me-2" aria-hidden="true"></i>{{ __('ui.home.simulate') }}
                 </a>
-                <span class="small mx-auto mx-sm-0">{{ __('ui.home.access') }}</span>
+                <span class="small mx-auto mx-sm-0" data-home-access>{{ __('ui.home.access', ['exercice' => $example['exercice']]) }}</span>
             </div>
         </div>
         <article class="section-card preview" aria-labelledby="preview-title">

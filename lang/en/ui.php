@@ -2,7 +2,7 @@
 
 return [
     'meta_description' => 'Calculate your net salary in Morocco and understand every line of your payslip: contributions, tax, bonuses and employer cost. Free, no sign-up.',
-    'meta_title' => '3omar · The Moroccan payslip, open source',
+    'meta_title' => 'Net salary and payslips in Morocco · 3omar',
     'meta_social' => 'From gross to net, understand every line of your Moroccan payslip. Free, open and with no sign-up.',
     'page_meta' => [
         'calculator' => [
@@ -27,7 +27,7 @@ return [
     'toggle_nav_aria' => 'Toggle navigation',
     'theme_toggle_aria' => 'Toggle dark mode',
     'footer' => [
-        'tagline' => 'Moroccan pay, made clear.', 'navigation' => 'Explore',
+        'tagline' => '3omar does the math. You check it.', 'navigation' => 'Explore',
         'estimate' => '3omar gives you an estimate. Your official payslip is the one your employer issues.',
         'developers' => 'Developers', 'simulate' => 'Simulate my payslip',
         'rules' => 'Calculation rules', 'api' => 'API documentation', 'source' => 'GitHub source code', 'report' => 'Report an issue',
@@ -36,7 +36,7 @@ return [
     ],
     'home' => [
         'question' => 'How much will I take home?',
-        'access' => 'Free, no sign-up',
+        'access' => 'Free, no sign-up. :exercice payroll rules.',
         'privacy' => 'No account, no ads, no salary database.',
         'example' => 'Fictional example',
         'payslip' => 'Salma’s payslip',
@@ -44,21 +44,21 @@ return [
         'seniority' => 'Seniority bonus',
         'dependants' => ':count dependants',
         'try_example' => 'Try Salma’s figures',
-        'title' => 'The Moroccan payslip, open source',
+        'title' => 'Moroccan pay, from gross to net, line by line',
         'intro' => 'Salma has been with the company for :years years. This month, her seniority bonus goes up by :gross before tax.',
         'dirhams' => ':amount MAD',
         'answer' => 'She takes home an extra :net a month.',
         'why' => 'Where does the rest go?',
         'breakdown' => 'Salma pays an extra :social in contributions and :tax in income tax. Her monthly take-home pay goes from :before to :after.',
         'simulate' => 'Simulate my payslip', 'rules' => 'View the calculation rules',
-        'ready' => 'What would a raise mean for you?', 'free' => 'Calculate your current pay first. Then change the base salary to see how much more you would take home each month.',
+        'ready' => 'What would a raise mean for you?', 'free' => 'Calculate your pay from the gross, then choose “Try a pay rise” to compare the two payslips.',
         'personas_title' => 'What would you like to check?',
-        'strengths_title' => 'Pay with nothing to hide',
+        'strengths_title' => 'Check the math yourself',
         'strengths' => [
             [
                 'icon' => 'bi-list-check',
                 'title' => 'Every dirham explained',
-                'text' => 'Contributions, tax, bonuses: see what comes in, what goes out, and why.',
+                'text' => 'For CNSS, AMO and income tax, the payslip shows the base, the rate and the amount. The calculation rules list the sources.',
             ],
             [
                 'icon' => 'bi-arrow-left-right',
@@ -67,26 +67,26 @@ return [
             ],
             [
                 'icon' => 'bi-unlock',
-                'title' => 'Everything is open',
-                'text' => 'The rules, the official texts and the code are public. We are proud of that.',
+                'title' => 'Dated rules, public code',
+                'text' => 'Each rule lists its sources and the date it was last checked. The calculation code is on GitHub.',
             ],
         ],
         'personas' => [
             [
                 'icon' => 'bi-person', 'color' => 'var(--s-info)', 'bg' => 'var(--s-info-bg)',
                 'label' => 'Employee', 'title' => 'Why did my take-home pay change?',
-                'text' => 'Put your last two payslips side by side. Check whether a bonus, a deduction or income tax explains the difference.',
-                'cta' => 'Read a sample payslip', 'cta_route' => 'guides.calcul-salaire-net-maroc',
+                'text' => 'A bonus, a deduction or income tax can explain the difference. Follow the calculation step by step, with your last two payslips at hand.',
+                'cta' => 'Follow the calculation', 'cta_route' => 'guides.calcul-salaire-net-maroc',
             ],
             [
                 'icon' => 'bi-building', 'color' => 'var(--s-cot)', 'bg' => 'var(--s-cot-bg)',
                 'label' => 'HR / Payroll', 'title' => 'What gross salary should I offer?',
-                'text' => 'If a candidate asks for a specific take-home amount, use it to estimate the base salary for the offer.',
+                'text' => 'The candidate gave you a take-home amount. Choose “I know the net” and 3omar estimates the base salary for the offer.',
                 'cta' => 'Work out an offer', 'cta_route' => 'calculator.index',
             ],
             [
                 'icon' => 'bi-graph-up-arrow', 'color' => 'var(--employer-ink)', 'bg' => 'var(--s-warn-bg)',
-                'label' => 'Employer / Decision-maker', 'title' => 'What will this hire cost each month?',
+                'label' => 'Employer', 'title' => 'What will this hire cost each month?',
                 'text' => 'Check which contributions you pay on top of the gross salary before you set your budget.',
                 'cta' => 'See the cost breakdown', 'cta_route' => 'guides.cout-employeur-maroc',
             ],

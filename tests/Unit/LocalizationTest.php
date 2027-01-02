@@ -128,4 +128,15 @@ class LocalizationTest extends TestCase
 
         return $keys;
     }
+
+    public function test_l_arabe_nomme_le_bulletin_d_un_seul_terme(): void
+    {
+        foreach (glob(dirname(__DIR__, 2).'/lang/ar/*.php') as $fichier) {
+            $this->assertDoesNotMatchRegularExpression(
+                '/(كشف|كشوف|بيان|بيانات|ورقة|أوراق) (ال)?(أجر|أجور)/u',
+                (string) file_get_contents($fichier),
+                basename($fichier),
+            );
+        }
+    }
 }
