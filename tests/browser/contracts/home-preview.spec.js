@@ -37,6 +37,20 @@ for (const locale of ['fr', 'ar', 'en', 'es']) {
     });
 }
 
+for (const locale of ['fr', 'ar', 'en', 'es']) {
+    test(`Accueil en ${locale} : l'exercice se lit sous le bouton principal`, async ({ page }) => {
+        await setLocale(page, locale);
+        for (const width of [390, 1440]) {
+            await page.setViewportSize({ width, height: 900 });
+            await page.goto('/');
+            await stabilize(page);
+            const button = await page.locator('.home-pitch .home-primary').boundingBox();
+            const access = await page.locator('[data-home-access]').boundingBox();
+            expect(access?.y, `${width} px`).toBeGreaterThanOrEqual((button?.y ?? Infinity) + (button?.height ?? 0));
+        }
+    });
+}
+
 test('Accueil : textes et actions accessibles en clair et en sombre', async ({ page }) => {
     await page.goto('/');
     await stabilize(page);
