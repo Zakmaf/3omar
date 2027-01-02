@@ -126,6 +126,34 @@ Règles de composition :
   `--ink-3` n'est pas utilisé sur cette page.
 - **Mouvement réduit.** Le donut n'est pas animé quand `prefers-reduced-motion` est actif.
 
+## Projection de l’IR sur le résultat simple (#526)
+
+Sous les montants clés, le résumé indique la première baisse mensuelle et
+l’année à partir de laquelle l’IR se stabilise, ou la baisse à la dernière
+échéance. Il distingue un IR nul d’un montant positif inchangé au centime.
+Il rappelle la limite d’un net garanti en net vers brut. En l’absence de
+convergence, ni le résumé ni le détail ne s’affichent.
+
+Le lien du résumé mène à `#projection-ir`, après le diagnostic. Les avertissements
+restent ainsi proches des montants clés. Le lien vers les règles publiques reste
+distinct. Le graphique compare les IR mensuels sur la même échelle. Chaque
+ligne est un bouton radio avec l’année et le montant. La touche de tabulation
+rejoint le choix actif et les flèches changent l’année. Le net indicatif associé
+est décrit par `aria-describedby`. La sélection fonctionne sans JavaScript,
+sans stockage et sans transmettre de montant dans l’URL.
+
+Le tableau reste visible et prend toute la largeur disponible sur téléphone.
+Sa légende donne l’exercice de référence et les en-têtes indiquent les unités.
+Les grands montants restent lisibles dans une zone défilante nommée, accessible
+au clavier. Le catalogue `lang/{locale}/projection.php` fournit les textes.
+Les nombres sont isolés par `<bdi dir="ltr">`. Le bulletin imprimé reste limité
+à la simulation de référence.
+
+Voir les [hypothèses de calcul](CALCUL.md#projection-personnalisée-de-lir-526)
+et le [contrat navigateur](../tests/browser/contracts/projection-ir.spec.js)
+pour les quatre langues, les deux thèmes, le clavier et les largeurs de 320,
+390 et 1 280 px.
+
 ## Coût employeur incomplet (#208)
 
 Quand une charge patronale est déclarée inconnue, le total n'est qu'un minimum. Le statut

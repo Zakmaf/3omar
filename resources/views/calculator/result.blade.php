@@ -496,6 +496,54 @@
             @endif
             @endforeach
         </div>
+
+        @if (! empty($projectionIr))
+        @php
+            $lignesIr = $projectionIr['lignes'];
+            $finIr = array_key_last($lignesIr);
+            $premierIr = $projectionIr['premier_changement'];
+            $dernierIr = $projectionIr['dernier_changement'];
+            [$decimaleIr, $milliersIr] = match (app()->getLocale()) {
+                'en', 'ar' => ['.', ','],
+                'es' => [',', '.'],
+                default => [',', ' '],
+            };
+            $montantIr = fn ($valeur) => number_format($valeur, 2, $decimaleIr, $milliersIr);
+            $texteIr = function (string $cle, array $nombres) {
+                $valeurs = [];
+                foreach ($nombres as $nom => $valeur) {
+                    $valeurs[':'.$nom] = '<bdi dir="ltr" class="num">'.e($valeur).'</bdi>';
+                }
+
+                return new \Illuminate\Support\HtmlString(strtr(e(__($cle)), $valeurs));
+            };
+        @endphp
+        <div class="section-card mt-3 px-3 py-2 d-flex flex-wrap align-items-center justify-content-between gap-1 bg-soft-info" data-projection-resume>
+            <div>
+                <h3 class="h6 fw-bold mb-1">{{ $texteIr('projection.titre', ['fin' => $finIr]) }}</h3>
+                <p class="mb-0 small">
+                    @if ($premierIr === null)
+                        @if ($r['ir_net'] == 0)
+                            {{ __('projection.nul') }}
+                        @else
+                            {{ $texteIr('projection.stable', ['montant' => $montantIr($r['ir_net'])]) }}
+                        @endif
+                    @else
+                        {{ $texteIr('projection.baisse', ['annee' => $premierIr, 'gain' => $montantIr($lignesIr[$premierIr]['gain_mensuel']), 'reference' => $r['exercice']]) }}
+                        @if ($dernierIr !== $finIr)
+                            {{ $texteIr('projection.palier', ['montant' => $montantIr($lignesIr[$finIr]['ir_mensuel']), 'annee' => $dernierIr]) }}
+                        @elseif ($premierIr !== $finIr)
+                            {{ $texteIr('projection.derniere_baisse', ['fin' => $finIr, 'reference' => $r['exercice'], 'gain' => $montantIr($lignesIr[$finIr]['gain_mensuel'])]) }}
+                        @endif
+                    @endif
+                </p>
+                @if (isset($r['resolution_net']))
+                <p class="mb-0 small fw-semibold">{{ __('projection.net_garanti') }}</p>
+                @endif
+            </div>
+            <a href="#projection-ir" class="d-inline-flex align-items-center fw-semibold text-tone-link" style="min-height:44px">{{ __('projection.lien') }}</a>
+        </div>
+        @endif
     </section>
 
     {{-- 2. Diagnostic et avertissements --}}
@@ -610,6 +658,10 @@
         </div>
         @endif
     </section>
+
+    @if (! empty($projectionIr))
+        @include('calculator.projection-ir')
+    @endif
 
     {{-- 3. Du brut au net, étape par étape --}}
     <section class="result-section" data-result-section="explication" aria-labelledby="result-explanation-title">
